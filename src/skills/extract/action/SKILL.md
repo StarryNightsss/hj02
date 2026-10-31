@@ -1,0 +1,39 @@
+---
+name: action
+description: 从场景描述中提取可见动作约束（施受关系）。只提取画面中能直接看到的动作或交互，不提取心理活动或隐含动作。
+---
+
+# 可见动作约束提取
+
+## 职责边界
+
+只处理「谁在做什么 / 谁和谁有什么交互」，不处理数量、属性、静态位置。
+
+## 判定标准
+
+- **可见动作**：动作产生可见的视觉结果，能从画面判断是否发生
+  - 手持、抱、推、拉、递、骑、坐、趴、站、跳、飞、跑
+- **不是可见动作**：思考、喜欢、拥有、计划等不可见的状态
+
+## 提取规则
+
+1. 每条动作约束：`subject`（施动者）+ `action`（动作）+ `object`（受动者，可空）
+2. 动作必须是字面出现的动词
+3. 动作的施受关系不能弄反：`A holds B` → subject=A, object=B
+4. 静止姿态（sitting / lying / standing）归到 attribute 的 pose 类别，**不在本技能里重复提取**
+
+## 示例
+
+prompt：`a cat wearing a red scarf sitting on a blue sofa`
+
+```json
+{"constraints": [
+  {"type": "action", "subject": "cat",
+   "params": {"action": "wear", "object": "scarf"},
+   "text": "Is the cat wearing a scarf?"}
+]}
+```
+
+## 输出格式
+
+只输出 JSON：`{"constraints": [{"type", "subject", "params", "text"}]}`

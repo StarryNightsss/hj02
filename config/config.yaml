@@ -1,0 +1,44 @@
+data:
+  source: local          # local | hf
+  hf_repo: ""
+  hf_split: "train"
+  local_path: "data/raw/gen_eval2.jsonl"
+  dev_size: 20
+  test_size: 80
+  seed: 42
+
+generator:
+  provider: seedream     # seedream | qwenimage
+  model: "doubao-seedream-5-0-lite-260128"
+  qwen_model: "qwen-image-3.0"
+  qwen_endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/api/v1"
+  size: "2k"
+  watermark: false
+
+judge:
+  provider: dashscope    # dashscope | volcengine
+  model: "qwen3-vl-plus"
+  endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+  temperature: 0
+
+agent:
+  mode: loop             # loop（模型自主调用工具）| rule（依赖感知规则）
+  budget: 8              # 每 prompt 图像调用上限
+  max_rounds: 8          # 不能小于 budget，否则 agent 用不满预算，B1 的等预算对比不成立
+  rewrites: 4            # 保义改写池大小 M
+  max_repair: 2          # 同一约束连续修复上限，超过则重采样
+  llm_diagnose: false    # true 时用 LLM 诊断，false 用规则诊断
+  validate_final: true   # 接受前再校验一次：约束非空、条数一致、无 uncertain
+  uncertainty_override: true  # 连续多轮存疑时交给独立复核者裁决
+  audit_rounds: 2             # 连续几轮 uncertain 才触发复核
+  ablation:
+    no_rewrites: false
+    no_diagnose: false
+    random_policy: false
+    planner: false       # true 时用 LLM 决策器替代规则决策器
+
+baseline:
+  n: 8                   # best-of-N，与 agent 预算对齐
+
+runs:
+  dir: "outputs/runs"

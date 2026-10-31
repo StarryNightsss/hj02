@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: pytest + 静态检查
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Lint
+        run: ruff check src scripts tools tests --select E9,F63,F7,F82,F401,F841
+
+      - name: Import smoke
+        run: |
+          python -c "import src.agent.harness, src.agent.loop, src.agent.auditor"
+          python -c "import src.skills.registry as r; assert len(r.registry().catalog()) > 0"
+
+      - name: Run tests
+        run: python -m pytest -q -p no:cacheprovider
+
+  skills:
+    name: Skill 完整性
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 校验每个 SKILL.md 的 frontmatter
+        run: |
+          python - <<'PY'
+          import pathlib
+          import sys
+
+          bad = []
+          skills = list(pathlib.Path("src/skills").rglob("SKILL.md"))
+          if not skills:
+              sys.exit("没有找到任何 SKILL.md")
+
+          for p in skills:
+              text = p.read_text(encoding="utf-8").lstrip("\ufeff")
+              if not text.startswith("---"):
+                  bad.append(f"{p}: 缺少 frontmatter")
+                  continue
+              head = text.split("---", 2)[1]
+              if "name:" not in head:
+                  bad.append(f"{p}: 缺少 name")
+              if "description:" not in head:
+                  bad.append(f"{p}: 缺少 description")
+
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          print(f"OK: {len(skills)} 个 skill")
+          PY
+
+  prompts:
+    name: 禁止硬编码 prompt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 扫描源码里的提示词常量
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          pattern = re.compile(r"^(SYS|PLANNER_SYS|OBJECTS_SYS|STRUCT_SYS)\s*=", re.M)
+          bad = [str(p) for p in pathlib.Path("src").rglob("*.py")
+                 if pattern.search(p.read_text(encoding="utf-8"))]
+          if bad:
+              print("发现硬编码 prompt，请移到 src/skills/ 下：")
+              print("\n".join(bad))
+              sys.exit(1)
+          print("OK: 无硬编码 prompt")
+          PY
+
+  data:
+    name: 数据格式
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 校验原始数据与切分结果
+        run: |
+          python - <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          raw = pathlib.Path("data/raw/geneval2_data.jsonl")
+          if not raw.exists():
+              print("跳过：原始数据未入库")
+              sys.exit(0)
+
+          rows = [json.loads(l) for l in raw.read_text(encoding="utf-8").splitlines() if l.strip()]
+          assert len(rows) == 800, f"期望 800 条，实际 {len(rows)}"
+          for r in rows[:5]:
+              assert r.get("prompt") and r.get("vqa_list")
+          print(f"OK: {len(rows)} 条原始数据")
+
+          for split in ("dev", "test"):
+              p = pathlib.Path(f"data/processed/{split}.jsonl")
+              if not p.exists():
+                  print(f"跳过：{split} 未生成")
+                  continue
+              items = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
+              for it in items[:5]:
+                  assert it.get("id") and it.get("prompt")
+                  assert isinstance(it.get("atoms"), list)
+              print(f"OK: {split} {len(items)} 条")
+          PY

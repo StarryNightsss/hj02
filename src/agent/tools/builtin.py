@@ -1,0 +1,91 @@
+"""六个工具的执行体。
+
+工具本身不记账、不查预算——那是 LoopPolicy 与 Harness 的职责。
+这里只做「拿到参数 → 调后端 → 返回结构化结果」。
+"""
+
+from .base import ARR, INT, STR, Tool, schema
+
+
+def build_tools(ctx):
+    """ctx 需要提供：gen / judge / workspace 访问器。
+
+    返回 {name: Tool}，模型的工具菜单与执行共用同一份定义。
+    """
+    gen, judge = ctx["gen"], ctx["judge"]
+
+    def generate(prompt):
+        url = gen.generate(prompt)
+        return {"image": url}
+
+    def edit(image, instruction):
+        url = gen.edit(image, instruction)
+        return {"image": url}
+
+    def inspect(image, constraint_ids):
+        """只判指定约束——用于确认某个失败是否真的还在。"""
+        wanted = [c for c in ctx["constraints"]() if c.id in set(constraint_ids)]
+        if not wanted:
+            raise ValueError(f"没有匹配的约束: {constraint_ids}")
+        verdicts = judge.verify(image, wanted)
+        return {"verdicts": [v.to_dict() for v in verdicts]}
+
+    def compare(image_a, image_b, constraint_ids=None):
+        """判两张图，给出各自覆盖数与平均分，供模型判断哪张更好。"""
+        cons = ctx["constraints"]()
+        if constraint_ids:
+            keep = set(constraint_ids)
+            cons = [c for c in cons if c.id in keep]
+        va, vb = judge.verify(image_a, cons), judge.verify(image_b, cons)
+        return {
+            "a": _summary(va),
+            "b": _summary(vb),
+            "better": "a" if _score(va) >= _score(vb) else "b",
+        }
+
+    def rollback(round_no):
+        """回到历史某一轮，在其图像上继续。"""
+        for r in ctx["rounds"]():
+            if r.round_no == int(round_no):
+                return {"image": r.image, "round_no": r.round_no, "rollback_to": int(round_no)}
+        raise ValueError(f"没有第 {round_no} 轮")
+
+    def give_up(reason):
+        """主动终止，返回当前 best-partial。"""
+        return {"accepted": False, "reason": reason, "stop": True}
+
+    return {
+        "generate": Tool("generate", "用提示文本生成一张全新的图", 
+                         schema({"prompt": STR}, ["prompt"]),
+                         read_only=False, costly=True, execute=generate),
+        "edit": Tool("edit", "对当前图做局部修改，尽量保持其它内容不变",
+                     schema({"image": STR, "instruction": STR}, ["image", "instruction"]),
+                     read_only=False, costly=True, execute=edit),
+        "inspect": Tool("inspect", "只对指定约束重新判定，用于确认失败是否仍在",
+                        schema({"image": STR, "constraint_ids": ARR}, ["image", "constraint_ids"]),
+                        read_only=True, costly=False, execute=inspect),
+        "compare": Tool("compare", "对比两张图，给出哪张更接近全部约束",
+                        schema({"image_a": STR, "image_b": STR, "constraint_ids": ARR},
+                               ["image_a", "image_b"]),
+                        read_only=True, costly=False, execute=compare),
+        "rollback": Tool("rollback", "回到历史某一轮的图像，在其基础上继续修复",
+                         schema({"round_no": INT}, ["round_no"]),
+                         read_only=True, costly=False, execute=rollback),
+        "give_up": Tool("give_up", "停止修复，返回历史中最好的一张；必须说明理由",
+                        schema({"reason": STR}, ["reason"]),
+                        read_only=True, costly=False, execute=give_up),
+    }
+
+
+def _score(verdicts):
+    n = max(len(verdicts), 1)
+    return sum(1 for v in verdicts if v.state.value == "satisfied") / n
+
+
+def _summary(verdicts):
+    return {
+        "coverage": sum(1 for v in verdicts if v.state.value == "satisfied"),
+        "total": len(verdicts),
+        "blocking": [v.constraint_id for v in verdicts if v.state.value != "satisfied"],
+        "mean_score": round(sum(v.score for v in verdicts) / max(len(verdicts), 1), 3),
+    }

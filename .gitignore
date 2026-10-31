@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+data/raw/gen_eval2.jsonl
+data/processed/
+outputs/runs/
+outputs/tables/

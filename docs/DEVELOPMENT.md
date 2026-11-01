@@ -155,7 +155,7 @@ hj02/
 │   │   │   └── action/       SKILL.md 24  + references/extraction-rules.md 43
 │   │   │
 │   │   ├── verify/                                       ② 校验
-│   │   │   ├── judge/        SKILL.md 37  + references/{count 29, attribute 35, spatial 28, action 28}.md
+│   │   │   ├── judge/        SKILL.md 37  + references/{count 29, attribute 35, spatial 28, action 167}.md
 │   │   │   └── auditor/      SKILL.md 26                  受限存疑复核
 │   │   │
 │   │   ├── diagnose/                                     ② 诊断
@@ -163,6 +163,7 @@ hj02/
 │   │   │
 │   │   ├── repair/                                       ③ 修复（rule 模式）
 │   │   │   ├── policy/       SKILL.md 43  + references/routing-examples.md 54
+│   │   │   ├── action-hints/ SKILL.md                          97 个动词的编辑片段
 │   │   │   ├── rewriter/     SKILL.md 24
 │   │   │   └── templates/    add-object 34 · remove-object 30 · change-attribute 42
 │   │   │                     · change-relation 34 · change-action 36
@@ -519,7 +520,31 @@ description: 对一张图逐条判定约束是否满足...
 | 2 | `SKILL.md` 正文 | 需要时 `load_skill()` |
 | 3 | `references/*.md` | 正文引用时 `skill.ref()` |
 
-五组共 12 个技能：`extract`（6）、`verify`（1）、`diagnose`（1）、`repair`（2）、`agent`（2）。
+五组共 15 个技能：
+
+| 组 | 数量 | 技能 |
+|---|---|---|
+| `extract` | 6 | objects · structure · count · attribute · spatial · action |
+| `verify` | 2 | judge · auditor |
+| `diagnose` | 1 | rootcause |
+| `repair` | 3 | policy · rewriter · **action-hints** |
+| `agent` | 3 | director · tool-guide · reject-guide |
+
+## 动作动词库
+
+动作类约束最难判定也最难修，单独放在两处 skill 里：
+
+| 位置 | 内容 | 谁用 |
+|---|---|---|
+| `verify/judge/references/action.md` | **约 150 个动词**的判定标准，按 10 类组织（互动 / 追逐 / 位移 / 持握 / 穿戴 / 饮食 / 骑乘 / 投掷 / 制造 / 感知） | 判官 |
+| `repair/action-hints/SKILL.md` | **97 个动词**的英文编辑片段，写明「画面要变成什么样」 | `instructions.py` |
+
+**GenEval2 实测只用到 3 个动词**（playing 30、chasing 28、jumping 28，
+占全部 86 个 verb 问句），但动词库按泛化设计——换数据集时只需改这两个 markdown，
+不用动代码。
+
+`instructions.py::action_hints()` 在首次调用时解析 `action-hints/SKILL.md`
+的 `## <动词>` 段落并缓存；未收录的动词回退到通用模板。
 
 `tests/test_skills.py::test_no_hardcoded_prompts_in_src` 会扫描源码，
 防止有人把 prompt 写回 Python 文件。

@@ -62,10 +62,17 @@ def expand_count(objects):
 
 
 def expand_spatial(relations):
+    """把关系规范化成 spatial 约束。
+
+    兼容两种输入：扁平的 {subject, relation, reference}
+    与 LLM 常给的 {subject, params: {relation, reference}}。
+    """
     out = []
     for r in relations or []:
-        subj, ref = str(r.get("subject") or "").strip(), str(r.get("reference") or "").strip()
-        rel = normalize_relation(r.get("relation"))
+        params = r.get("params") if isinstance(r.get("params"), dict) else {}
+        subj = str(r.get("subject") or "").strip()
+        ref = str(r.get("reference") or params.get("reference") or "").strip()
+        rel = normalize_relation(r.get("relation") or params.get("relation"))
         if not subj or not ref or not rel:
             continue
         out.append({"type": "spatial", "subject": subj,

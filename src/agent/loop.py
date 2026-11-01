@@ -172,7 +172,12 @@ class AgentLoop:
         return "too_many_rejects" if st.rejects >= MAX_CONSECUTIVE_REJECTS else None
 
     def _absorb(self, st, ws, name, args, result):
-        """把工具结果并入状态：新图登记、进度跟踪、退化回滚、结果回传模型。"""
+        """把工具结果并入状态：新图登记、进度跟踪、退化回滚、结果回传模型。
+
+        只读工具（inspect/compare/rollback）本来就不产新图，
+        不能算作「没有进展」——那会让 no_progress 在正常工作时误触发。
+        只有产生图像的工具才好判定进展。
+        """
         image = result.get("image")
         restored = result.get("rollback_to") is not None and image
         if image:
@@ -181,7 +186,7 @@ class AgentLoop:
         if image and not restored:
             self.policy.note_progress()
             self._track_progress(st, ws, name, args, image)
-        else:
+        elif self.tools[name].costly:
             self.policy.note_idle()
         payload = _project(name, result)
         tips = [t for t in (self.policy.budget_hint(), self.policy.hint()) if t]

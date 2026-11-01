@@ -7,7 +7,14 @@ description: 从场景描述中提取空间关系约束。只提取明确写出�
 
 ## 职责边界
 
-只处理「谁和谁在哪」，不处理数量、属性、动作。
+只处理「谁和谁在哪」——方位、包含、支撑关系。
+
+**不处理**：数量（objects）、属性（attribute）、动作（action）。
+
+**边界判断**：
+- `in front of`、`on top of` → 空间关系（spatial）
+- `holding`、`riding` → 动作（action），不是空间关系
+- `sitting on` 如果是静态描述可算 spatial，若是动作过程则算 action
 
 ## 支持的方位词
 

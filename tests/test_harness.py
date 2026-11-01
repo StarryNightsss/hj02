@@ -106,3 +106,43 @@ def test_no_diagnose_ablation(tmp_path):
                 make_cfg(budget=4, max_rounds=4, ablation={"no_diagnose": True}), str(tmp_path))
     ws = h.run("一只猫", "p9")
     assert all(not r.diagnosis for r in ws.rounds)
+
+def test_diagnosis_view_translates_localizable():
+    """诊断必须翻成模型能照做的建议，不能只丢一个 bool。"""
+    from src.agent.harness import _diagnosis_view
+    from src.agent.diagnosis import Diagnosis
+
+    diags = [
+        Diagnosis("c8", "wrong_relation", True, "Move the raccoons above the umbrellas."),
+        Diagnosis("c10", "wrong_action", False, "", "静态石雕"),
+    ]
+    view = _diagnosis_view(diags)
+    assert view["可改"] == ["c8"]
+    assert view["不可改"] == ["c10"]
+    fixable = next(d for d in view["逐条"] if d["constraint_id"] == "c8")
+    hopeless = next(d for d in view["逐条"] if d["constraint_id"] == "c10")
+    assert "edit" in fixable["下一步"]
+    assert "不要再用 edit" in hopeless["下一步"]
+    assert "generate" in hopeless["下一步"]
+
+
+def test_generate_quota_relaxes_when_unlocalizable():
+    from src.agent.loop_policy import LoopPolicy
+    p = LoopPolicy(action_budget=7)
+    assert p.generate_quota() == 1
+    p.observe(0.9, 1, unlocalizable=1)
+    assert p.generate_quota() == 2
+
+
+def test_count_templates_differ_by_mode():
+    """exist 与 exact 的指令不能混用。"""
+    from src.agent import instructions as ins
+    from src.data.constraints import Constraint, Type
+
+    exist = Constraint("c1", Type.COUNT, "t", "raccoon", {"mode": "exist", "n": 1})
+    exact = Constraint("c2", Type.COUNT, "t", "raccoon", {"mode": "exact", "n": 6})
+    s_exist, s_exact = ins.add_object(exist), ins.add_object(exact)
+    assert "at least one" in s_exist
+    assert "exactly 6" in s_exact
+    assert "already in the image" in s_exact
+    assert s_exist != s_exact

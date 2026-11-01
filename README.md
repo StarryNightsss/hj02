@@ -45,7 +45,7 @@ python -m scripts.summary     --runs b0_dev b1_dev main_loop main_rule --baselin
 
 ```
 src/core/        配置 · 错误 · 预算 · LLM 客户端 · 记账 · 图片下载 · 运行目录
-src/skills/      ★ 所有 prompt 外置（14 个 SKILL.md + 17 references + 5 模板）
+src/skills/      ★ 所有 prompt 外置（15 个 SKILL.md + 14 references + 5 模板）
 src/data/        约束定义 · 确定性展开 · 数据加载 · 解析编排
 src/gen/         生成器工厂 + seedream/qwenimage
 src/verifier/    三态判定 · 满足度向量 · 判官

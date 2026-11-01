@@ -30,6 +30,7 @@ class LoopPolicy:
 
     action_budget: int = 8
     escape_generate: int = 1
+    escape_generate_stuck: int = 2     # 诊断判定不可局部修复时放宽到这个数
     max_edit_same_instruction: int = MAX_EDIT_SAME_INSTRUCTION
     max_stall_rounds: int = MAX_STALL_ROUNDS
     max_idle_turns: int = MAX_IDLE_TURNS
@@ -98,7 +99,7 @@ class LoopPolicy:
             raise HarnessError("同样的查询已经做过，重复查不会有新信息", "duplicate_call")
 
         if name == "generate":
-            if self.generates >= self.escape_generate:
+            if self.generates >= self.generate_quota():
                 raise HarnessError(
                     "generate 配额已用完。修复必须用 edit 在现有图上改，"
                     "推倒重来就等于放弃已经满足的约束", "generate_budget")
@@ -133,6 +134,11 @@ class LoopPolicy:
 
     # ---------------------------------------------------------------- 查询
 
+    def generate_quota(self):
+        """诊断说改不动时允许多换一次底图，否则只有初始那一次额度。"""
+        return (self.escape_generate_stuck if self.unlocalizable
+                else self.escape_generate)
+
     @property
     def exhausted(self):
         return self.actions >= self.action_budget
@@ -155,12 +161,12 @@ class LoopPolicy:
             return (f"当前 {self.current_coverage:.0%}，历史最好 {self.best_coverage:.0%}。"
                     f"这张图比之前差，建议 rollback 回最好那轮再继续 edit。")
         if self.stalled:
-            left = self.escape_generate - self.generates
+            left = self.generate_quota() - self.generates
             return (f"已经连续 {self.stall} 轮没提升。"
                     + ("可以考虑 generate 换一张底图。" if left > 0
                        else "generate 名额已用完，请用 edit 换一种修改思路。"))
         if self.unlocalizable:
-            left = self.escape_generate - self.generates
+            left = self.generate_quota() - self.generates
             return (f"有 {self.unlocalizable} 条阻塞项被诊断判定为不可局部修复"
                     + ("，建议用 generate 换一张底图。" if left > 0
                        else "，但 generate 配额已用完。"))

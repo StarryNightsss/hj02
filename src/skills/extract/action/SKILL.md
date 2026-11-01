@@ -19,6 +19,10 @@ description: 从场景描述中提取可见动作约束（施受关系）。只�
 
 1. 每条动作约束：`subject`（施动者）+ `action`（动作）+ `object`（受动者，可空）
 2. 动作必须是字面出现的动词
+3. **一个动作只产出一条约束，不要拆成双向**
+   - `raccoons playing with koalas` → 只产出一条，subject=raccoons，object=koalas
+   - **不要**再补一条 `koalas playing with raccoons`——这是同一个动作的倒装
+4. 判官按“双方是否有互动”判定，一条约束已足够覆盖双向
 3. 动作的施受关系不能弄反：`A holds B` → subject=A, object=B
 4. 静止姿态（sitting / lying / standing）归到 attribute 的 pose 类别，**不在本技能里重复提取**
 

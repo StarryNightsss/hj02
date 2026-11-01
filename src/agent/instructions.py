@@ -102,6 +102,36 @@ VERB_KEYS = {
 }
 
 _hints = None
+_material_hints = None
+
+
+def material_hints():
+    """从 skill 读材质视觉特征，解析成 {材质: 描述}。读一次后缓存。"""
+    global _material_hints
+    if _material_hints is not None:
+        return _material_hints
+    _material_hints = _parse_hints("material-hints")
+    return _material_hints
+
+
+def _parse_hints(skill_name):
+    """把 SKILL.md 里 `## key` + 正文段落解析成 {key: 段落}。"""
+    out = {}
+    try:
+        body = registry().get("repair", skill_name).body
+    except FileNotFoundError:
+        return out
+    key, buf = None, []
+    for line in body.splitlines():
+        if line.startswith("## "):
+            if key and buf:
+                out[key] = " ".join(" ".join(buf).split())
+            key, buf = line[3:].strip().lower(), []
+        elif key and line.strip() and not line.startswith("#") and not line.startswith("---"):
+            buf.append(line.strip())
+    if key and buf:
+        out[key] = " ".join(" ".join(buf).split())
+    return out
 
 
 def action_hints():
@@ -109,21 +139,7 @@ def action_hints():
     global _hints
     if _hints is not None:
         return _hints
-    _hints = {}
-    try:
-        body = registry().get("repair", "action-hints").body
-    except FileNotFoundError:
-        return _hints
-    key, buf = None, []
-    for line in body.splitlines():
-        if line.startswith("## "):
-            if key and buf:
-                _hints[key] = " ".join(" ".join(buf).split())
-            key, buf = line[3:].strip().lower(), []
-        elif key and line.strip() and not line.startswith("#") and not line.startswith("---"):
-            buf.append(line.strip())
-    if key and buf:
-        _hints[key] = " ".join(" ".join(buf).split())
+    _hints = _parse_hints("action-hints")
     return _hints
 
 
@@ -177,8 +193,12 @@ def change_attribute(c: Constraint):
     if kind == "color":
         head = f"Change the {subj} so that it is {val}."
     elif kind == "material":
-        head = (f"Change the surface of the {subj} so that it clearly reads as {val}, "
-                f"with the texture and highlights of that material.")
+        hint = material_hints().get(val.strip().lower())
+        if hint:
+            head = f"Change the surface of the {subj}. {hint}"
+        else:
+            head = (f"Change the surface of the {subj} so that it clearly reads as {val}, "
+                    f"with the texture and highlights of that material.")
     elif kind == "pattern":
         head = f"Change the {subj} so that it has a {val} pattern."
     elif kind == "shape":

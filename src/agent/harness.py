@@ -359,6 +359,28 @@ def _count_unlocalizable(diagnoses):
                if getattr(d, "localizable", True) is False)
 
 
+def _diagnosis_view(diagnoses):
+    """把诊断整理成模型能照做的形式。
+
+    localizable 是内部术语，模型看到 false 也不知道该干什么；
+    这里翻译成一句明确的下一步，并分好可改 / 不可改两组。
+    """
+    fixable, hopeless = [], []
+    out = []
+    for d in diagnoses or []:
+        item = d.to_dict() if hasattr(d, "to_dict") else dict(d)
+        cid = item.get("constraint_id", "")
+        if item.get("localizable") is False:
+            hopeless.append(cid)
+            item["下一步"] = ("这条无法通过局部编辑修好——主体本身就不支持该动作/该状态。"
+                              "不要再用 edit 改它，换 generate 或考虑 give_up")
+        else:
+            fixable.append(cid)
+            item["下一步"] = "用 edit 按 edit_instruction 改这一条"
+        out.append(item)
+    return {"逐条": out, "可改": fixable, "不可改": hopeless}
+
+
 def _render_state(prompt, constraints, vector, diagnoses, budget, image=""):
     """给模型的初始状态：提示、冻结约束、满足度向量、诊断、当前图、预算。"""
     return json.dumps({
@@ -371,7 +393,7 @@ def _render_state(prompt, constraints, vector, diagnoses, budget, image=""):
             for v in vector
         ],
         "阻塞约束": vector.blocking_ids(),
-        "根因诊断": [d.to_dict() for d in diagnoses],
+        "根因诊断": _diagnosis_view(diagnoses),
         "预算": {"图像执行上限": budget, "已用": 1},
         "说明": ("约束已冻结不可修改。调用工具时必须使用上面「当前图url」里的真实地址，"
                  "不要自己编造 URL。把这张图修到全部满足。"),

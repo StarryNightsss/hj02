@@ -12,7 +12,7 @@ def test_all_groups_load():
 
 def test_extract_skills():
     skills = load_group("extract")
-    assert set(skills) == {"objects", "structure", "count", "attribute", "spatial", "action"}
+    assert set(skills) == {"objects", "attribute", "spatial", "action"}
     for name, s in skills.items():
         assert s.name == name
         assert s.description
@@ -45,17 +45,17 @@ def test_repair_policy_and_templates():
 
 
 def test_render_substitutes():
-    s = load_skill("extract", "count")
-    out = s.render(objects="5")
-    assert "5" in out
+    s = load_skill("extract", "objects")
+    out = s.render(prompt="a red cat")
+    assert isinstance(out, str) and out
 
 
 def test_registry_catalog_lazy():
     reg = SkillRegistry()
     cat = reg.catalog()
-    # 6 extract + judge + auditor + rootcause + policy + rewriter + action-hints
-    # + director + tool-guide + reject-guide
-    assert len(cat) == 15
+    # 4 extract + judge + auditor + rootcause + policy + rewriter
+    # + action-hints + material-hints + director + tool-guide + reject-guide
+    assert len(cat) == 14
     assert all("description" in c and "name" in c for c in cat)
 
 

@@ -1,5 +1,0 @@
-docs: remove stale ARCHITECTURE_TREE.md
-
-It was a one-off tree dump whose content no longer matched the code and
-whose encoding was broken. README.md + docs/DEVELOPMENT.md remain the only
-project documents.

@@ -90,7 +90,6 @@ class Harness:
             ws.ledger.add_call()
 
         image = self._generate_with_retry(ws, ws.best_rewrite() or ws.prompt)
-        ws.ledger.add_exec()
         ws.final_image = image
         if not image:
             ws.stop_reason = "generate_failed"
@@ -102,9 +101,14 @@ class Harness:
             self._run_rule_loop(ws, image)
 
     def _generate_with_retry(self, ws, prompt, times=2):
-        """④ 初始生成失败重试：网络抖动不该报废整条实验。"""
+        """初始生成失败重试：网络抖动不该报废整条实验。
+
+        每次尝试都真实调用了一次图像模型，所以逐次记账——
+        重试花掉的也是钱，不能只记一次。
+        """
         for attempt in range(times):
             img = self._safe("generate", lambda: self.gen.generate(prompt), "", ws)
+            ws.ledger.add_exec()
             if img:
                 return img
             if attempt + 1 < times:

@@ -1,0 +1,11 @@
+fix: charge every image-model attempt to the ledger
+
+The initial generate retries once on network failure, but the ledger was
+incremented once per call site rather than once per attempt, so a retried
+generation spent two image-model calls while reporting one. The budget cap
+is derived from the ledger, so the run could then overspend.
+
+Retries now charge per attempt. Verified with an injected first-attempt
+failure: loop and rule both still stop at exactly exec=8.
+
+Tests: 170 passed

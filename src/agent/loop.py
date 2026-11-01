@@ -194,7 +194,8 @@ class AgentLoop:
             return
         try:
             cov, blocking = self.on_verdict(image, name, args)
-        except Exception:
+        except Exception as e:
+            ws.errors.append(str(classify(e, stage="verdict")))
             return
         self.policy.observe(cov, blocking)
         if self.policy.degraded and self.policy.best_image:
@@ -233,7 +234,9 @@ class AgentLoop:
         try:
             out = self.chat.complete_json(
                 build_system_prompt(), json.dumps(payload, ensure_ascii=False))
-        except Exception:
+        except Exception as e:
+            if ws is not None:
+                ws.errors.append(str(classify(e, stage="model_decision")))
             return None
         if not isinstance(out, dict):
             return None

@@ -1,25 +1,37 @@
 """六个工具的执行体。
 
-工具本身不记账、不查预算——那是 LoopPolicy 与 Harness 的职责。
-这里只做「拿到参数 → 调后端 → 返回结构化结果」。
+除记账外不做别的判断——预算检查与拒绝都在 LoopPolicy 里，
+这里只做「拿到参数 → 调后端 → 记账 → 返回结构化结果」。
 """
 
 from .base import ARR, INT, STR, Tool, schema
 
 
 def build_tools(ctx):
-    """ctx 需要提供：gen / judge / workspace 访问器。
+    """ctx 需要提供：gen / judge / constraints / rounds / ledger 访问器。
 
     返回 {name: Tool}，模型的工具菜单与执行共用同一份定义。
     """
     gen, judge = ctx["gen"], ctx["judge"]
 
+    def _exec():
+        led = ctx.get("ledger", lambda: None)()
+        if led is not None:
+            led.add_exec()
+
+    def _call():
+        led = ctx.get("ledger", lambda: None)()
+        if led is not None:
+            led.add_call()
+
     def generate(prompt):
         url = gen.generate(prompt)
+        _exec()
         return {"image": url}
 
     def edit(image, instruction):
         url = gen.edit(image, instruction)
+        _exec()
         return {"image": url}
 
     def inspect(image, constraint_ids):
@@ -28,6 +40,7 @@ def build_tools(ctx):
         if not wanted:
             raise ValueError(f"没有匹配的约束: {constraint_ids}")
         verdicts = judge.verify(image, wanted)
+        _call()
         return {"verdicts": [v.to_dict() for v in verdicts]}
 
     def compare(image_a, image_b, constraint_ids=None):
@@ -37,6 +50,8 @@ def build_tools(ctx):
             keep = set(constraint_ids)
             cons = [c for c in cons if c.id in keep]
         va, vb = judge.verify(image_a, cons), judge.verify(image_b, cons)
+        _call()
+        _call()
         return {
             "a": _summary(va),
             "b": _summary(vb),

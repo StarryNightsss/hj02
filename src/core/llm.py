@@ -72,21 +72,16 @@ def load_json(text):
 
 
 class Chat:
-    def __init__(self, base_url, api_key, model, temperature=0, ledger=None, budget=None):
+    def __init__(self, base_url, api_key, model, temperature=0, ledger=None):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.key, self.model, self.temperature = api_key, model, temperature
         self.ledger = ledger
-        self.budget = budget
 
     def _charge(self, usage):
-        if self.budget is not None:
-            self.budget.add_usage(usage)
         if self.ledger is not None:
             self.ledger.add_llm(usage)
 
     def complete(self, messages, json_mode=False):
-        if self.budget is not None:
-            self.budget.reserve_call()
         body = {"model": self.model, "temperature": self.temperature, "messages": messages}
         if json_mode:
             body["response_format"] = {"type": "json_object"}

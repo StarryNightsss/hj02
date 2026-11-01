@@ -124,13 +124,10 @@ def main():
             selected, final_verdicts, selected_index = local, verdicts, 1
         else:
             rows, selected, selected_index = candidate_rows(cands, outdir, pid)
-            final_verdicts, err = with_retry(
-                lambda: [v.to_dict() for v in judge.verify(img, constraints)])
-            ledger.add_call()
-            if err or not final_verdicts:
-                save(outdir, _failed(it, args.method, errors + [str(err or "判定返回空")],
-                                     ledger, constraints, img), f"{pid}.json")
-                continue
+            # 候选已经判过一次，直接沿用那次结论。
+            # 对同一张图再判一遍会因 VLM 抖动产生矛盾的结论（判过的 10/10 变成失败）。
+            chosen = next(c for c in cands if c["index"] == selected_index)
+            final_verdicts = [v.to_dict() for v in chosen["verdicts"]]
 
         ok = all(v["state"] == "satisfied" for v in final_verdicts)
         save(outdir, {

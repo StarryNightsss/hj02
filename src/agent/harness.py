@@ -59,7 +59,8 @@ class Harness:
         self.llm_diagnose = use_llm_diag
         self.auditor = (UncertaintyAuditor(chat, self.acfg.get("audit_rounds", 2))
                         if self.acfg.get("uncertainty_override", True) else None)
-        self.ctx = {"gen": gen, "judge": judge, "constraints": lambda: (), "rounds": lambda: ()}
+        self.ctx = {"gen": gen, "judge": judge, "constraints": lambda: (),
+                    "rounds": lambda: (), "ledger": lambda: None}
 
     # ------------------------------------------------------------------ run
 
@@ -82,6 +83,7 @@ class Harness:
         ws.ledger.add_call()
         self.ctx["constraints"] = lambda: ws.constraints
         self.ctx["rounds"] = lambda: list(ws.rounds)
+        self.ctx["ledger"] = lambda: ws.ledger
 
         if not self.acfg.ablation.no_rewrites:
             ws.rewrites = self._safe("rewrite", lambda: self.rewriter.rewrite(ws.prompt), [], ws)
@@ -123,7 +125,9 @@ class Harness:
             ws.stop_reason = "verify_failed"
             return
 
-        policy = LoopPolicy(action_budget=max(self.acfg.budget - 1, 1))
+        # 初始生成已经花掉若干次（含失败重试），剩余预算交给模型自己支配
+        spent = ws.ledger.exec
+        policy = LoopPolicy(action_budget=max(int(self.acfg.budget) - spent, 1))
         policy.observe(vector.coverage_ratio(), len(vector.blocking()))
         policy.best_image = image
         loop.policy = policy
@@ -158,11 +162,15 @@ class Harness:
             d = self._safe("diagnose",
                            lambda: self.verify_mod.diagnose(v, ws.constraints), [], ws)
             cov = v.coverage()
+            kind = tool_name or "tool"
+            if kind == "auto_rollback":
+                note = f"检测到退化（{cov}/{len(v)}），已回滚到覆盖率最高的那张"
+            else:
+                note = f"{kind} → 覆盖率 {cov}/{len(v)}"
             ws.rounds.append(Round(cache["n"], img, v.to_dicts(),
-                                   {"kind": tool_name or "tool",
-                                    "arguments": args or {}, "constraint_id": ""},
-                                   v.blocking_ids(), [x.to_dict() for x in d],
-                                   f"{tool_name or 'tool'} → 覆盖率 {cov}/{len(v)}"))
+                                   {"kind": kind, "arguments": args or {},
+                                    "constraint_id": ""},
+                                   v.blocking_ids(), [x.to_dict() for x in d], note))
             ws.final_image = img
             if v.full():
                 ws.accepted = True
@@ -227,6 +235,7 @@ class Harness:
                 ws.stop_reason = "accepted"
                 ws.final_image = image
                 return
+            # 预算检查放在执行之前，避免多花一次
             if ws.ledger.exec >= self.acfg.budget:
                 ws.stop_reason = "budget_exhausted"
                 break
@@ -307,6 +316,7 @@ class Harness:
             "prompt_id": prompt_id,
             "method": method,
             "mode": self.mode,
+            "prompt": ws.prompt,
             "atom_count": ws.atom_count,
             "strategy": self.repair_mod.strategy if self.mode == "rule" else "model",
             "config": {

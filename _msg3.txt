@@ -1,0 +1,35 @@
+chore: remove dead code, align budgets, fix agent/rule loops
+
+Dead code
+- delete src/core/budget.py (RunBudget was never used by production code;
+  only Ledger and LoopPolicy bound the run) and drop Chat's unused budget arg
+- drop LoopPolicy.turns and the unused read-call cap fields
+- trim config data section: hf_repo / hf_split / local_path were never read
+
+Budget alignment
+- loop now honours exactly one hard budget: image executions. Model-turn and
+  read-call caps were removed because they fired before the image budget was
+  spent, so the agent quit after 1 of 8 images and the equal-budget comparison
+  with best-of-N was meaningless
+- action_budget is now computed from actual spend instead of a hard -1, so a
+  failed initial generate no longer desyncs the cap
+- tool bodies now charge the ledger, so loop runs report their real exec count
+
+Rule policy
+- edit counts reset when resample changes the base image; previously the new
+  image was instantly judged "stuck" and the policy looped on resample
+- every resample branch is gated: max 2 in a row, and none once a resample has
+  failed to reduce the blocking set
+
+Agent loop
+- drop the stalled_no_edit rejection: it told the model to change approach and
+  then blocked every edit, leaving generate (already spent) or give_up
+- record auto_rollback rounds with a readable reason instead of the pre-rollback
+  verdict count
+
+Trajectories
+- agent trajectories now carry prompt, matching the baseline schema
+
+Docs: loop protection table and troubleshooting updated to match.
+
+Tests: 170 passed

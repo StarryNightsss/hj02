@@ -1,8 +1,4 @@
 data:
-  source: local          # local | hf
-  hf_repo: ""
-  hf_split: "train"
-  local_path: "data/raw/gen_eval2.jsonl"
   dev_size: 20
   test_size: 80
   seed: 42

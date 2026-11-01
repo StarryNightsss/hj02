@@ -16,6 +16,9 @@
 
 # 一、架构
 
+> 文件级完整树图 + 四种方法（B0 / B1 / loop / rule）的实现逻辑树与对应代码，
+> 见 [ARCHITECTURE_TREE.md](ARCHITECTURE_TREE.md)。
+
 ## 与提案的对应
 
 提案定义的三个核心模块，在代码里一一对应：
@@ -121,7 +124,7 @@ geomean_score()   # prompt 级评分（任一为 0 则整体趋 0）
    终止：模型不再调用工具 / 预算耗尽 / give_up / 轮次超限
 ```
 
-终止原因：`model_finished` / `budget_exhausted` / `model_gave_up` / `turn_budget` / `read_budget` / `model_error`
+终止原因：`model_finished` / `accepted` / `budget_exhausted` / `model_gave_up` / `no_progress` / `too_many_rejects` / `model_error`
 
 ## rule（规则策略）
 
@@ -163,33 +166,34 @@ geomean_score()   # prompt 级评分（任一为 0 则整体趋 0）
 | `rollback` | 0 | 0 | 回到历史某轮（纯查表） |
 | `give_up` | 0 | 0 | 主动放弃，返回 best-partial |
 
-**两类预算分开控制**（`loop_policy.py`）：
+**唯一的硬预算**（`loop_policy.py`）：
 
 | 预算 | 上限 | 说明 |
 |---|---|---|
-| 图像执行 | `agent.budget` | 与 B1 的 N 严格对齐 |
-| 只读 LLM 调用 | `max_read_calls = 4` | `inspect` 记 1、`compare` 记 2 |
+| 图像执行 | `agent.budget` | 与 B1 的 N 严格对齐；`inspect`/`compare`/`rollback` 不占这一项 |
 
-同一只读工具同参数重复调用会被拒（`max_read_repeat = 1`）。
+**只读查询不设上限，只记账。** 查几次、改几次由模型自己权衡——
+给它资源，而不是替它规划。同一查询重复调用仍会被拒（没有信息增益）。
 
 `inspect` 和 `rollback` 是 agent 化的关键：模型可以**主动收集信息**和**回退重来**，而不是机械地「改或重来」。
 
 ---
 
-# 四、loop 模式的七层保护
+# 四、loop 模式的保护
 
-loop 模式把决策权交给模型，但必须防止它空转、乱改、推倒重来。
-`loop_policy.py` 提供七层保护：
+loop 模式把决策权交给模型。保留下来的规则只防失控，不替它做规划。
 
 | # | 保护 | 机制 | 拒绝码 |
 |---|---|---|---|
-| ① | 图像预算 | `action_budget` 上限 | `exec_budget` |
-| ② | 只读 LLM 预算 | `max_read_calls = 4`，`inspect` 记 1、`compare` 记 2 | `read_budget` |
-| ③ | 重复查询 | 同参数只读工具只准一次 | `duplicate_call` |
-| ④ | 模型轮次 | `max_model_turns = 16` | `turn_budget` |
-| ⑤ | **编辑语义去重** | 指令词干化后取前 4 个实词做指纹 | `edit_repeat` |
-| ⑥ | **generate 配额** | 初始 1 次 + 逃生舱 1 次，其余必须 edit | `generate_too_early` / `generate_budget` |
-| ⑦ | **退化自动回滚** | 覆盖率低于历史最好 20% 时自动回滚到 best | `auto_rollback` |
+| ① | **图像预算** | `action_budget` 上限 | `exec_budget` |
+| ② | 重复查询 | 同参数只读工具只准一次 | `duplicate_call` |
+| ③ | **编辑语义去重** | 指令词干化后取前 4 个实词做指纹 | `edit_repeat` |
+| ④ | **generate 配额** | 初始 1 次 + 逃生舱 1 次，其余必须 edit | `generate_too_early` / `generate_budget` |
+| ⑤ | **退化自动回滚** | 覆盖率低于历史最好 20% 时自动回滚到 best | `auto_rollback` |
+| ⑥ | 无进展终止 | 连续 6 轮没产生新图 | `no_progress` |
+
+**轮次和只读调用次数都不设硬上限**——设了会抢先掐断图像预算，
+让 agent 只花 1/8 的钱就退出，等预算对比就不成立了。
 
 ## 为什么限制 generate
 
@@ -458,11 +462,14 @@ test 80 条按比例放大 4 倍。
 | `stop_reason: generate_failed` | 生成器连续两次失败 | 看轨迹 `errors[]` |
 | `stop_reason: verify_failed` | 判官返回空 | 看判官原始输出 |
 | `stop_reason: model_gave_up` | 模型主动放弃 | 看 `errors[]` 是否全是网络故障 |
-| `stop_reason: turn_budget` | 模型轮次超限 | 调 `loop_policy.MAX_MODEL_TURNS` |
-| `stop_reason: read_budget` | 只读工具调用超限 | 调 `loop_policy.MAX_READ_CALLS` |
+| `stop_reason: no_progress` | 连续 6 轮没产生新图 | 调 `loop_policy.MAX_IDLE_TURNS` |
+| `stop_reason: too_many_rejects` | 连续被拒 8 次 | 看 `history` 里模型的重复调用 |
+| `stop_reason: budget_exhausted` | 图像预算用完 | 正常结束，交付历史最好的图 |
 | `code: invalid_image` | 模型传了不存在的图片 URL | 已被白名单拦下，正常现象 |
+| `code: edit_repeat` | 换汤不换药的重复编辑 | 已被语义去重拦下，正常现象 |
 | `code: give_up_too_early` | 模型想零尝试放弃 | 已被拦下，正常现象 |
-| `ProxyError` | 网络抖动 | 已自动重试 1 次；仍失败则重跑 |
+| `error: auth_denied / AccountOverdue` | 账号欠费或未授权 | 去对应厂商控制台处理 |
+| `ProxyError` | 网络抖动 | 已自动重试；仍失败则重跑 |
 | `prompt_rate` 全是 0 | 判官判定过严 | 检查 `skills/verify/judge/` |
 
 ## 调试轨迹

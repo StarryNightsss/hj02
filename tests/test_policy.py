@@ -75,7 +75,7 @@ def test_picks_non_count_target_first():
     vs = [_v("e1", "satisfied", 1.0), _v("c1")]
     ranked = rank_blocking(vs, ws.constraints)
     cmap = {c.id: c for c in ws.constraints}
-    assert RulePolicy._pick_target(ranked, cmap)["constraint_id"] == "c1"
+    assert RulePolicy()._pick_target(ws, ranked, cmap)["constraint_id"] == "c1"
 
 
 # ------------------------------------------------------- 四种 resample 例外
@@ -178,3 +178,41 @@ def test_rank_violated_before_uncertain():
 
 def test_random_policy_accepts_when_ok():
     assert RandomPolicy().choose(_ws([]), [_v("c1", "satisfied", 1.0)]).kind == "accept"
+
+def test_edit_count_resets_after_resample():
+    """换底图后，旧图上的编辑失败不该算数。"""
+    p = RulePolicy(max_repair=2)
+    ws = _ws([_attr()])
+    ws.rounds = [
+        Round(1, "a", [_v("c1", score=0.2)], {"kind": "edit", "constraint_id": "c1"}),
+        Round(2, "b", [_v("c1", score=0.2)], {"kind": "edit", "constraint_id": "c1"}),
+        Round(3, "c", [_v("c1", score=0.0)], {"kind": "resample", "constraint_id": "c1"}),
+    ]
+    a = p.choose(ws, [_v("c1", score=0.0)], [_d("c1")])
+    assert a.kind == "edit", "换图后应该重新给编辑机会"
+
+
+def test_no_endless_resample():
+    """连续 resample 到上限后，不再重采样。"""
+    p = RulePolicy(max_repair=2, max_resample=2)
+    ws = _ws([_attr()])
+    ws.rounds = [
+        Round(1, "a", [_v("c1", score=0.2)], {"kind": "edit", "constraint_id": "c1"}),
+        Round(2, "b", [_v("c1", score=0.2)], {"kind": "edit", "constraint_id": "c1"}),
+        Round(3, "c", [_v("c1", score=0.2)], {"kind": "resample", "constraint_id": "c1"}),
+        Round(4, "d", [_v("c1", score=0.2)], {"kind": "resample", "constraint_id": "c1"}),
+    ]
+    a = p.choose(ws, [_v("c1", score=0.2)], [_d("c1")])
+    assert a.kind == "edit", f"重采样次数到顶后应回到 edit，实际 {a.kind}"
+
+
+def test_prefers_untried_target():
+    """同一张图上，优先改还没试过的目标。"""
+    p = RulePolicy()
+    ws = _ws([_attr("c1"), _attr("c2")])
+    ws.rounds = [Round(1, "a", [_v("c1"), _v("c2")],
+                       {"kind": "edit", "constraint_id": "c1"})]
+    vs = [_v("c1"), _v("c2")]
+    ranked = rank_blocking(vs, ws.constraints)
+    cmap = {c.id: c for c in ws.constraints}
+    assert p._pick_target(ws, ranked, cmap)["constraint_id"] == "c2"

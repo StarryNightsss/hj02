@@ -77,34 +77,43 @@ def test_budget_exhausted():
     raise AssertionError
 
 
-def test_read_budget():
-    p = _policy(max_read_calls=2, max_read_repeat=9)
+def test_read_calls_are_counted_not_capped():
+    """只读查询不再设硬上限，只记账并拒绝重复查询。"""
+    p = _policy()
     tools = _tools()
-    # compare 记 2 次，正好用完额度
-    p.check_tool(tools["compare"], {"image_a": "a", "image_b": "b"})
-    p.after_tool(tools["compare"], {"image_a": "a", "image_b": "b"})
-    assert p.read_calls == 2
+    for cid in ("c1", "c2", "c3", "c4", "c5"):
+        p.check_tool(tools["inspect"], {"image": "i", "constraint_ids": [cid]})
+        p.after_tool(tools["inspect"], {"image": "i", "constraint_ids": [cid]})
+    assert p.read_calls == 5
     try:
-        p.check_tool(tools["inspect"], {"image": "i", "constraint_ids": ["c2"]})
-    except BudgetExceeded as e:
-        assert e.code == "read_budget"
+        p.before_tool("inspect", {"image": "i", "constraint_ids": ["c1"]})
+    except HarnessError as e:
+        assert e.code == "duplicate_call"
         return
     raise AssertionError
 
 
-def test_turn_limit():
-    p = LoopPolicy(max_model_turns=2)
-    p.check_turn()
-    p.check_turn()
+def test_no_progress_stops_loop():
+    """连续无新图才终止，轮次本身不设上限。"""
+    p = LoopPolicy(max_idle_turns=3)
+    for _ in range(3):
+        p.check_turn()
+        p.note_idle()
     try:
         p.check_turn()
     except BudgetExceeded as e:
-        assert e.code == "turn_budget"
+        assert e.code == "no_progress"
         return
     raise AssertionError
 
 
-# ------------------------------------------------------ generate 配额
+def test_progress_resets_idle():
+    p = LoopPolicy(max_idle_turns=2)
+    p.check_turn()
+    p.note_idle()
+    p.note_progress()
+    p.check_turn()
+    assert p.idle_turns == 0
 
 
 def test_generate_blocked_when_healthy():
@@ -146,16 +155,14 @@ def test_edit_always_allowed_when_fresh():
     assert p.before_tool("edit", {"image": "i", "instruction": "Change it"})
 
 
-def test_edit_blocked_when_stalled():
+def test_stalled_does_not_block_edit():
+    """停滞只给提示，不能堵死 edit——否则模型无路可走。"""
     p = _policy(max_stall_rounds=1)
-    p.observe(0.5)
-    p.observe(0.5)
-    try:
-        p.before_tool("edit", {"image": "i", "instruction": "x"})
-    except HarnessError as e:
-        assert e.code == "stalled_no_edit"
-        return
-    raise AssertionError
+    p.observe(0.5, 2)
+    p.observe(0.5, 2)
+    assert p.stalled
+    assert p.before_tool("edit", {"image": "i", "instruction": "Try a brand new angle"})
+    assert "generate" in p.hint() or "rollback" in p.hint()
 
 
 def test_edit_same_instruction_once():

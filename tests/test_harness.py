@@ -1,7 +1,6 @@
 ﻿import json
 
 from src.agent.harness import Harness
-from src.data.constraints import Constraint, Type
 from tests.fakes import FakeParser
 from tests.fakes import FakeGenerator
 from tests.fakes import FakeJudge

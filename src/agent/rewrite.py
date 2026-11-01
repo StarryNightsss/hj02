@@ -1,4 +1,3 @@
-import json
 
 from ..skills.registry import registry
 

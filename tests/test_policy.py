@@ -1,143 +1,180 @@
-﻿from src.agent.diagnosis import Diagnosis
-from src.agent.policy import RandomPolicy, RulePolicy, rank_blocking
+from src.agent.diagnosis import Diagnosis
+from src.agent.strategy import RandomPolicy, RulePolicy
+from src.agent.strategy.base import rank_blocking
 from src.agent.runstate import Round, Workspace
 from src.data.constraints import Constraint, Type
 
 
-def _ws(constraints):
+def _ws(constraints, budget=8):
     ws = Workspace("p")
     ws.constraints = constraints
+    ws.budget = budget
     return ws
 
 
-def _v(cid, state="violated", score=0.0):
-    return {"constraint_id": cid, "state": state, "evidence": "", "score": score, "region": ""}
+def _v(cid, state="violated", score=0.0, evidence=""):
+    return {"constraint_id": cid, "state": state, "evidence": evidence,
+            "score": score, "region": ""}
 
 
 def _d(cid, failure="wrong_attribute", localizable=True):
     return Diagnosis(cid, failure, localizable, "", "r")
 
 
-def _exist(cid, subj, sat=True):
+def _attr(cid="c1", value="red"):
+    return Constraint(cid, Type.ATTRIBUTE, value, "cat", {"attr": "color", "value": value})
+
+
+def _exist(cid, subj):
     return Constraint(cid, Type.COUNT, f"exist {subj}", subj, {"mode": "exist", "n": 1})
+
+
+# ------------------------------------------------------------ 默认是 edit
 
 
 def test_accept_when_all_satisfied():
     assert RulePolicy().choose(_ws([]), [_v("c1", "satisfied", 1.0)], []).kind == "accept"
 
 
-def test_spatial_goes_resample():
-    c = Constraint("c1", Type.SPATIAL, "在左边", "cat", {"relation": "left_of", "reference": "dog"})
-    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_relation", False)])
-    assert a.kind == "resample"
-
-
 def test_attribute_goes_edit_with_template():
-    c = Constraint("c1", Type.ATTRIBUTE, "红色", "cat", {"attr": "color", "value": "red"})
-    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_attribute", True)])
+    a = RulePolicy().choose(_ws([_attr()]), [_v("c1")], [_d("c1")])
     assert a.kind == "edit"
     assert "Change the cat so that it is red" in a.instruction
     assert "Keep the existing subjects" in a.instruction
 
 
-def test_not_localizable_forces_resample():
-    c = Constraint("c1", Type.ATTRIBUTE, "红色", "cat", {"attr": "color", "value": "red"})
-    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "occluded", False)])
-    assert a.kind == "resample"
-
-
-def test_wrong_count_goes_resample():
-    c = Constraint("c1", Type.COUNT, "how many", "cat", {"mode": "exact", "n": 3})
-    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_count", True)])
-    assert a.kind == "resample"
-
-
-def test_missing_object_goes_edit_when_visible():
-    exist = _exist("e1", "cat")
-    cnt = Constraint("c1", Type.COUNT, "how many", "cat", {"mode": "exact", "n": 3})
-    a = RulePolicy().choose(_ws([exist, cnt]),
-                            [_v("e1", "satisfied", 1.0), _v("c1")],
-                            [_d("c1", "missing_object", True)])
+def test_spatial_goes_edit_first():
+    """空间关系不再无条件重采样，先试一次编辑。"""
+    c = Constraint("c1", Type.SPATIAL, "在左边", "cat",
+                   {"relation": "left_of", "reference": "dog"})
+    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_relation", False)])
     assert a.kind == "edit"
-    assert "Add 3 more cat" in a.instruction
 
 
-def test_missing_object_resamples_when_subject_invisible():
-    exist = _exist("e1", "cat")
-    cnt = Constraint("c1", Type.COUNT, "how many", "cat", {"mode": "exact", "n": 3})
-    a = RulePolicy().choose(_ws([exist, cnt]), [_v("e1"), _v("c1")],
-                            [_d("c1", "missing_object", True)])
+def test_not_localizable_still_edits_first():
+    """不可局部修也要先试一次，失败后由 ③ 兜住。"""
+    a = RulePolicy().choose(_ws([_attr()]), [_v("c1")], [_d("c1", "occluded", False)])
+    assert a.kind == "edit"
+
+
+def test_action_instruction_template():
+    c = Constraint("c1", Type.ACTION, "抱", "cat", {"action": "hold", "object": "ball"})
+    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_action", True)])
+    assert a.kind == "edit" and "hold" in a.instruction
+
+
+def test_falls_back_to_generic_when_lacking_info():
+    c = Constraint("c1", Type.ATTRIBUTE, "x", "", {})
+    a = RulePolicy().choose(_ws([c]), [_v("c1")], [])
+    assert a.kind == "edit" and "Fix the requirement" in a.instruction
+
+
+def test_picks_non_count_target_first():
+    """有 count 阻塞但还有别的可改项时，先改依赖已满足的那条。"""
+    ws = _ws([_exist("e1", "cat"), _attr("c1")])
+    vs = [_v("e1", "satisfied", 1.0), _v("c1")]
+    ranked = rank_blocking(vs, ws.constraints)
+    cmap = {c.id: c for c in ws.constraints}
+    assert RulePolicy._pick_target(ranked, cmap)["constraint_id"] == "c1"
+
+
+# ------------------------------------------------------- 四种 resample 例外
+
+
+def test_resample_when_blocking_exceeds_budget():
+    """① 修不完：阻塞条数 > 剩余预算。"""
+    cons = [_attr(f"c{i}") for i in range(5)]
+    vs = [_v(c.id) for c in cons]
+    ws = _ws(cons, budget=3)
+    ws.ledger.add_exec()
+    ws.ledger.add_exec()
+    ws.ledger.add_exec()
+    ws.ledger.add_exec()
+    ws.ledger.add_exec()
+    a = RulePolicy().choose(ws, vs, [])
     assert a.kind == "resample"
-    assert "不可见" in a.reason
+    assert "修不完" in a.reason or "来不及" in a.reason
 
 
-def test_dependent_attribute_resamples_when_subject_missing():
-    exist = _exist("e1", "cat")
-    attr = Constraint("c1", Type.ATTRIBUTE, "红色", "cat", {"attr": "color", "value": "red"})
-    a = RulePolicy().choose(_ws([exist, attr]), [_v("e1"), _v("c1")],
-                            [_d("c1", "wrong_attribute", True)])
+def test_resample_when_coverage_too_low():
+    """② 底图太差：覆盖率 < 30% 且不止一条待修。"""
+    cons = [_attr(f"c{i}") for i in range(10)]
+    vs = [_v("c0", "satisfied", 1.0), _v("c1", "satisfied", 1.0)] + \
+         [_v(f"c{i}") for i in range(2, 10)]
+    a = RulePolicy().choose(_ws(cons, budget=20), vs, [])
     assert a.kind == "resample"
-    # 存在性排在同 subject 最前，因此先命中 e1 的重采样，而不是去改属性
-    assert a.constraint_id == "e1"
+    assert "底图太差" in a.reason
 
 
-def test_escalates_after_no_improvement():
+def test_no_coverage_resample_when_single_blocker():
+    """只剩一条待修时，就算覆盖率低也继续 edit。"""
+    cons = [_attr(f"c{i}") for i in range(10)]
+    vs = [_v(f"c{i}", "satisfied", 1.0) for i in range(9)] + [_v("c9")]
+    a = RulePolicy().choose(_ws(cons, budget=8), vs, [_d("c9")])
+    assert a.kind == "edit"
+
+
+def test_resample_after_repeated_failure():
+    """③ 改不动：同一约束 edit 到上限且分数无提升。"""
     p = RulePolicy(max_repair=2)
-    ws = _ws([Constraint("c1", Type.ATTRIBUTE, "红色", "cat", {"attr": "color", "value": "red"})])
+    ws = _ws([_attr()])
     ws.rounds = [
         Round(1, "a", [_v("c1", score=0.2)], {"kind": "edit", "constraint_id": "c1"}),
         Round(2, "b", [_v("c1", score=0.2)], {"kind": "edit", "constraint_id": "c1"}),
     ]
-    a = p.choose(ws, [_v("c1", score=0.2)], [_d("c1", "wrong_attribute", True)])
-    assert a.kind == "resample"
-    assert "未提升" in a.reason
+    a = p.choose(ws, [_v("c1", score=0.2)], [_d("c1")])
+    assert a.kind == "resample" and "无提升" in a.reason
 
 
 def test_stays_edit_when_improving():
     p = RulePolicy(max_repair=2)
-    ws = _ws([Constraint("c1", Type.ATTRIBUTE, "红色", "cat", {"attr": "color", "value": "red"})])
+    ws = _ws([_attr()])
     ws.rounds = [
         Round(1, "a", [_v("c1", score=0.10)], {"kind": "edit", "constraint_id": "c1"}),
         Round(2, "b", [_v("c1", score=0.20)], {"kind": "edit", "constraint_id": "c1"}),
     ]
-    assert p.choose(ws, [_v("c1", score=0.55)], [_d("c1", "wrong_attribute", True)]).kind == "edit"
+    assert p.choose(ws, [_v("c1", score=0.55)], [_d("c1")]).kind == "edit"
+
+
+def test_resample_when_count_exceeds():
+    """④ 数量过多：删除实例会破坏其它约束。"""
+    c = Constraint("c1", Type.COUNT, "how many", "cat", {"mode": "exact", "n": 3})
+    a = RulePolicy().choose(_ws([c]), [_v("c1", evidence="图中多了 2 只")],
+                            [_d("c1", "wrong_count", True)])
+    assert a.kind == "resample"
+    assert "数量过多" in a.reason
+
+
+def test_count_deficit_goes_edit():
+    c = Constraint("c1", Type.COUNT, "how many", "cat", {"mode": "exact", "n": 3})
+    a = RulePolicy().choose(_ws([c]), [_v("c1", evidence="只看到 1 只")],
+                            [_d("c1", "missing_object", True)])
+    assert a.kind == "edit"
+
+
+# ------------------------------------------------------------------ 排序
 
 
 def test_rank_family_before_score():
-    """物体不存在时，即使属性分数更低也要先修 count。"""
-    ws = _ws([Constraint("a", Type.ATTRIBUTE, "x", "cat", {"attr": "color", "value": "red"}),
-              Constraint("n", Type.COUNT, "y", "cat", {"mode": "exact", "n": 2})])
+    ws = _ws([_attr("a"), Constraint("n", Type.COUNT, "y", "cat",
+                                     {"mode": "exact", "n": 2})])
     ranked = rank_blocking([_v("a", score=0.05), _v("n", score=0.9)], ws.constraints)
     assert ranked[0]["constraint_id"] == "n"
 
 
 def test_rank_existence_first_within_count():
     ws = _ws([Constraint("c2", Type.COUNT, "exact", "cat", {"mode": "exact", "n": 2}),
-              Constraint("c1", Type.COUNT, "exist", "cat", {"mode": "exist", "n": 1})])
+              _exist("c1", "cat")])
     ranked = rank_blocking([_v("c2"), _v("c1")], ws.constraints)
     assert ranked[0]["constraint_id"] == "c1"
 
 
 def test_rank_violated_before_uncertain():
-    ws = _ws([Constraint("c1", Type.ATTRIBUTE, "a", "cat", {"attr": "color", "value": "red"}),
-              Constraint("c2", Type.ATTRIBUTE, "b", "dog", {"attr": "color", "value": "red"})])
-    ranked = rank_blocking([_v("c1", "uncertain", 0.0), _v("c2", "violated", 0.9)], ws.constraints)
+    ws = _ws([_attr("c1"), _attr("c2")])
+    ranked = rank_blocking([_v("c1", "uncertain", 0.0), _v("c2", "violated", 0.9)],
+                           ws.constraints)
     assert ranked[0]["constraint_id"] == "c2"
-
-
-def test_action_instruction_template():
-    c = Constraint("c1", Type.ACTION, "抱", "cat", {"action": "hold", "object": "ball"})
-    a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_action", True)])
-    assert a.kind == "edit"
-    assert "hold" in a.instruction
 
 
 def test_random_policy_accepts_when_ok():
     assert RandomPolicy().choose(_ws([]), [_v("c1", "satisfied", 1.0)]).kind == "accept"
-
-
-def test_falls_back_to_generic_when_lacking_info():
-    c = Constraint("c1", Type.ATTRIBUTE, "x", "", {})
-    a = RulePolicy().choose(_ws([c]), [_v("c1")], [])
-    assert a.kind == "edit"
-    assert "Fix the requirement" in a.instruction

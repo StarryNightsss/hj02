@@ -1,5 +1,4 @@
-﻿import json
-
+﻿
 from src.core.config import Cfg
 from tests.fakes import FakeParser
 from tests.fakes import FakeGenerator

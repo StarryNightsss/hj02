@@ -32,6 +32,8 @@ class Workspace:
     errors: list = field(default_factory=list)
     rewrite_stats: dict = field(default_factory=dict)
     audits: list = field(default_factory=list)
+    atom_count: int | None = None
+    budget: int | None = None
 
     def __post_init__(self):
         if self.ledger is None:

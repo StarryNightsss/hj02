@@ -4,7 +4,7 @@
 Harness 在执行前统一做白名单、预算、参数校验。
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Callable
 
 
@@ -33,5 +33,4 @@ def schema(props, required=()):
 
 STR = {"type": "string"}
 INT = {"type": "integer"}
-NUM = {"type": "number"}
 ARR = {"type": "array", "items": {"type": "string"}}

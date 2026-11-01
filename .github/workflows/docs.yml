@@ -1,0 +1,63 @@
+name: Docs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  consistency:
+    name: 文档与代码一致性
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 检查文档里提到的脚本都存在
+        run: |
+          python - <<'PY'
+          import pathlib
+          import re
+          import sys
+
+          text = pathlib.Path("README.md").read_text(encoding="utf-8") + \
+                 pathlib.Path("docs/DEVELOPMENT.md").read_text(encoding="utf-8")
+          cmds = set(re.findall(r"python -m (scripts\.[a-z_]+|tools\.[a-z_]+)", text))
+          missing = []
+          for c in sorted(cmds):
+              mod = c.replace(".", "/") + ".py"
+              if not pathlib.Path(mod).exists():
+                  missing.append(f"{c} -> {mod}")
+          if missing:
+              print("文档引用了不存在的脚本：")
+              print("\n".join(missing))
+              sys.exit(1)
+          print(f"OK: {len(cmds)} 个命令全部存在")
+          PY
+
+      - name: 检查是否残留 mock 说明
+        run: |
+          python - <<'PY'
+          import pathlib
+          import sys
+
+          bad = []
+          for p in [pathlib.Path("README.md"), pathlib.Path("docs/DEVELOPMENT.md")]:
+              for i, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                  if "--mock" in line and "没有 mock" not in line:
+                      bad.append(f"{p}:{i}: {line.strip()}")
+          if bad:
+              print("\n".join(bad))
+              sys.exit(1)
+          print("OK: 无过期 mock 说明")
+          PY

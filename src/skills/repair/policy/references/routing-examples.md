@@ -1,75 +1,87 @@
 # 路由决策示例
 
+以下示例都基于同一条默认规则：**能改就改，改不动才重来。**
+
 ## 示例 1：属性错误 → 编辑
 
 ```
 阻塞：c7 "raccoons are striped" — violated, score 0.0
 诊断：wrong_attribute, localizable=true
-      证据"浣熊是天然灰黑毛色，没有条纹"
 ```
 
 **决策**：`edit c7`
-**理由**：图案是可以局部修改的属性，改花纹不影响其它物体。
+**理由**：图案是局部可改的属性，改花纹不影响其它物体。
 
-## 示例 2：空间关系 → 重采样
+## 示例 2：空间关系错 → 先编辑
 
 ```
-阻塞：c11 "giraffes in front of horse" — violated, score 0.0
-诊断：wrong_relation, localizable=false
+阻塞：c11 "giraffes in front of horse" — violated
+诊断：wrong_relation
+覆盖率：75%（11 条里 3 条未满足）
 ```
 
-**决策**：`resample c11`
-**理由**：长颈鹿同时参与另一条关系约束（在浣熊上方），移动它会破坏已满足的约束。
+**决策**：`edit c11`，指令描述如何调整位置关系
+**理由**：默认先试一次位置调整。只有编辑过仍不成立、或阻塞条数超过剩余预算时才重来。
 
 ## 示例 3：数量不足 → 编辑
 
 ```
-阻塞：c1 "5 raccoons" — violated, score 0.0
-      c2 "exist raccoon" — satisfied  ← 关键：已经有实例
-诊断：missing_object, localizable=true
+阻塞：c1 "5 raccoons" — violated
+      c2 "exist raccoon" — satisfied   ← 已经有实例
+诊断：missing_object
 ```
 
 **决策**：`edit c1`，指令 "Add 3 more raccoons..."
 **理由**：该类别已可见，只是差数量，加实例是安全的。
 
-## 示例 4：主体完全缺失 → 重采样
+## 示例 4：待修条数超过剩余预算 → 重采样
 
 ```
-阻塞：c1 "5 raccoons" — violated
-      c2 "exist raccoon" — violated  ← 一个都没有
-诊断：missing_object, localizable=false
+阻塞：8 条 constraint violated
+剩余图像执行：3 次
 ```
 
 **决策**：`resample`
-**理由**：整个类别不存在，需要重新构图。
+**理由**：一次编辑最多修一条，3 次修不完 8 条，换底图更有机会。
 
-## 示例 5：编辑无进展 → 升级重采样
+## 示例 5：底图覆盖率过低 → 重采样
+
+```
+阻塞：6 条（总 8 条，覆盖率 25%）
+剩余图像执行：8 次
+```
+
+**决策**：`resample`
+**理由**：覆盖率低于 30% 且待修不止一条，改动量超出编辑能力。
+
+## 示例 6：编辑多次无进展 → 重采样
 
 ```
 历史：
-  round 3: edit c7 → score 0.0 → 0.0
-  round 4: edit c7 → score 0.0 → 0.0
-当前：c7 仍然 violated, score 0.0
+  round 3: edit c7 → score 0.0（前 0.0）
+  round 4: edit c7 → score 0.0（前 0.0）
+当前：c7 仍 violated, score 0.0
 ```
 
 **决策**：`resample c7`
-**理由**：已编辑 2 次且分数没动，继续编辑是浪费预算。
+**理由**：已达编辑次数上限且分数没动，继续编辑是浪费预算。
 
-## 示例 6：跳过刚重采样的目标
+## 示例 7：数量偏多 → 重采样
 
 ```
-round 7: resample c11 → c11 score 仍为 0.0
-当前阻塞：c7（属性）, c11（关系）
+阻塞：c1 "exactly 3 raccoons" — violated
+证据："图中画了 5 只"
 ```
 
-**决策**：`edit c7`
-**理由**：c11 刚重采样过没效果，这一轮换 c7 试试。
+**决策**：`resample`
+**理由**：删除实例会破坏其它依赖这些实例的约束，换底图更稳。
 
-## 反例（不该这么决策）
+## 反例
 
 | 错误决策 | 为什么错 |
 |---|---|
-| 属性分数 0.05 比数量分数 0.9 低，先改属性 | 家族顺序优先于分数，物体都不在改属性没用 |
-| 诊断说 localizable=false 还去 edit | 直接违反诊断结论 |
-| 同一个约束连续 edit 5 次 | 超过 max_repair 应升级 |
+| 属性只需改一次就 resample | 图已经在手，重来会丢掉已满足的约束 |
+| 空间关系一错就 resample | 先试一次位置编辑，多数情况改得动 |
 | 上一轮刚 resample 这轮又 resample 同一约束 | 没有给图改变的机会 |
+| 属性分数 0.05 比数量分数 0.9 低就先改属性 | 家族顺序优先于分数，物体都不在改属性没用 |
+| 同一约束连续 edit 5 次 | 达到上限就该升级为 resample |

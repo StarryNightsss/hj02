@@ -32,10 +32,13 @@ def final_verdicts(t):
 
 
 def atomicity_of(t):
-    """prompt 的原子性：优先用 benchmark 标注，否则用解析出的约束条数。"""
+    """prompt 的原子性：优先用 benchmark 标注，其次看 atom 数，最后退回约束条数。"""
     a = t.get("atom_count")
     if isinstance(a, int) and a > 0:
         return a
+    atoms = t.get("atoms")
+    if isinstance(atoms, list) and atoms:
+        return len(atoms)
     return len(t.get("constraints") or [])
 
 

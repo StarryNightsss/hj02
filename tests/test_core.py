@@ -1,7 +1,7 @@
-﻿from src.core.budget import RunBudget
-from src.core.errors import AgentError, BudgetExceeded, HarnessError, classify
+from src.core.budget import RunBudget
+from src.core.errors import BudgetExceeded, HarnessError, classify
 from src.core.llm import ApiError
-from src.core.protocol import ToolCall, ToolResult, ToolSpec
+from src.agent.tools.base import Tool
 
 
 def test_budget_reserve_exec():
@@ -57,22 +57,16 @@ def test_classify_other():
     assert classify(HarnessError("h", "tool_budget")).code == "tool_budget"
 
 
-def test_tool_spec_runs():
-    spec = ToolSpec("add", "add numbers", {"type": "object"}, read_only=False,
-                    execute=lambda a, b: a + b)
-    assert spec.run(a=1, b=2) == 3
-    assert spec.declaration()["name"] == "add"
+def test_tool_runs():
+    tool = Tool("add", "add numbers", {"type": "object"}, read_only=False,
+                execute=lambda a, b: a + b)
+    assert tool.run(a=1, b=2) == 3
+    assert tool.declaration()["name"] == "add"
 
 
-def test_tool_spec_without_execute():
+def test_tool_without_execute():
     try:
-        ToolSpec("x").run()
+        Tool("x", "", {}).run()
     except NotImplementedError:
         return
     raise AssertionError
-
-
-def test_tool_result_and_call():
-    c = ToolCall("1", "gen", {"prompt": "p"})
-    r = ToolResult("1", "img://1", False)
-    assert c.name == "gen" and not r.is_error

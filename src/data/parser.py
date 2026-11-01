@@ -1,12 +1,29 @@
-import json
 
 from ..skills.registry import registry
 from . import expand
-from .constraints import Constraint, Type
+from .constraints import Type
 
 OBJECTS_SKILL = ("extract", "objects")
 STRUCTURE_SKILL = ("extract", "structure")
 ACTION_SKILL = ("extract", "action")
+
+RETRY = 2
+BACKOFF = 1.5
+
+
+def _retry(fn, *args):
+    """可重试错误自动重试；终态错误直接抛出。"""
+    import time
+
+    from ..core.errors import classify
+    for attempt in range(RETRY + 1):
+        try:
+            return fn(*args)
+        except Exception as e:
+            if classify(e, "parse").retryable and attempt < RETRY:
+                time.sleep(BACKOFF)
+                continue
+            raise
 
 
 class Parser:
@@ -20,17 +37,17 @@ class Parser:
 
     def parse(self, prompt):
         reg = registry()
-        objects = self._objects(prompt, reg.get(*OBJECTS_SKILL))
+        objects = _retry(self._objects, prompt, reg.get(*OBJECTS_SKILL))
         raw = list(expand.expand_count(objects))
 
-        struct = self._structure(prompt, reg.get(*STRUCTURE_SKILL))
+        struct = _retry(self._structure, prompt, reg.get(*STRUCTURE_SKILL))
         for a in struct.get("attributes") or []:
             raw.append({"type": "attribute",
                         "subject": a.get("subject", ""),
                         "params": {"attr": a.get("attr", ""), "value": a.get("value", "")}})
         raw.extend(expand.expand_spatial(struct.get("relations") or []))
 
-        for c in self._actions(prompt, reg.get(*ACTION_SKILL)):
+        for c in _retry(self._actions, prompt, reg.get(*ACTION_SKILL)):
             raw.append(c)
 
         cleaned = [expand.render_text(c) for c in raw]

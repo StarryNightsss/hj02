@@ -1,4 +1,5 @@
 import csv
+import json
 import os
 
 from .cost import aggregate_cost
@@ -15,7 +16,7 @@ def load_trajectories(run_dir):
         for fn in sorted(os.listdir(d)):
             if fn.endswith(".json"):
                 with open(os.path.join(d, fn), encoding="utf-8") as f:
-                    trajs.append(f)
+                    trajs.append(json.load(f))
     return trajs
 
 

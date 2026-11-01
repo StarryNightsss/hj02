@@ -1,8 +1,10 @@
+import dataclasses
 import json
 import os
 import time
 
 from ..core.errors import classify
+from ..core.images import mirror
 from ..verifier.vector import SatisfactionVector
 from .auditor import UncertaintyAuditor, apply_override
 from .diagnosis import LLMDiagnoser, RuleDiagnoser
@@ -61,8 +63,10 @@ class Harness:
 
     # ------------------------------------------------------------------ run
 
-    def run(self, prompt, prompt_id="", method="agent"):
+    def run(self, prompt, prompt_id="", method="agent", atom_count=None):
         ws = Workspace(prompt, ledger=self.external_ledger)
+        ws.atom_count = atom_count
+        ws.budget = int(self.acfg.get("budget", 8))
         self._bind_ledger(ws.ledger)
         try:
             self._loop(ws)
@@ -109,8 +113,7 @@ class Harness:
 
     def _run_agent_loop(self, ws, image):
         tools = build_tools(self.ctx)
-        policy = LoopPolicy(action_budget=max(self.acfg.budget - 1, 1))
-        loop = AgentLoop(self.chat, tools, policy)
+        loop = AgentLoop(self.chat, tools, LoopPolicy())
 
         vector = self._safe("verify",
                             lambda: self.verify_mod.check(image, ws.constraints),
@@ -119,6 +122,11 @@ class Harness:
         if vector.is_empty():
             ws.stop_reason = "verify_failed"
             return
+
+        policy = LoopPolicy(action_budget=max(self.acfg.budget - 1, 1))
+        policy.observe(vector.coverage_ratio(), len(vector.blocking()))
+        policy.best_image = image
+        loop.policy = policy
         diagnoses = self._safe("diagnose",
                                lambda: self.verify_mod.diagnose(vector, ws.constraints), [], ws)
         ws.rounds.append(Round(0, image, vector.to_dicts(), {"kind": "initial"},
@@ -136,12 +144,14 @@ class Harness:
 
         def judge_now(img, tool_name="", args=None):
             if img == cache["img"]:
-                return cache["vector"].coverage_ratio()
+                v = cache["vector"]
+                return v.coverage_ratio(), len(v.blocking())
             v = self._safe("verify", lambda: self.verify_mod.check(img, ws.constraints),
                            SatisfactionVector(), ws)
             ws.ledger.add_call()
             if v.is_empty():
-                return cache["vector"].coverage_ratio()
+                v = cache["vector"]
+                return v.coverage_ratio(), len(v.blocking())
             v = self._maybe_override(ws, img, v)
             cache["img"], cache["vector"] = img, v
             cache["n"] += 1
@@ -156,7 +166,7 @@ class Harness:
             ws.final_image = img
             if v.full():
                 ws.accepted = True
-            return v.coverage_ratio()
+            return v.coverage_ratio(), len(v.blocking())
 
         loop.on_verdict = judge_now
         out = loop.run(ws, state)
@@ -170,10 +180,19 @@ class Harness:
         if final_v.full():
             ws.accepted = True
             ws.stop_reason = "accepted"
+            ws.final_image = cache["img"]
             return
 
+        # 任何非接受终止都交付历史最好那张，绝不交最差的
         best = ws.best_round()
-        ws.final_image = best.image if best else image
+        if best and best.image:
+            ws.final_image = best.image
+        elif policy.best_image:
+            ws.final_image = policy.best_image
+        if ws.final_image and ws.final_image != cache["img"]:
+            ws.errors.append(
+                f"final_rollback: 交付历史最好的图（{ws.final_image[-40:]}），"
+                f"而非最后一次尝试的（{cache['img'][-40:]}）")
         ws.stop_reason = out["stop_reason"]
 
     # ------------------------------------------------- 规则策略（消融）
@@ -277,10 +296,18 @@ class Harness:
     def save(self, ws, prompt_id, method):
         d = os.path.join(self.outdir, "trajectories")
         os.makedirs(d, exist_ok=True)
+        stem = prompt_id or str(int(time.time() * 1000))
+        rounds = self._mirror_rounds(ws, stem)
+        final_local = ""
+        for r in rounds:
+            if r["image"] and r["image"] == ws.final_image:
+                final_local = r["local"]
+                break
         traj = {
             "prompt_id": prompt_id,
             "method": method,
             "mode": self.mode,
+            "atom_count": ws.atom_count,
             "strategy": self.repair_mod.strategy if self.mode == "rule" else "model",
             "config": {
                 "budget": self.acfg.budget,
@@ -292,10 +319,20 @@ class Harness:
                 "ablation": dict(self.acfg.ablation),
             },
             **ws.snapshot(),
+            "rounds": rounds,
+            "final_local": final_local,
         }
-        name = f"{prompt_id or int(time.time() * 1000)}.json"
-        with open(os.path.join(d, name), "w", encoding="utf-8") as f:
+        with open(os.path.join(d, f"{stem}.json"), "w", encoding="utf-8") as f:
             json.dump(traj, f, ensure_ascii=False)
+
+    def _mirror_rounds(self, ws, stem):
+        """每轮的图按「第几轮」编号存进 images/，轨迹里记下相对路径。"""
+        out = []
+        for r in ws.rounds:
+            item = dataclasses.asdict(r)
+            item["local"] = mirror(r.image, self.outdir, f"{stem}_r{r.round_no}")
+            out.append(item)
+        return out
 
 
 def _render_state(prompt, constraints, vector, diagnoses, budget, image=""):

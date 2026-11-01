@@ -1,21 +1,68 @@
 import argparse
 import json
 import os
+import time
 
 from src.core.config import load as load_cfg, root
+from src.core.errors import classify
+from src.core.images import mirror
 from src.core.ledger import Ledger
 from src.core.llm import build_chat
+from src.core.rundir import make_run_dir, write_meta
 from src.gen.factory import build_generator
 from src.data.loader import load_jsonl
 from src.data.parser import Parser
 from src.verifier.judge import VLMJudge
 from src.baselines.baselines import run_bestofn, run_direct
 
+RETRY = 2
+BACKOFF = 1.5
+
+
+def with_retry(fn, *a, **kw):
+    """可重试错误自动重试，避免一次网络抖动报废整条实验。"""
+    for attempt in range(RETRY + 1):
+        try:
+            return fn(*a, **kw), None
+        except Exception as e:
+            err = classify(e, "baseline")
+            if err.retryable and attempt < RETRY:
+                time.sleep(BACKOFF)
+                continue
+            return None, err
+    return None, None
+
 
 def save(outdir, traj, name):
-    os.makedirs(os.path.join(outdir, "trajectories"), exist_ok=True)
-    with open(os.path.join(outdir, "trajectories", name), "w", encoding="utf-8") as f:
+    d = os.path.join(outdir, "trajectories")
+    os.makedirs(d, exist_ok=True)
+    with open(os.path.join(d, name), "w", encoding="utf-8") as f:
         json.dump(traj, f, ensure_ascii=False)
+
+
+def candidate_rows(cands, outdir, pid):
+    """把候选转成轨迹里的轮次，并保存每张图。"""
+    rows, selected = [], ""
+    best = max(cands, key=lambda c: (c["satisfied"], -c["index"])) if cands else None
+    for c in cands:
+        picked = best is not None and c["index"] == best["index"]
+        local = mirror(c["image"], outdir, f"{pid}_r1_c{c['index']}")
+        if picked:
+            selected = local
+        rows.append({
+            "round_no": 1,
+            "candidate": c["index"],
+            "image": c["image"],
+            "local": local,
+            "selected": picked,
+            "satisfied": c["satisfied"],
+            "verdicts": [v.to_dict() for v in c["verdicts"]],
+            "action": {"kind": "candidate"},
+            "blocking": [v.constraint_id for v in c["verdicts"] if v.state.value != "satisfied"],
+            "diagnosis": [],
+            "reason": f"候选 {c['index']}，满足 {c['satisfied']}/{len(c['verdicts'])}",
+        })
+    return rows, selected, (best["index"] if best else 0)
 
 
 def main():
@@ -27,34 +74,85 @@ def main():
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--generator", default=None)
     args = ap.parse_args()
+
     cfg = load_cfg(args.config)
     provider = args.generator or cfg.generator.provider
     gen = build_generator(cfg, provider)
     chat = build_chat(cfg)
     judge, parser = VLMJudge(chat), Parser(chat)
-    outdir = root(f"{cfg.runs.dir}/{args.exp}")
+
+    outdir = make_run_dir(root(cfg.runs.dir), args.exp)
+    write_meta(outdir, cfg, args.exp,
+               {"method": args.method, "split": args.split, "limit": args.limit})
+
     for it in load_jsonl(root(f"data/processed/{args.split}.jsonl"), args.limit):
-        constraints = parser.parse(it["prompt"])
-        ledger = Ledger()
-        if args.method == "b0":
-            img = run_direct(gen, it["prompt"], ledger)
-        else:
-            img = run_bestofn(gen, judge, it["prompt"], constraints, cfg.baseline.n, ledger)
-        verdicts = [v.to_dict() for v in judge.verify(img, constraints)]
+        ledger, errors, pid = Ledger(), [], it["id"]
+        constraints, err = with_retry(parser.parse, it["prompt"])
         ledger.add_call()
-        traj = {"prompt_id": it["id"], "method": args.method, "prompt": it["prompt"],
-                "constraints": [c.to_dict() for c in constraints],
-                "accepted": bool(verdicts) and all(v["state"] == "satisfied" for v in verdicts),
-                "final_image": img,
-                "stop_reason": "accepted" if verdicts and all(
-                    v["state"] == "satisfied" for v in verdicts) else args.method + "_done",
-                "errors": [],
-                "rounds": [{"round_no": 1, "image": img, "verdicts": verdicts,
-                            "action": {"kind": args.method}, "blocking": [],
-                            "diagnosis": [], "reason": ""}],
-                "ledger": ledger.summary()}
-        save(outdir, traj, f"{it['id']}.json")
-    print(f"done: {cfg.runs.dir}/{args.exp}")
+        if err or not constraints:
+            save(outdir, _failed(it, args.method, errors + [str(err or "parse 返回空")], ledger),
+                 f"{pid}.json")
+            continue
+
+        if args.method == "b0":
+            img, err = with_retry(run_direct, gen, it["prompt"], ledger)
+            cands = [{"index": 1, "image": img, "verdicts": [], "satisfied": 0}] if img else []
+        else:
+            (img, cands), err = with_retry(run_bestofn, gen, judge, it["prompt"],
+                                           constraints, cfg.baseline.n, ledger)
+        if err or not img:
+            save(outdir, _failed(it, args.method, errors + [str(err or "生成失败")],
+                                 ledger, constraints), f"{pid}.json")
+            continue
+
+        if args.method == "b0":
+            verdicts, err = with_retry(
+                lambda: [v.to_dict() for v in judge.verify(img, constraints)])
+            ledger.add_call()
+            if err or not verdicts:
+                save(outdir, _failed(it, args.method, errors + [str(err or "判定返回空")],
+                                     ledger, constraints, img), f"{pid}.json")
+                continue
+            local = mirror(img, outdir, f"{pid}_r1_c1")
+            rows = [{
+                "round_no": 1, "candidate": 1, "image": img, "local": local,
+                "selected": True,
+                "satisfied": sum(1 for v in verdicts if v["state"] == "satisfied"),
+                "verdicts": verdicts, "action": {"kind": "b0"},
+                "blocking": [], "diagnosis": [], "reason": "",
+            }]
+            selected, final_verdicts, selected_index = local, verdicts, 1
+        else:
+            rows, selected, selected_index = candidate_rows(cands, outdir, pid)
+            final_verdicts, err = with_retry(
+                lambda: [v.to_dict() for v in judge.verify(img, constraints)])
+            ledger.add_call()
+            if err or not final_verdicts:
+                save(outdir, _failed(it, args.method, errors + [str(err or "判定返回空")],
+                                     ledger, constraints, img), f"{pid}.json")
+                continue
+
+        ok = all(v["state"] == "satisfied" for v in final_verdicts)
+        save(outdir, {
+            "prompt_id": pid, "method": args.method, "atom_count": it.get("atom_count"),
+            "prompt": it["prompt"],
+            "constraints": [c.to_dict() for c in constraints],
+            "accepted": ok, "final_image": img, "final_local": selected,
+            "selected_index": selected_index,
+            "stop_reason": "accepted" if ok else args.method + "_done",
+            "errors": errors, "rounds": rows, "ledger": ledger.summary(),
+        }, f"{pid}.json")
+
+    print(f"done: {os.path.relpath(outdir, root())}")
+
+
+def _failed(it, method, errors, ledger, constraints=None, img=""):
+    return {"prompt_id": it["id"], "method": method, "atom_count": it.get("atom_count"),
+            "prompt": it["prompt"],
+            "constraints": [c.to_dict() for c in (constraints or [])],
+            "accepted": False, "final_image": img, "final_local": "",
+            "selected_index": 0, "stop_reason": "error", "errors": errors, "rounds": [],
+            "ledger": ledger.summary()}
 
 
 if __name__ == "__main__":

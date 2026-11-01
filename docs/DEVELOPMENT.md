@@ -177,18 +177,49 @@ geomean_score()   # prompt 级评分（任一为 0 则整体趋 0）
 
 ---
 
-# 四、四条兜底
+# 四、loop 模式的七层保护
 
-`loop.py` 里防止单次故障毁掉整条实验：
+loop 模式把决策权交给模型，但必须防止它空转、乱改、推倒重来。
+`loop_policy.py` 提供七层保护：
 
-| 兜底 | 机制 | 触发 |
+| # | 保护 | 机制 | 拒绝码 |
+|---|---|---|---|
+| ① | 图像预算 | `action_budget` 上限 | `exec_budget` |
+| ② | 只读 LLM 预算 | `max_read_calls = 4`，`inspect` 记 1、`compare` 记 2 | `read_budget` |
+| ③ | 重复查询 | 同参数只读工具只准一次 | `duplicate_call` |
+| ④ | 模型轮次 | `max_model_turns = 16` | `turn_budget` |
+| ⑤ | **编辑语义去重** | 指令词干化后取前 4 个实词做指纹 | `edit_repeat` |
+| ⑥ | **generate 配额** | 初始 1 次 + 逃生舱 1 次，其余必须 edit | `generate_too_early` / `generate_budget` |
+| ⑦ | **退化自动回滚** | 覆盖率低于历史最好 20% 时自动回滚到 best | `auto_rollback` |
+
+## 为什么限制 generate
+
+如果 agent 靠反复 `generate`，它和 B1 best-of-N 就没有本质区别——
+两者都在独立采样里挑最好的。
+
+| 方法 | 图像调用构成 | 本质 |
 |---|---|---|
-| ① 可重试错误重试 | `classify()` 标 `retryable` → 重试 1 次（间隔 1.5s） | 5xx / timeout / 连接失败 |
-| ② 图片 URL 白名单 | 只接受状态里给过的图片 URL | 模型编造 `example.com` 之类地址 |
-| ③ 禁止零尝试放弃 | `give_up` 前必须至少执行过一次图像动作 | 模型想直接摆烂 |
-| ④ 初始生成重试 | 开局 `generate` 失败重试 1 次 | 开头网络抖动 |
+| B1 best-of-N | 8 次 generate | 8 个独立样本里挑最好的 |
+| Agent（正确版） | 1 次 generate + 7 次 edit | 在 1 个样本上做 7 次定向改进 |
 
-终态错误（401/403/429/参数错误）**不重试**，直接记进 `errors[]`。
+**这才是「等预算对比」真正要证明的东西。** 所以 `generate` 被压成逃生舱：
+只有连续多轮 edit 无进展（停滞）时才允许用 1 次。
+
+## 四类终止兜底
+
+| 兜底 | 机制 |
+|---|---|
+| 可重试错误重试 | `retryable` 类错误自动重试 1 次（间隔 1.5s） |
+| 图片 URL 白名单 | 只接受状态里给过的图片 URL |
+| 禁止零尝试放弃 | `give_up` 前必须至少执行过一次图像动作 |
+| **交付回滚** | 任何非接受终止都交付历史最好的图，绝不交最差的 |
+
+## 拒绝时给具体指引
+
+模型被拒后不知道怎么办会空转。`skills/agent/reject-guide/SKILL.md` +
+`loop.REJECT_HINT` 把每个拒绝码映射成具体做法，随拒绝信息一起回传模型。
+
+连续被拒 4 次则终止（`too_many_rejects`），避免烧轮次。
 
 ---
 
@@ -281,13 +312,15 @@ LLM 调用不做人为限制，但完整记账并报告。
 |---|---|---|
 | `prompt_rate` | 全部约束满足的 prompt 占比 | `eval/metrics.py` |
 | `type_<family>` | 按 count/attribute/spatial/action 拆分 | 同上 |
-| `exec` / `exec_avg` | 图像模型调用次数 | `eval/cost.py` |
-| `calls` / `calls_avg` | LLM 调用次数 | 同上 |
-| `in_tokens` / `out_tokens` | token 消耗 | 同上 |
-| `secs` | 墙钟时间 | 同上 |
+| `atom<K>` | **按原子性 K 分桶的通过率** | `atomicity_buckets()` |
+| `exec` / `calls` / `tokens` / `secs` | 成本 | `eval/cost.py` |
+| `dP` | 相对基线的增益 | `eval/report.py::efficiency` |
+| `dP_per_exec` / `dP_per_call` / `dP_per_kTok` | **归一化效率** | 同上 |
 
 **评测口径**：取 `final_image` 对应那一轮的判定，而不是 `rounds[-1]`
 （预算耗尽时会回退 best-partial，那张图可能不是最后一轮）。
+
+`scripts.summary --runs A B C` 默认用第一个 run 作增量基线，也可传 `--baseline`。
 
 ## 数据
 
@@ -296,23 +329,50 @@ LLM 调用不做人为限制，但完整记账并报告。
 - `atoms` 来自 benchmark 标注，用于分类型统计参考
 - agent 的约束由 Parser 从 prompt 解析得到（四路提取 + 确定性展开）
 
-## 轨迹格式
+## 运行产物
 
-`outputs/runs/<exp>/trajectories/<id>.json`：
+**每次实验产生一个带时间戳的独立目录，永不覆盖。**
+
+```
+outputs/runs/20260115-164512_main_loop/
+├── meta.json          这次跑的完整配置 + git commit
+├── trajectories/      每条 prompt 一个轨迹
+└── images/            全部轮次与全部候选的图
+```
+
+命名规则：`{prompt_id}_r{轮次}_c{候选号}.{ext}`，无候选号即该轮唯一图。
+
+| 方法 | 图片命名 |
+|---|---|
+| B0 | `ge2_0000_r1_c1.png` |
+| B1 | `ge2_0000_r1_c1..c8.png`（8 张候选全存） |
+| Agent | `ge2_0000_r0.png` 初始，`_r1.png` 起为每轮修复 |
+
+`meta.json` 记录 `generator` / `mode` / `budget` / `ablation` / `git_commit`，
+任何时候都能回答「这个结果是用什么配置跑出来的」。
+
+`summary.py --runs main_loop` 传实验名会**自动取最新一次**运行。
+
+## 轨迹格式
 
 ```
 {
-  prompt_id, method, mode{loop|rule}, strategy,
+  prompt_id, method, mode{loop|rule}, strategy, atom_count,
   config{budget,max_rounds,rewrites,max_repair,llm_diagnose,validate_final,ablation},
-  prompt, constraints[], rewrites[],
-  rounds[{
-    round_no, image, verdicts[{constraint_id,state,score,region,evidence}],
-    blocking[], diagnosis[{constraint_id,failure_type,localizable,reason,source}],
-    action{kind,constraint_id,instruction,reason}, reason
-  }],
-  accepted, final_image, stop_reason, errors[], rewrite_stats, ledger{...}
+  prompt, constraints[], rounds[], accepted, final_image, final_local,
+  selected_index, stop_reason, errors[], rewrite_stats, audits[], ledger{...}
 }
 ```
+
+`rounds[]` 每项：
+
+```
+round_no, image, local, verdicts[{constraint_id,state,score,region,evidence}],
+blocking[], diagnosis[{constraint_id,failure_type,localizable,reason,source}],
+action{kind,arguments,constraint_id,reason}, reason
+```
+
+B1 的 `rounds[]` 还带 `candidate`（候选号）、`satisfied`（满足条数）、`selected`（是否被选中）。
 
 ---
 
@@ -353,24 +413,29 @@ python -m tools.doctor
 # 数据准备
 python -m scripts.dataset
 
-# 冒烟（不花钱）
-python -m scripts.runagent    --exp smoke --split dev --mock --limit 2
-python -m scripts.runbaseline --exp smoke_b0 --split dev --method b0 --mock --limit 2
+# 三条真机实验
+python -m scripts.runbaseline --exp b0_dev    --split dev --method b0 --limit 10
+python -m scripts.runbaseline --exp b1_dev    --split dev --method b1 --limit 10
+python -m scripts.runagent    --exp main_loop --split dev --limit 10
 
-# 真机主实验
-python -m scripts.runagent    --exp main_dev --split dev --generator seedream
-python -m scripts.runbaseline --exp b0_dev   --split dev --method b0 --generator seedream
-python -m scripts.runbaseline --exp b1_dev   --split dev --method b1 --generator seedream
+# 规则策略对照（用独立配置，不动主配置）
+python -m scripts.runagent --exp main_rule --split dev --limit 10 ^
+    --config config/config.rule.yaml
 
 # 跨生成器
-python -m scripts.runagent --exp main_qwen --split dev --generator qwenimage
+python -m scripts.runagent --exp main_qwen --split dev --limit 10 --generator qwenimage
 
-# 出表 / 抽检
-python -m scripts.summary   --runs main_dev b0_dev b1_dev
-python -m scripts.annotate  --exp main_dev --limit 40
+# 出表（传实验名自动取最新一次运行）
+python -m scripts.summary --runs b0_dev main_loop b1_dev main_rule --baseline b0_dev
+
+# 人工抽检
+python -m scripts.annotate --exp main_loop --limit 40
 ```
 
-切换模式：改 `config/config.yaml` 的 `agent.mode`（`loop` / `rule`）。
+`--limit N` 只跑前 N 条。`--generator` 不传时用 `config.yaml` 里的默认值。
+
+**注意**：本项目只跑真实 API，没有 mock 生成器。测试用 `tests/fakes.py` 的替身，
+不进生产路径。
 
 ## 成本估算
 
@@ -404,7 +469,11 @@ test 80 条按比例放大 4 倍。
 ## 调试轨迹
 
 ```powershell
-python -c "import json;t=json.load(open('outputs/runs/main_dev/trajectories/ge2_0000.json',encoding='utf-8'));[print(r['round_no'],r['action'].get('kind'),r['blocking'],r['reason']) for r in t['rounds']]"
+# 列出最近几次运行
+dir outputs\runs
+
+# 看某次运行每条 prompt 的决策过程
+python -c "import json,glob;d=sorted(glob.glob('outputs/runs/*main_loop'))[-1];[print(t['prompt_id'],r['round_no'],r['action'].get('kind'),r['blocking']) for f in glob.glob(d+'/trajectories/*.json') for t in [json.load(open(f,encoding='utf-8'))] for r in t['rounds']]"
 ```
 
 关键字段：
@@ -412,6 +481,8 @@ python -c "import json;t=json.load(open('outputs/runs/main_dev/trajectories/ge2_
 - `rounds[].blocking` — 这一轮卡在哪些约束
 - `rounds[].diagnosis` — 根因诊断
 - `rounds[].action.arguments` — 模型调了什么工具、传了什么参数
+- `rounds[].local` — 这一轮图片的本地路径
+- `selected_index` — B1 选中了第几个候选
 - `stop_reason` — 为什么结束
 - `errors[]` — 每一步的失败原因（含错误码）
 
@@ -421,7 +492,7 @@ python -c "import json;t=json.load(open('outputs/runs/main_dev/trajectories/ge2_
 
 | 项 | 说明 |
 |---|---|
-| Limited Uncertainty Override | 判 `uncertain` 卡住时没有兜底复核机制，可能白烧预算 |
-| atomicity 分桶 | `eval/metrics.py` 未按原子性 3~10 分组统计 |
-| 归一化效率 | `ΔP/Exec`、`ΔP/Call`、`ΔP/kTok` 三列未计算 |
-| 实验数据 | 尚无一笔真机实验数字 |
+| 判官交叉验证 | 第二个 VLM 交叉判定 + 人工抽检，尚未跑 |
+| 跨生成器实验 | Qwen-Image 那组尚未跑 |
+| 消融实验 | 5 个开关已实现，尚未跑 |
+| Gradio 演示 | 未做 |

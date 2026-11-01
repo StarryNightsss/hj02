@@ -1,16 +1,8 @@
 """生成器工厂。
 
-生产路径只有两种云端适配器；测试用假实现放 tests/fakes.py，不进生产代码。
+生产路径只有两种云端适配器，接口都是 generate(prompt) / edit(image_ref, instruction)；
+测试用假实现放 tests/fakes.py，不进生产代码。
 """
-
-
-class Generator:
-    def generate(self, prompt):
-        raise NotImplementedError
-
-    def edit(self, image_ref, instruction):
-        raise NotImplementedError
-
 
 PROVIDERS = ("seedream", "qwenimage")
 

@@ -2,8 +2,11 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+.ruff_cache/
 .env
 data/raw/gen_eval2.jsonl
 data/processed/
-outputs/runs/
+
+# 实验产物：图体积大且可重跑，不入库
+outputs/runs/*/images/
 outputs/tables/

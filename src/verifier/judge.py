@@ -55,10 +55,33 @@ def parse_output(out, constraints):
     return sorted(verdicts, key=lambda v: order[v.constraint_id])
 
 
+RETRY = 2
+BACKOFF = 1.5
+
+
+def _retry(fn):
+    """可重试错误（5xx / timeout / 连接断开）自动重试。"""
+    import time
+
+    from ..core.errors import classify
+    last = None
+    for attempt in range(RETRY + 1):
+        try:
+            return fn()
+        except Exception as e:
+            last = e
+            if classify(e, "judge").retryable and attempt < RETRY:
+                time.sleep(BACKOFF)
+                continue
+            raise
+    raise last
+
+
 class VLMJudge:
     def __init__(self, chat):
         self.chat = chat
 
     def verify(self, image_ref, constraints):
-        out = self.chat.vision_json(build_prompt(constraints), image_ref)
+        text = build_prompt(constraints)
+        out = _retry(lambda: self.chat.vision_json(text, image_ref))
         return parse_output(out, constraints)

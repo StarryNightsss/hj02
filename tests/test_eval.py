@@ -1,5 +1,4 @@
-﻿import json
-import os
+﻿import os
 
 
 def _traj(rounds, final_image, accepted=False):
@@ -106,3 +105,22 @@ def test_report_adds_efficiency_columns(tmp_path):
     with open(os.path.join(str(tmp_path), "summary.csv"), encoding="utf-8-sig") as f:
         header = f.readline()
     assert "atom3" in header and "dP_per_call" in header
+
+def test_load_trajectories_reads_json(tmp_path):
+    import json
+    import os
+    from src.eval.report import load_trajectories
+    d = tmp_path / "trajectories"
+    d.mkdir()
+    (d / "a.json").write_text(json.dumps({"prompt_id": "a", "rounds": []}), encoding="utf-8")
+    (d / "b.json").write_text(json.dumps({"prompt_id": "b", "rounds": []}), encoding="utf-8")
+    (d / "ignore.txt").write_text("x", encoding="utf-8")
+    trajs = load_trajectories(str(tmp_path))
+    assert [t["prompt_id"] for t in trajs] == ["a", "b"]
+    assert isinstance(trajs[0], dict)
+    assert os.path.isdir(str(d))
+
+
+def test_load_trajectories_missing_dir(tmp_path):
+    from src.eval.report import load_trajectories
+    assert load_trajectories(str(tmp_path)) == []

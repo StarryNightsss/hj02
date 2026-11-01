@@ -1,5 +1,5 @@
-from src.skills.loader import Skill, load_group, load_skill, list_references
-from src.skills.registry import SkillRegistry, registry
+from src.skills.loader import load_group, load_skill, list_references
+from src.skills.registry import SkillRegistry
 
 GROUPS = ("extract", "verify", "diagnose", "repair")
 
@@ -53,7 +53,9 @@ def test_render_substitutes():
 def test_registry_catalog_lazy():
     reg = SkillRegistry()
     cat = reg.catalog()
-    assert len(cat) == 13  # 6 extract + judge + auditor + rootcause + policy + rewriter + director + tool-guide
+    # 6 extract + judge + auditor + rootcause + policy + rewriter
+    # + director + tool-guide + reject-guide
+    assert len(cat) == 14
     assert all("description" in c and "name" in c for c in cat)
 
 
@@ -93,6 +95,7 @@ def test_prompts_come_from_skills():
 def test_agent_skills():
     from src.skills.loader import load_group
     skills = load_group("agent")
-    assert set(skills) == {"director", "tool-guide"}
+    assert set(skills) == {"director", "tool-guide", "reject-guide"}
     assert "冻结" in skills["director"].body
     assert "give_up" in skills["tool-guide"].body
+    assert "edit_repeat" in skills["reject-guide"].body

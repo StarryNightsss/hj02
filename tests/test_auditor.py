@@ -1,4 +1,4 @@
-from src.agent.auditor import (MIN_ROUNDS, apply_override, overridable,
+from src.agent.auditor import (apply_override, overridable,
                                persistent_uncertain, UncertaintyAuditor)
 from src.agent.runstate import Round, Workspace
 from src.data.constraints import Constraint, Type

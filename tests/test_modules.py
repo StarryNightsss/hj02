@@ -1,8 +1,8 @@
-﻿from src.agent.diagnosis import Diagnosis, RuleDiagnoser
+﻿from src.agent.diagnosis import Diagnosis
 from src.agent.modules import ParseModule, RepairModule, VerifyDiagnoseModule
 from src.agent.modules.parse import FrozenConstraints
 from src.agent.strategy import RandomPolicy, RulePolicy
-from src.agent.strategy.base import Action, rank_blocking
+from src.agent.strategy.base import Action
 from src.agent.runstate import Workspace
 from src.data.constraints import Constraint, Type
 from tests.fakes import FakeParser

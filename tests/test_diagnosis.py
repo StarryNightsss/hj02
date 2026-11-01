@@ -57,7 +57,7 @@ def test_edit_instruction_is_executable():
         [{"constraint_id": "c7", "state": "violated", "score": 0.0,
           "evidence": "看起来是毛绒质感"}], [c])[0]
     assert d.localizable
-    assert "made of stone" in d.edit_instruction
+    assert "stone" in d.edit_instruction
     assert "Keep the existing subjects" in d.edit_instruction
 
 

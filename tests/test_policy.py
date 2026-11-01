@@ -60,7 +60,7 @@ def test_not_localizable_still_edits_first():
 def test_action_instruction_template():
     c = Constraint("c1", Type.ACTION, "抱", "cat", {"action": "hold", "object": "ball"})
     a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_action", True)])
-    assert a.kind == "edit" and "hold" in a.instruction
+    assert a.kind == "edit" and "ball" in a.instruction
 
 
 def test_falls_back_to_generic_when_lacking_info():

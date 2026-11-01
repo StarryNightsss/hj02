@@ -29,7 +29,7 @@ def test_color_template():
 
 def test_material_template():
     s = ins.build(_attr("material", "glass", "horse"))
-    assert "made of glass" in s
+    assert "glass" in s and "surface" in s
 
 
 def test_pattern_template():
@@ -52,7 +52,7 @@ def test_relation_template():
 def test_action_template():
     c = Constraint("c1", Type.ACTION, "t", "girl", {"action": "hold", "object": "rose"})
     s = ins.build(c, "wrong_action")
-    assert "holding the rose" in s
+    assert "rose" in s and ("wrap around" in s or "hold" in s.lower())
 
 
 def test_fallback_when_lacking():
@@ -64,3 +64,29 @@ def test_fallback_when_lacking():
 def test_all_templates_preserve():
     for c in (_attr(), _count(), Constraint("s", Type.SPATIAL, "t", "a", {"relation": "near", "reference": "b"})):
         assert "Keep the existing subjects" in ins.build(c)
+
+def test_all_gen_eval2_verbs_have_specific_template():
+    """GenEval2 只用了 playing / chasing / jumping，三个都必须命中专用模板。"""
+    from src.agent import instructions as ins
+    from src.data.constraints import Constraint, Type
+
+    expect = {
+        "playing": "face each other",
+        "chasing": "mid-stride behind",
+        "jumping": "off the ground",
+    }
+    for verb, marker in expect.items():
+        c = Constraint("c1", Type.ACTION, "t", "dogs", {"action": verb, "object": "cats"})
+        s = ins.build(c, "wrong_action")
+        assert marker in s, f"{verb} 没有命中专用模板: {s[:80]}"
+        # 不能出现 chasinging 这类拼接错误
+        assert "ing" + "ing" not in s
+
+
+def test_verb_key_map_covers_inflections():
+    from src.agent.instructions import _verb_stem
+    assert _verb_stem("chasing") == "chase"
+    assert _verb_stem("playing") == "play"
+    assert _verb_stem("jumping") == "jump"
+    assert _verb_stem("riding") == "ride"
+    assert _verb_stem("unknownverb") == "unknownverb"

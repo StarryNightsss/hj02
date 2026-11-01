@@ -9,9 +9,8 @@ __pycache__/
 data/raw/gen_eval2.jsonl
 data/processed/
 
-# experiment artifacts: images are large and rerunnable
-outputs/runs/*/images/
-outputs/tables/
+# experiment artifacts: never tracked
+outputs/
 
 # scratch files
 _m*.txt

@@ -72,6 +72,26 @@ only what is needed.
 | `Make the pattern clearer` | `Change the fur pattern to bold black and white vertical stripes` |
 | `Make it red` | `Change the jacket color to bright red` |
 
+**动作类约束单独对待。** `playing` / `chasing` / `jumping` 这三种，
+光写 "make them playing" 没用——要写出具体的画面改动：
+
+| 动作 | 指令里必须包含什么 |
+|---|---|
+| **playing** | 互相朝向 + 前肢伸展相向 + 中间有玩具 + 身体不能是僵硬雕像 |
+| **chasing** | 一前一后 + 同向前进 + 有速度感（抬爪、扬尘） |
+| **jumping** | 完全离地 + 脚下无接触阴影 + 身体上倾 |
+
+例：
+
+```
+Change the pose of the raccoons and koalas so that they face each other with
+front limbs extended, leaning in as if mid-game, and place a small ball between
+them. Replace the stiff statue look with soft, lively bodies in motion.
+```
+
+**如果主体是石雕/铜像/雕塑**，它们本身不会动——这类失败改不动，
+应该用 `generate` 换一张底图，不要反复改姿态。
+
 同一条思路重复发第二遍会被系统拒绝。被拒就换角度：换部位、换措辞、换目标约束，或先 `inspect`。
 
 ### 什么时候放弃

@@ -1,0 +1,8 @@
+chore: untrack scratch commit-message file, ignore scratch patterns
+
+_m6.txt was a throwaway file holding a commit message; it got staged along
+with the real changes and ended up in the tree. Removed from the index and
+_m*.txt / _*.py are now ignored so scratch files cannot slip in again.
+
+Also rewrote .gitignore with plain ASCII comments; its previous comment
+lines had been saved in a non-UTF-8 encoding.

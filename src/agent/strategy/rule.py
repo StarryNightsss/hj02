@@ -44,7 +44,7 @@ class RulePolicy(Decider):
         dmap = {d.constraint_id: d for d in (diagnoses or [])}
         target = self._pick_target(ws, ranked, cmap)
         cid = target["constraint_id"]
-        return self._edit(cid, cmap.get(cid), dmap.get(cid))
+        return self._edit(ws, cid, cmap.get(cid), dmap.get(cid))
 
     # ---------------------------------------------------------- 是否重来
 
@@ -148,9 +148,9 @@ class RulePolicy(Decider):
                 return v
         return pool[0]
 
-    def _edit(self, cid, c, d):
+    def _edit(self, ws, cid, c, d):
         failure = d.failure_type if d else ""
-        instruction = instructions.build(c, failure)
+        instruction = instructions.build(c, failure, ws.constraints)
         if d is not None and d.source == "llm" and d.edit_instruction:
             instruction = f"{d.edit_instruction} {instructions.PRESERVE_TAIL}"
         why = failure or (c.type.value if c is not None else "unknown")

@@ -175,23 +175,57 @@ class LoopPolicy:
         return ""
 
 
+# 改什么动作：用来把「modify the pose」和「recolour the fur」区分开
+_INTENT_WORDS = {
+    "pose": "pose", "poses": "pose", "posture": "pose", "facing": "pose",
+    "face": "pose", "limb": "pose", "limbs": "pose", "paw": "pose", "paws": "pose",
+    "recolor": "color", "colour": "color", "color": "color", "paint": "color",
+    "repaint": "color", "tone": "color", "shade": "color",
+    "pattern": "pattern", "stripe": "pattern", "stripes": "pattern",
+    "checkered": "pattern", "spotted": "pattern",
+    "material": "material", "surface": "material", "texture": "material",
+    "make": "material", "read": "material",
+    "move": "position", "place": "position", "position": "position",
+    "above": "position", "below": "position", "left": "position",
+    "right": "position", "front": "position", "behind": "position",
+    "add": "count", "remove": "count", "more": "count",
+    "background": "background", "scene": "background",
+}
+
+
 def normalize_instruction(text):
-    """把编辑指令归约成指纹，用于判断「换汤不换药」的重复编辑。"""
+    """把编辑指令归约成「改了哪类东西 + 涉及哪些对象」的指纹。
+
+    只取前几个实词不够用：模型会把
+      "Change the pose of the six raccoons and two koalas"
+      "Change the pose of all six raccoons"
+      "Change the pose of the six stone raccoons"
+    当成三条不同指令反复提交，而它们改的是同一件事。
+    这里抽出改动意图与对象，让这三条撞同一个指纹。
+    """
     import re
-    words = re.findall(r"[a-z]+", (text or "").lower())
-    stop = {"the", "a", "an", "and", "so", "that", "it", "is", "to", "of", "with",
+    low = (text or "").lower()
+    words = re.findall(r"[a-z]+", low)
+
+    intents = sorted({_INTENT_WORDS[w] for w in words if w in _INTENT_WORDS})
+    # 对象：复数名词（去掉形容词与数量词）
+    skip = {"the", "a", "an", "and", "so", "that", "it", "is", "to", "of", "with",
             "in", "on", "for", "be", "are", "as", "its", "them", "they", "this",
-            "change", "make", "clearly", "should", "has"}
-    kept = []
+            "change", "make", "clearly", "should", "has", "all", "both", "each",
+            "every", "six", "two", "three", "four", "five", "one", "seven", "eight"}
+    objs = []
     for w in words:
-        if w in stop:
+        if w in skip or w in _INTENT_WORDS or len(w) < 3:
             continue
-        for suf in ("ing", "ed", "es", "s"):
+        for suf in ("es", "s"):
             if len(w) > 4 and w.endswith(suf):
                 w = w[: -len(suf)]
                 break
-        kept.append(w)
-    return " ".join(kept[:4])
+        if w not in objs:
+            objs.append(w)
+    if not intents and not objs:
+        return " ".join(words[:4])
+    return "|".join(intents) + "::" + ",".join(sorted(objs)[:4])
 
 
 def clamp_context(messages, limit):

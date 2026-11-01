@@ -14,6 +14,25 @@ PRESERVE_TAIL = ("Use the input image as the foundation and change only what is 
 
 PRESERVE_SUBJECT = ("Keep the identity, placement and scale of all other subjects unchanged.")
 
+
+def preserve_all(constraints, edit_subject=""):
+    """列出不能动的实体，比笼统的「其他主体保持不变」有效得多。
+
+    Seedream 的 edit 会把没提到的物体删掉或改材质，
+    所以要把「除了改动对象之外还有谁」逐一点名。
+    """
+    names = []
+    for c in constraints or []:
+        sub = (getattr(c, "subject", "") or "").strip()
+        if sub and sub.lower() != (edit_subject or "").strip().lower() and sub not in names:
+            names.append(sub)
+    if not names:
+        return ("Keep the framing, background and lighting exactly as they are, "
+                "and do not remove or alter anything the instruction does not mention.")
+    listed = ", ".join(names[:6])
+    return (f"Keep every {listed} exactly as it is — same count, same material, "
+            f"same position. Do not remove any of them and do not change their surfaces.")
+
 # 动词变形 -> 原形。只收 -ing 会丢词尾 e 的那类（chasing 直接削 ing 会变成 chas）
 VERB_KEYS = {
     "play": "play", "playing": "play",
@@ -239,10 +258,24 @@ def default_instruction(c: Constraint):
     return (f"Fix the requirement: {c.text}. {PRESERVE_SUBJECT} {PRESERVE_TAIL}")
 
 
-def build(c: Constraint, failure_type: str = ""):
-    """按约束类型 + 失败原因挑模板；信息不足时退回通用指令。"""
+def build(c: Constraint, failure_type: str = "", all_constraints=None):
+    """按约束类型 + 失败原因挑模板；信息不足时退回通用指令。
+
+    all_constraints 传进来时，会把「除改动对象外还有谁」逐一点名要求保留：
+    Seedream 的 edit 会把指令没提到的物体删掉或改材质，笼统的
+    「其他主体保持不变」挡不住。
+    """
     if c is None:
         return default_instruction(Constraint("c", Type.ATTRIBUTE, "the requirement"))
+    base = _build_raw(c, failure_type)
+    if all_constraints:
+        tail = preserve_all(all_constraints, c.subject)
+        if tail not in base:
+            base = f"{base} {tail}"
+    return base
+
+
+def _build_raw(c: Constraint, failure_type: str = ""):
     lacking = (c.type is Type.ATTRIBUTE and (not c.subject or not c.attr_value)) \
         or (c.type is Type.ACTION and not c.action_verb) \
         or (c.type is Type.SPATIAL and (not c.subject or not c.reference))

@@ -32,7 +32,7 @@ description: 动作类约束的编辑指令写法。按动词给出模型能直�
 
 Change the pose of every subject so that they face each other with front limbs
 extended toward one another, leaning in as if mid-game, and place a small toy
-between them. Replace any stiff statue look with soft, lively bodies in motion.
+between them. Keep the same material and surface finish on every subject.
 
 ## fight
 

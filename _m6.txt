@@ -1,0 +1,18 @@
+fix: charge retried image calls and keep baseline budget exact
+
+Two accounting faults made the equal-budget comparison unsafe.
+
+1. run_direct charged the ledger after gen.generate returned, so a failed
+   attempt that then retried spent two image calls while reporting one.
+   Charging now happens before each attempt, in run_direct and run_bestofn.
+
+2. baselines were wrapped in an outer with_retry, so a mid-run failure
+   restarted the whole best-of-N from scratch: budget 8 with one failure
+   billed 11 image calls against agent's 8. Retry is now per-candidate
+   inside run_bestofn, so total calls stay exactly n (plus the attempts that
+   actually failed), and runbaseline.py no longer wraps it again.
+
+Also dropped run_bestofn's unused on_candidate callback; all candidates are
+already in the return value.
+
+Tests: 172 passed (added retry-charging and budget-exactness cases)

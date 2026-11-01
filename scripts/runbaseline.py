@@ -19,6 +19,14 @@ RETRY = 2
 BACKOFF = 1.5
 
 
+def _run(fn, *a):
+    """基线函数内部已带重试与记账，这里只负责把异常转成 err。"""
+    try:
+        return fn(*a), None
+    except Exception as e:
+        return None, classify(e, "baseline")
+
+
 def with_retry(fn, *a, **kw):
     """可重试错误自动重试，避免一次网络抖动报废整条实验。"""
     for attempt in range(RETRY + 1):
@@ -95,11 +103,12 @@ def main():
             continue
 
         if args.method == "b0":
-            img, err = with_retry(run_direct, gen, it["prompt"], ledger)
-            cands = [{"index": 1, "image": img, "verdicts": [], "satisfied": 0}] if img else []
+            (img, cands), err = _run(run_direct, gen, it["prompt"], ledger)
+            cands = cands if cands else ([{"index": 1, "image": img,
+                                           "verdicts": [], "satisfied": 0}] if img else [])
         else:
-            (img, cands), err = with_retry(run_bestofn, gen, judge, it["prompt"],
-                                           constraints, cfg.baseline.n, ledger)
+            (img, cands), err = _run(run_bestofn, gen, judge, it["prompt"],
+                                     constraints, cfg.baseline.n, ledger)
         if err or not img:
             save(outdir, _failed(it, args.method, errors + [str(err or "生成失败")],
                                  ledger, constraints), f"{pid}.json")
@@ -108,7 +117,7 @@ def main():
         if args.method == "b0":
             verdicts, err = with_retry(
                 lambda: [v.to_dict() for v in judge.verify(img, constraints)])
-            ledger.add_call()
+            ledger.add_call()  # with_retry 内部不记账，这里补上
             if err or not verdicts:
                 save(outdir, _failed(it, args.method, errors + [str(err or "判定返回空")],
                                      ledger, constraints, img), f"{pid}.json")

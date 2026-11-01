@@ -1,0 +1,5 @@
+docs: drop stale --mock note flagged by the docs CI
+
+The mock generator was removed earlier but DEVELOPMENT.md still told
+readers that --mock downgrades to rule mode. The docs consistency check
+caught it; removed the sentence.

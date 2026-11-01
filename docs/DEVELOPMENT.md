@@ -149,7 +149,6 @@ geomean_score()   # prompt 级评分（任一为 0 则整体趋 0）
 | `loop` | 模型自主、能 inspect/rollback | 每轮 1 次模型决策 + verify |
 
 **`loop` 的 LLM 成本是 `rule` 的 2~3 倍**（实测一条 prompt 约 12~36 次调用）。
-`loop` 在 mock 下不可用，`--mock` 会自动降级为 rule 并提示。
 
 ---
 

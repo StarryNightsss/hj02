@@ -53,9 +53,9 @@ def test_render_substitutes():
 def test_registry_catalog_lazy():
     reg = SkillRegistry()
     cat = reg.catalog()
-    # 6 extract + judge + auditor + rootcause + policy + rewriter
+    # 6 extract + judge + auditor + rootcause + policy + rewriter + action-hints
     # + director + tool-guide + reject-guide
-    assert len(cat) == 14
+    assert len(cat) == 15
     assert all("description" in c and "name" in c for c in cat)
 
 

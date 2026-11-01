@@ -12,7 +12,8 @@ def _attr(kind="color", val="red", subj="cat"):
 
 def test_add_object_template():
     s = ins.build(_count(3), "missing_object")
-    assert "Add 3 more cats" in s
+    assert "exactly 3 cats" in s
+    assert "already in the image" in s
     assert "Keep the existing subjects" in s
 
 
@@ -84,9 +85,41 @@ def test_all_gen_eval2_verbs_have_specific_template():
 
 
 def test_verb_key_map_covers_inflections():
-    from src.agent.instructions import _verb_stem
-    assert _verb_stem("chasing") == "chase"
-    assert _verb_stem("playing") == "play"
-    assert _verb_stem("jumping") == "jump"
-    assert _verb_stem("riding") == "ride"
-    assert _verb_stem("unknownverb") == "unknownverb"
+    from src.agent.instructions import _verb_key
+    assert _verb_key("chasing") == "chase"
+    assert _verb_key("playing") == "play"
+    assert _verb_key("jumping") == "jump"
+    assert _verb_key("riding") == "ride"
+    assert _verb_key("unknownverb") == "unknownverb"
+
+def test_action_hints_loaded_from_skill():
+    """动词的编辑片段必须来自 skill，不在代码里硬编码。"""
+    from src.agent.instructions import action_hints
+    h = action_hints()
+    assert len(h) >= 90, f"只解析到 {len(h)} 个动词"
+    for verb in ("play", "chase", "jump", "eat", "swim", "hold", "write", "sing"):
+        assert verb in h, f"缺少 {verb}"
+        assert len(h[verb]) > 40, f"{verb} 的片段太短"
+
+
+def test_all_gen_eval2_verbs_hit_skill_hint():
+    """GenEval2 只用了三个动词，必须都命中专用片段。"""
+    from src.agent import instructions as ins
+    from src.data.constraints import Constraint, Type
+
+    expect = {"playing": "face each other", "chasing": "mid-stride behind",
+              "jumping": "off the ground"}
+    for verb, marker in expect.items():
+        c = Constraint("c1", Type.ACTION, "t", "dogs", {"action": verb, "object": "cats"})
+        s = ins.change_action(c)
+        assert marker in s, f"{verb} 未命中专用片段: {s[:80]}"
+        assert "ing" + "ing" not in s
+
+
+def test_unknown_verb_falls_back():
+    from src.agent import instructions as ins
+    from src.data.constraints import Constraint, Type
+    c = Constraint("c1", Type.ACTION, "t", "dogs", {"action": "zorbulating", "object": "cats"})
+    s = ins.change_action(c)
+    assert "zorbulating" in s
+    assert "Keep the existing subjects" in s

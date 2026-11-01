@@ -1,37 +1,130 @@
 """编辑指令模板：按失败类型生成「只改目标、保留其他」的保护性指令。
 
 策略层只决定「改什么」，指令怎么写交给这里，保证措辞一致。
-动作类最难，按动词分别给出模型能直接执行的改法——
-泛泛一句 "make them playing" 对图像模型没有信息量。
+
+动作类的具体改法**不在代码里**：`skills/repair/action-hints/SKILL.md`
+按动词维护指令片段，这里只负责读出来并拼接。换 benchmark 时改 skill 即可。
 """
 
 from ..data.constraints import Constraint, Type
+from ..skills.registry import registry
 
 PRESERVE_TAIL = ("Use the input image as the foundation and change only what is needed. "
                  "Keep the existing subjects, framing, background and lighting consistent.")
 
 PRESERVE_SUBJECT = ("Keep the identity, placement and scale of all other subjects unchanged.")
 
-# 动作类：给出具体的画面改动，而不是把动词复述一遍
-ACTION_HINTS = {
-    "play": ("Change the pose of every subject so that they face each other with front limbs "
-             "extended toward one another, leaning in as if mid-game, and place a small toy "
-             "between them. Replace any stiff statue look with soft, lively bodies in motion."),
-    "chase": ("Change the pose so that one subject leans forward mid-stride behind the other, "
-              "with both facing the same direction and a clear gap between them, and add "
-              "motion cues such as lifted paws or dust kicked up."),
-    "jump": ("Lift the subjects fully off the ground with all limbs extended in mid-air, "
-             "removing any ground contact shadows directly beneath them, and tilt the bodies "
-             "upward to read as a leap."),
-    "hold": ("Change the pose so that the subject's limbs clearly wrap around or support the "
-             "object, with the object resting against the body and no gap between them."),
-    "ride": ("Change the pose so that the subject sits astride the back of the other, with "
-             "its limbs on either side and clear body contact."),
-    "throw": ("Change the pose so that the arm is drawn back and extended, with the object "
-              "already leaving the hand and a visible gap between hand and object."),
-    "carry": ("Change the pose so that the object is lifted and supported by the subject while "
-              "both move together, keeping the object in contact with the body."),
+# 动词变形 -> 原形。只收 -ing 会丢词尾 e 的那类（chasing 直接削 ing 会变成 chas）
+VERB_KEYS = {
+    "play": "play", "playing": "play",
+    "chase": "chase", "chasing": "chase",
+    "jump": "jump", "jumping": "jump",
+    "fly": "fly", "flying": "fly",
+    "hover": "hover", "hovering": "hover",
+    "fall": "fall", "falling": "fall",
+    "swim": "swim", "swimming": "swim",
+    "dive": "dive", "diving": "dive",
+    "run": "run", "running": "run",
+    "walk": "walk", "walking": "walk",
+    "climb": "climb", "climbing": "climb",
+    "crawl": "crawl", "crawling": "crawl",
+    "slide": "slide", "sliding": "slide",
+    "roll": "roll", "rolling": "roll",
+    "spin": "spin", "spinning": "spin",
+    "float": "float", "floating": "float",
+    "sink": "sink", "sinking": "sink",
+    "land": "land", "landing": "land",
+    "hold": "hold", "holding": "hold",
+    "carry": "carry", "carrying": "carry",
+    "lift": "lift", "lifting": "lift",
+    "raise": "raise", "raising": "raise",
+    "grab": "grab", "grabbing": "grab",
+    "touch": "touch", "touching": "touch",
+    "point": "point", "pointing": "point",
+    "reach": "reach", "reaching": "reach",
+    "catch": "catch", "catching": "catch",
+    "wear": "wear", "wearing": "wear",
+    "dress": "dress", "dressing": "dress",
+    "eat": "eat", "eating": "eat",
+    "bite": "bite", "biting": "bite",
+    "drink": "drink", "drinking": "drink",
+    "sip": "sip", "sipping": "sip",
+    "lick": "lick", "licking": "lick",
+    "chew": "chew", "chewing": "chew",
+    "taste": "taste", "tasting": "taste",
+    "ride": "ride", "riding": "ride",
+    "drive": "drive", "driving": "drive",
+    "throw": "throw", "throwing": "throw",
+    "kick": "kick", "kicking": "kick",
+    "hit": "hit", "hitting": "hit",
+    "punch": "punch", "punching": "punch",
+    "shoot": "shoot", "shooting": "shoot",
+    "pass": "pass", "passing": "pass",
+    "write": "write", "writing": "write",
+    "draw": "draw", "drawing": "draw",
+    "paint": "paint", "painting": "paint",
+    "cook": "cook", "cooking": "cook",
+    "cut": "cut", "cutting": "cut",
+    "chop": "chop", "chopping": "chop",
+    "stir": "stir", "stirring": "stir",
+    "pour": "pour", "pouring": "pour",
+    "open": "open", "opening": "open",
+    "close": "close", "closing": "close",
+    "knock": "knock", "knocking": "knock",
+    "dig": "dig", "digging": "dig",
+    "build": "build", "building": "build",
+    "plant": "plant", "planting": "plant",
+    "read": "read", "reading": "read",
+    "watch": "watch", "watching": "watch",
+    "listen": "listen", "listening": "listen",
+    "sing": "sing", "singing": "sing",
+    "shout": "shout", "shouting": "shout",
+    "cry": "cry", "crying": "cry",
+    "laugh": "laugh", "laughing": "laugh",
+    "smile": "smile", "smiling": "smile",
+    "sleep": "sleep", "sleeping": "sleep",
+    "wake": "wake", "waking": "wake",
+    "smell": "smell", "smelling": "smell",
+    "fight": "fight", "fighting": "fight",
+    "hug": "hug", "hugging": "hug",
+    "kiss": "kiss", "kissing": "kiss",
+    "dance": "dance", "dancing": "dance",
+    "follow": "follow", "following": "follow",
+    "flee": "flee", "fleeing": "flee",
+    "hunt": "hunt", "hunting": "hunt",
+    "escape": "escape", "escaping": "escape",
+    "push": "push", "pushing": "push",
+    "pull": "pull", "pulling": "pull",
+    "wrestle": "wrestle", "wrestling": "wrestle",
+    "talk": "talk", "talking": "talk",
+    "look": "look", "looking": "look",
+    "feed": "feed", "feeding": "feed",
 }
+
+_hints = None
+
+
+def action_hints():
+    """从 skill 读动作指令片段，解析成 {动词原形: 指令}。读一次后缓存。"""
+    global _hints
+    if _hints is not None:
+        return _hints
+    _hints = {}
+    try:
+        body = registry().get("repair", "action-hints").body
+    except FileNotFoundError:
+        return _hints
+    key, buf = None, []
+    for line in body.splitlines():
+        if line.startswith("## "):
+            if key and buf:
+                _hints[key] = " ".join(" ".join(buf).split())
+            key, buf = line[3:].strip().lower(), []
+        elif key and line.strip() and not line.startswith("#") and not line.startswith("---"):
+            buf.append(line.strip())
+    if key and buf:
+        _hints[key] = " ".join(" ".join(buf).split())
+    return _hints
 
 
 def _plural(w):
@@ -47,10 +140,28 @@ def _plural(w):
     return w + "s"
 
 
+def _one_or_more(n):
+    """1 用单数，其余用复数，避免 "1 more raccoons"。"""
+    return "1" if n == 1 else str(n)
+
+
 def add_object(c: Constraint):
-    n = max(c.target_n, 1)
+    """物体缺失时的指令。
+
+    exist 约束只要求至少出现一只，exact 约束才需要凑够数量——
+    两者混用会给出 "add 6 more" 这种把已有数量也算进去的错误指令。
+    """
     obj = _plural(c.subject)
-    return (f"Add {n} more {obj} so that there are {c.target_n} {obj} in total. "
+    singular = c.subject or "object"
+    if c.is_existence:
+        return (f"Add a clearly visible {singular} to the scene so that at least one "
+                f"{singular} is present. {PRESERVE_SUBJECT} {PRESERVE_TAIL}")
+    n = max(c.target_n, 1)
+    if n == 1:
+        return (f"Add one more {singular} so that exactly one {singular} is visible. "
+                f"{PRESERVE_SUBJECT} {PRESERVE_TAIL}")
+    return (f"Add more {obj} until exactly {_one_or_more(n)} {obj} are visible, "
+            f"counting the ones already in the image. "
             f"{PRESERVE_SUBJECT} {PRESERVE_TAIL}")
 
 
@@ -79,35 +190,16 @@ def change_attribute(c: Constraint):
     return f"{head} {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
 
 
-VERB_KEYS = {
-    "playing": "play", "play": "play",
-    "chasing": "chase", "chase": "chase",
-    "jumping": "jump", "jump": "jump",
-    "holding": "hold", "hold": "hold",
-    "riding": "ride", "ride": "ride",
-    "throwing": "throw", "throw": "throw",
-    "carrying": "carry", "carry": "carry",
-}
-
-
-def _verb_stem(verb):
-    """把动词归一化到模板键。
-
-    用精确映射而不是通用词干化：后者会把 chasing 削成 chas、riding 削成 rid，
-    因为这些动词加 ing 时先丢掉了词尾的 e，反向削 ing 就还原不出来。
-    """
+def _verb_key(verb):
     v = (verb or "").strip().lower()
     return VERB_KEYS.get(v, v)
 
 
 def change_action(c: Constraint):
     verb, obj, subj = c.action_verb, c.action_object, c.subject
-    stem = _verb_stem(verb)
-    hint = ACTION_HINTS.get(stem)
+    hint = action_hints().get(_verb_key(verb))
     if hint:
-        who = f"the {subj}"
-        if obj:
-            who += f" and the {obj}"
+        who = f"the {subj}" + (f" and the {obj}" if obj else "")
         return f"{hint} This applies to {who}. {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
     if obj:
         head = f"Change the scene so that the {subj} is clearly {verb}ing the {obj}."

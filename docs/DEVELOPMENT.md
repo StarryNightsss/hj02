@@ -3,21 +3,19 @@
 项目架构、实验协议、运行与排错都在这一份里。
 
 - [一、架构](#一架构)
-- [二、两种修复模式](#二两种修复模式)
-- [三、六个工具](#三六个工具)
-- [四、四条兜底](#四四条兜底)
-- [五、Skill 系统](#五skill-系统)
-- [六、实验协议](#六实验协议)
-- [七、运行手册](#七运行手册)
-- [八、排错](#八排错)
-- [九、未实现](#九未实现)
+- [二、仓库文件树](#二仓库文件树)
+- [三、四种方法](#三四种方法)
+- [四、六个工具](#四六个工具)
+- [五、loop 模式的保护](#五loop-模式的保护)
+- [六、Skill 系统](#六skill-系统)
+- [七、实验协议](#七实验协议)
+- [八、运行手册](#八运行手册)
+- [九、排错](#九排错)
+- [十、未实现](#十未实现)
 
 ---
 
 # 一、架构
-
-> 文件级完整树图 + 四种方法（B0 / B1 / loop / rule）的实现逻辑树与对应代码，
-> 见 [ARCHITECTURE_TREE.md](ARCHITECTURE_TREE.md)。
 
 ## 与提案的对应
 
@@ -29,7 +27,7 @@
 | The verification and diagnosis module | `src/agent/modules/verify_diagnose.py` | 逐条校验 → 满足度向量 → 根因诊断 |
 | The repair decision module | `src/agent/modules/repair.py` | 依据诊断路由修复 |
 
-三个模块由 `src/agent/harness.py` 编排成闭环，修复阶段有两种实现（见第二节）。
+三个模块由 `src/agent/harness.py` 编排成闭环，修复阶段有两种实现（见第三节）。
 
 ## 分层
 
@@ -102,60 +100,333 @@ geomean_score()   # prompt 级评分（任一为 0 则整体趋 0）
 
 ---
 
-# 二、两种修复模式
+# 二、仓库文件树
 
-`config.yaml` 的 `agent.mode` 控制修复阶段由谁决策。
-
-## loop（模型自主）
+只列受版本控制的文件；`outputs/` 与 `data/processed/` 是运行产物，见第七节。
 
 ```
-初始图 → 校验 → 诊断
-      ↓
-   ┌──────────────────────────────┐
-   │ 模型读状态 + 工具菜单          │
-   │   ↓ 输出 JSON tool_calls      │
-   │ LoopPolicy：白名单/预算/去重   │
-   │   ↓                           │
-   │ Harness 执行工具               │
-   │   ↓ 结果回传                   │
-   │ 模型读结果 → 继续/停止          │
-   └──────────────────────────────┘
-      ↓
-   终止：模型不再调用工具 / 预算耗尽 / give_up / 轮次超限
+hj02/
+├── README.md                                        46
+├── conftest.py                                       3
+├── requirements.txt
+├── .gitignore
+│
+├── .github/workflows/
+│   ├── ci.yml                                      126   lint + pytest + skills + 无硬编码 prompt + 数据格式
+│   └── docs.yml                                     54   文档命令存在性 + 无过期说明
+│
+├── config/
+│   ├── config.yaml                                  30   主配置（mode: loop，budget: 8）
+│   ├── config.rule.yaml                             34   mode: rule 的副本，跑规则对照组
+│   └── .env.example                                      密钥模板（真实 .env 不入库）
+│
+├── data/raw/
+│   └── geneval2_data.jsonl                              官方 GenEval2 800 条（原始，不可再生）
+│
+├── docs/DEVELOPMENT.md                             322   本文件
+│
+├── scripts/                                              实验入口
+│   ├── dataset.py                                   58   官方数据 → dev 20 / test 80
+│   ├── runagent.py                                  31   跑 agent（loop 或 rule）
+│   ├── runbaseline.py                              140   跑 B0 / B1
+│   ├── summary.py                                   31   出汇总表
+│   └── annotate.py                                  39   导出人工抽检 CSV
+│
+├── src/
+│   │
+│   ├── core/                                             基础设施
+│   │   ├── config.py                                27   配置加载 + ROOT
+│   │   ├── errors.py                                41   AgentError + classify（错误码/可重试/终态）
+│   │   ├── llm.py                                  105   Chat（唯一 HTTP 出口，含重试）
+│   │   ├── ledger.py                                18   记账：exec / calls / tokens / 耗时
+│   │   ├── images.py                                40   图片下载落盘
+│   │   └── rundir.py                                73   时间戳运行目录 + meta.json
+│   │
+│   ├── skills/                                           ★ 资产层：所有 prompt 外置
+│   │   ├── loader.py                                65   渐进披露加载（frontmatter + 正文 + references）
+│   │   ├── registry.py                              26   技能目录（name + description）
+│   │   │
+│   │   ├── extract/                                      ① 约束解析
+│   │   │   ├── objects/      SKILL.md 28  + references/numeral-table.md 26
+│   │   │   ├── structure/    SKILL.md 35  + references/{relation-table 33, attribute-lexicon 33}.md
+│   │   │   ├── count/        SKILL.md 28  + references/expansion-rules.md 24
+│   │   │   ├── attribute/    SKILL.md 30  + references/extraction-rules.md 33
+│   │   │   ├── spatial/      SKILL.md 35  + references/extraction-rules.md 46
+│   │   │   └── action/       SKILL.md 24  + references/extraction-rules.md 43
+│   │   │
+│   │   ├── verify/                                       ② 校验
+│   │   │   ├── judge/        SKILL.md 37  + references/{count 29, attribute 35, spatial 28, action 28}.md
+│   │   │   └── auditor/      SKILL.md 26                  受限存疑复核
+│   │   │
+│   │   ├── diagnose/                                     ② 诊断
+│   │   │   └── rootcause/    SKILL.md 35  + references/{taxonomy 56, localizability 37}.md
+│   │   │
+│   │   ├── repair/                                       ③ 修复（rule 模式）
+│   │   │   ├── policy/       SKILL.md 43  + references/routing-examples.md 54
+│   │   │   ├── rewriter/     SKILL.md 24
+│   │   │   └── templates/    add-object 34 · remove-object 30 · change-attribute 42
+│   │   │                     · change-relation 34 · change-action 36
+│   │   │
+│   │   └── agent/                                        ③ 修复（loop 模式）
+│   │       ├── director/     SKILL.md 70                  身份 + 默认 edit + 输出格式
+│   │       ├── tool-guide/   SKILL.md 66                  六工具说明 + 速查表
+│   │       └── reject-guide/ SKILL.md 39                  被拒后怎么改
+│   │
+│   ├── data/                                             约束
+│   │   ├── constraints.py                           64   Type 四类 + Constraint + 语义访问器
+│   │   ├── expand.py                               102   确定性展开（数量/方位/去重/编号）
+│   │   ├── parser.py                                61   四路提取编排
+│   │   └── loader.py                                 9   jsonl 读取
+│   │
+│   ├── gen/
+│   │   ├── factory.py                               12   provider → adapter
+│   │   └── adapters/
+│   │       ├── seedream.py                          28   火山方舟
+│   │       └── qwenimage.py                         51   阿里云百炼
+│   │
+│   ├── verifier/
+│   │   ├── state.py                                 28   State 三态 + Verdict
+│   │   ├── vector.py                                58   SatisfactionVector
+│   │   └── judge.py                                 70   VLMJudge（解析防御 + 重试）
+│   │
+│   ├── agent/                                            ★ 执行层
+│   │   ├── harness.py                              316   双模式编排 + 在线判定 + 存图 + 轨迹
+│   │   ├── loop.py                                 232   模型驱动主循环（LoopState）
+│   │   ├── loop_policy.py                          156   预算与防呆（唯一硬预算=图像次数）
+│   │   ├── auditor.py                               92   受限存疑复核
+│   │   ├── runstate.py                              75   Workspace / Round
+│   │   ├── diagnosis.py                             87   诊断器（规则 / LLM）
+│   │   ├── instructions.py                          76   编辑指令模板渲染
+│   │   ├── rewrite.py                               19   保义改写池
+│   │   │
+│   │   ├── modules/                                     对应提案三模块
+│   │   │   ├── parse.py                             26   ① 解析并冻结（FrozenConstraints）
+│   │   │   ├── verify_diagnose.py                   31   ② 向量 + 诊断
+│   │   │   └── repair.py                            17   ③ 委托给 loop 或 strategy
+│   │   │
+│   │   ├── tools/
+│   │   │   ├── base.py                              24   Tool 声明
+│   │   │   └── builtin.py                           86   六工具执行体
+│   │   │
+│   │   └── strategy/
+│   │       ├── base.py                              27   Action + rank_blocking
+│   │       ├── rule.py                             134   ★ edit 优先 + 四种 resample 例外
+│   │       ├── random.py                            14   消融
+│   │       └── planner.py                           44   消融（LLM 决策）
+│   │
+│   ├── baselines/
+│   │   └── baselines.py                             42   B0 / B1（严格 n 次调用，返回全部候选）
+│   │
+│   └── eval/
+│       ├── metrics.py                               59   prompt_rate + 分类型 + 原子性分桶
+│       ├── cost.py                                   6   成本汇总
+│       └── report.py                                63   汇总表 + 归一化效率
+│
+├── tests/                                                172 个用例，不联网
+│   ├── fakes.py                                     33   Fake{Generator,Judge,Parser}
+│   ├── conftest.py                                  21
+│   ├── smoke.py                                     88   端到端冒烟（两种模式跑满预算）
+│   ├── test_loop.py                                292
+│   ├── test_policy.py                              161
+│   ├── test_eval.py                                 98
+│   ├── test_harness.py                              83
+│   ├── test_auditor.py                              80
+│   ├── test_skills.py                               76
+│   ├── test_modules.py                              72
+│   ├── test_baselines.py                            67
+│   ├── test_parser.py                               54
+│   ├── test_expand.py                               52
+│   ├── test_rundir.py                               46
+│   ├── test_instructions.py                         42
+│   ├── test_llm.py                                  39
+│   ├── test_core.py                                 38
+│   ├── test_diagnosis.py                            36
+│   ├── test_vector.py                               36
+│   ├── test_ledger.py                               18
+│   ├── test_workspace.py                            13
+│   └── test_loader.py                               12
+│
+└── tools/
+    └── doctor.py                                   283   API 自检（模型可见性 / 判官 / 出图 / 密钥）
 ```
 
-终止原因：`model_finished` / `accepted` / `budget_exhausted` / `model_gave_up` / `no_progress` / `too_many_rejects` / `model_error`
-
-## rule（规则策略）
-
-```
-每轮：校验 → 诊断 → RulePolicy.choose() → edit/resample
-七步决策：
-  ① 历史升级   edit 过 max_repair 次且分数未提升 → resample
-  ② 重复保护   上一轮刚 resample 且无改善 → 跳过该目标
-  ③ 可修性     diagnosis.localizable=False → resample
-  ④ 依赖检查   主体未确认存在 → 不改它的属性/关系/动作
-  ⑤ 空间关系   默认 resample（布局级问题）
-  ⑥ 数量       过多 → resample；完全不可见 → resample
-  ⑦ 其余       edit + 类型化指令模板
-```
-
-排序键：`(严重度, 家族依赖序, 存在性优先, 分数, id)`
-
-终止原因：`accepted` / `budget_exhausted` / `max_rounds` / `verify_failed` / `generate_failed` / `error`
-
-## 怎么选
-
-| 模式 | 特点 | 成本 |
-|---|---|---|
-| `rule` | 可复现、可归因、便宜 | 每轮 1 次 verify |
-| `loop` | 模型自主、能 inspect/rollback | 每轮 1 次模型决策 + verify |
-
-**`loop` 的 LLM 成本是 `rule` 的 2~3 倍**（实测一条 prompt 约 12~36 次调用）。
+依赖方向单向：`scripts → agent → skills/data/gen/verifier → core`。
 
 ---
 
-# 三、六个工具
+# 三、四种方法
+
+四条管线共享同一套骨架，只在「怎么产生图像」上分叉。
+
+```
+prompt
+  │
+  ├─ scripts/dataset.py 准备好的 dev / test 数据
+  │
+  ▼
+【解析】src/data/parser.py → ParseModule
+  四路提取（objects / structure / count / attribute / spatial / action）
+  → 确定性展开（expand.py）
+  → 冻结为 FrozenConstraints（之后任何模块只读，不可增删改）
+  │
+  ▼
+【分叉】—— 四种方法从这里开始不同
+  │
+  ▼
+【判定】src/verifier/judge.py → SatisfactionVector
+  每条约束一个 Verdict(state ∈ {satisfied, uncertain, violated}, score ∈ [0,1])
+  │
+  ▼
+【记账】src/core/ledger.py
+  图像调用 = exec，LLM 调用 = calls，另记 tokens 与耗时
+```
+
+## B0 · 直接提示
+
+```
+prompt ──► generate × 1 ──► judge × 1 ──► 结束
+```
+
+| 项 | 值 |
+|---|---|
+| 图像调用 | **1** |
+| LLM 调用 | 解析 3 + 判定 1 |
+| 代码 | `src/baselines/baselines.py::run_direct` |
+| 入口 | `scripts/runbaseline.py --method b0` |
+
+下界。回答「单次生成能到什么水平」。
+
+## B1 · 等预算 best-of-N
+
+```
+prompt ──► ┌ generate #1 ──► judge ─┐
+           ├ generate #2 ──► judge ─┤
+           ├ ...                    ├──► 按满足条数取最高 ──► 用它已有的判定 ──► 结束
+           └ generate #8 ──► judge ─┘
+             （8 张候选全部落盘，selected_index 记进轨迹）
+```
+
+| 项 | 值 |
+|---|---|
+| 图像调用 | **8**（与 agent 的 budget 严格对齐） |
+| LLM 调用 | 解析 3 + rerank 8 |
+| 代码 | `src/baselines/baselines.py::run_bestofn` |
+| 入口 | `scripts/runbaseline.py --method b1` |
+
+纯采样，没有任何修复。回答「同样的钱只靠多抽几次能到什么水平」——
+这是本方案最核心的对照。
+
+**选中的那张不再二次判定**：候选阶段已经判过，
+对同一张图再判一次会因 VLM 抖动给出矛盾结论。
+
+## Agent-rule · 人定规则
+
+```
+generate × 1 ──► judge
+                  │
+                  ▼
+        ┌──────────────────────────┐
+        │ src/agent/strategy/rule.py│
+        │  _resample_reason()       │
+        └──────────────────────────┘
+                  │
+        ┌─────────┴──────────┐
+        ▼                    ▼
+   【resample】          【edit】← 默认
+   四种例外              其余全部
+        │                    │
+        └─────────┬──────────┘
+                  ▼
+          judge ──► 循环（≤ budget 次）
+```
+
+四种 resample 例外（`rule.py::_resample_reason`）：
+
+| # | 条件 | 判据 |
+|---|---|---|
+| ① | 修不完 | 阻塞条数 > 剩余图像执行次数 |
+| ② | 底图太差 | 覆盖率 < 30% 且不止一条待修 |
+| ③ | 改不动 | 同一张图上编辑达 `max_repair` 次且分数无提升 |
+| ④ | 删实例 | 数量偏多，删除会破坏其它已满足约束 |
+
+**关键细节**：edit 计数只在同一张图上累计。一旦 resample 换了底图，
+旧图的失败经验作废——否则新图会立刻被判「改不动」，陷入 resample 死循环。
+连续 resample 上限 2 次，且若前几次 resample 没能减少阻塞集，就不再重采样。
+
+| 项 | 值 |
+|---|---|
+| 图像调用 | **≤8**（初始 1 + 修复 ≤7） |
+| 决策者 | 人写死的 if/else |
+| 代码 | `src/agent/strategy/rule.py` + `src/agent/harness.py::_run_rule_loop` |
+| 入口 | `scripts/runagent.py --config config/config.rule.yaml` |
+
+回答「人预先规定的编辑/重来边界有没有用」。
+
+## Agent-loop · 模型自主
+
+```
+generate × 1 ──► judge
+                  │
+                  ▼
+        ┌───────────────────────────┐
+        │ 状态摘要（每轮回传模型）      │
+        │  当前覆盖率 / 历史最好       │
+        │  图像预算 已用/上限          │
+        │  阻塞 N 条 vs 剩 M 次        │
+        │  可回滚的轮次                │
+        │  已用过的编辑思路            │
+        └───────────────────────────┘
+                  │
+                  ▼
+        模型输出 JSON：{thinking, tool_calls}
+                  │
+                  ▼
+        ┌───────────────────────────┐
+        │ src/agent/loop_policy.py   │
+        │  唯一的硬预算：图像执行次数  │
+        │  + 六条防呆（见第五节）      │
+        └───────────────────────────┘
+                  │
+                  ▼
+        自己选六个工具之一：
+        edit（主力）· generate（配额 1）· inspect · compare · rollback · give_up
+                  │
+                  ▼
+        judge ──► 循环（≤ budget 次）
+```
+
+| 项 | 值 |
+|---|---|
+| 图像调用 | **≤8**（1 初始 + ≤7 修复） |
+| 决策者 | 模型 |
+| 代码 | `src/agent/loop.py` + `src/agent/loop_policy.py` |
+| 入口 | `scripts/runagent.py` |
+
+回答「把同样的资源交给模型自己支配，比人工规则好还是差」。
+
+## 四者对照
+
+| | 图像调用 | 修复方式 | 决策者 | 回答的问题 |
+|---|---|---|---|---|
+| **B0** | 1 | 无 | — | 单次生成的水平 |
+| **B1** | 8 | 8 张独立采样 | — | 纯采样的上限 |
+| **Agent-rule** | ≤8 | 1 张 + 定向编辑 | 人工规则 | 人工边界是否有效 |
+| **Agent-loop** | ≤8 | 1 张 + 定向编辑 | 模型 | 模型自主的增益与代价 |
+
+**两组核心对照：**
+
+```
+Agent vs B1        增益来自「定向修复」还是「多生成几张」？
+Agent-loop vs rule 模型决策比人工规则好多少，贵多少？
+```
+
+**对齐的是图像模型调用次数。** 两者都是付费调用，同样 8 次就是同样成本；
+B1 有 8 个独立起点，agent 有 1 个起点改 7 次——这个差异正是实验要回答的问题。
+
+---
+
+# 四、六个工具
+
 
 | 工具 | 图像执行 | LLM 调用 | 作用 |
 |---|---|---|---|
@@ -179,7 +450,7 @@ geomean_score()   # prompt 级评分（任一为 0 则整体趋 0）
 
 ---
 
-# 四、loop 模式的保护
+# 五、loop 模式的保护
 
 loop 模式把决策权交给模型。保留下来的规则只防失控，不替它做规划。
 
@@ -191,6 +462,8 @@ loop 模式把决策权交给模型。保留下来的规则只防失控，不替
 | ④ | **generate 配额** | 初始 1 次 + 逃生舱 1 次，其余必须 edit | `generate_too_early` / `generate_budget` |
 | ⑤ | **退化自动回滚** | 覆盖率低于历史最好 20% 时自动回滚到 best | `auto_rollback` |
 | ⑥ | 无进展终止 | 连续 6 轮没产生新图 | `no_progress` |
+
+其中 ②③④⑤⑥ 是纯粹的防呆，① 才是实验契约要求的硬预算。
 
 **轮次和只读调用次数都不设硬上限**——设了会抢先掐断图像预算，
 让 agent 只花 1/8 的钱就退出，等预算对比就不成立了。
@@ -226,7 +499,7 @@ loop 模式把决策权交给模型。保留下来的规则只防失控，不替
 
 ---
 
-# 五、Skill 系统
+# 六、Skill 系统
 
 每个 skill 是 `group/name/SKILL.md` + 可选 `references/`，遵循 agent-skills 开放格式：
 
@@ -253,7 +526,7 @@ description: 对一张图逐条判定约束是否满足...
 
 ---
 
-# 六、实验协议
+# 七、实验协议
 
 ## 预算与可复现
 
@@ -379,7 +652,7 @@ B1 的 `rounds[]` 还带 `candidate`（候选号）、`satisfied`（满足条数
 
 ---
 
-# 七、运行手册
+# 八、运行手册
 
 ## 环境
 
@@ -453,7 +726,7 @@ test 80 条按比例放大 4 倍。
 
 ---
 
-# 八、排错
+# 九、排错
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
@@ -494,7 +767,7 @@ python -c "import json,glob;d=sorted(glob.glob('outputs/runs/*main_loop'))[-1];[
 
 ---
 
-# 九、未实现
+# 十、未实现
 
 | 项 | 说明 |
 |---|---|

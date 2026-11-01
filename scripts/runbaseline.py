@@ -103,9 +103,8 @@ def main():
             continue
 
         if args.method == "b0":
-            (img, cands), err = _run(run_direct, gen, it["prompt"], ledger)
-            cands = cands if cands else ([{"index": 1, "image": img,
-                                           "verdicts": [], "satisfied": 0}] if img else [])
+            img, err = _run(run_direct, gen, it["prompt"], ledger)
+            cands = []
         else:
             (img, cands), err = _run(run_bestofn, gen, judge, it["prompt"],
                                      constraints, cfg.baseline.n, ledger)

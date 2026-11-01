@@ -193,11 +193,11 @@ class AgentLoop:
         if not self.on_verdict:
             return
         try:
-            cov, blocking = self.on_verdict(image, name, args)
+            cov, blocking, unloc = self.on_verdict(image, name, args)
         except Exception as e:
             ws.errors.append(str(classify(e, stage="verdict")))
             return
-        self.policy.observe(cov, blocking)
+        self.policy.observe(cov, blocking, unloc)
         if self.policy.degraded and self.policy.best_image:
             best = self.policy.best_image
             st.accept_image(best)

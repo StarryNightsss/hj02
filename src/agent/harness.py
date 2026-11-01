@@ -132,11 +132,12 @@ class Harness:
         # 初始生成已经花掉若干次（含失败重试），剩余预算交给模型自己支配
         spent = ws.ledger.exec
         policy = LoopPolicy(action_budget=max(int(self.acfg.budget) - spent, 1))
-        policy.observe(vector.coverage_ratio(), len(vector.blocking()))
         policy.best_image = image
         loop.policy = policy
         diagnoses = self._safe("diagnose",
                                lambda: self.verify_mod.diagnose(vector, ws.constraints), [], ws)
+        policy.observe(vector.coverage_ratio(), len(vector.blocking()),
+                       _count_unlocalizable(diagnoses))
         ws.rounds.append(Round(0, image, vector.to_dicts(), {"kind": "initial"},
                                vector.blocking_ids(), [d.to_dict() for d in diagnoses],
                                "初始生成"))
@@ -148,23 +149,26 @@ class Harness:
                               self.acfg.budget, image)
 
         # 在线判定：每次工具产新图就立刻校验，结果回灌给循环用于进度跟踪
-        cache = {"img": image, "vector": vector, "n": 0}
+        cache = {"img": image, "vector": vector, "n": 0, "dx": diagnoses}
 
         def judge_now(img, tool_name="", args=None):
             if img == cache["img"]:
                 v = cache["vector"]
-                return v.coverage_ratio(), len(v.blocking())
+                return (v.coverage_ratio(), len(v.blocking()),
+                        _count_unlocalizable(cache["dx"]))
             v = self._safe("verify", lambda: self.verify_mod.check(img, ws.constraints),
                            SatisfactionVector(), ws)
             ws.ledger.add_call()
             if v.is_empty():
                 v = cache["vector"]
-                return v.coverage_ratio(), len(v.blocking())
+                return (v.coverage_ratio(), len(v.blocking()),
+                        _count_unlocalizable(cache["dx"]))
             v = self._maybe_override(ws, img, v)
             cache["img"], cache["vector"] = img, v
             cache["n"] += 1
             d = self._safe("diagnose",
                            lambda: self.verify_mod.diagnose(v, ws.constraints), [], ws)
+            cache["dx"] = d
             cov = v.coverage()
             kind = tool_name or "tool"
             if kind == "auto_rollback":
@@ -178,7 +182,7 @@ class Harness:
             ws.final_image = img
             if v.full():
                 ws.accepted = True
-            return v.coverage_ratio(), len(v.blocking())
+            return v.coverage_ratio(), len(v.blocking()), _count_unlocalizable(d)
 
         loop.on_verdict = judge_now
         out = loop.run(ws, state)
@@ -347,6 +351,12 @@ class Harness:
             item["local"] = mirror(r.image, self.outdir, f"{stem}_r{r.round_no}")
             out.append(item)
         return out
+
+
+def _count_unlocalizable(diagnoses):
+    """诊断判定「改不动」的条数，交给策略决定要不要换底图。"""
+    return sum(1 for d in (diagnoses or [])
+               if getattr(d, "localizable", True) is False)
 
 
 def _render_state(prompt, constraints, vector, diagnoses, budget, image=""):

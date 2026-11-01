@@ -46,6 +46,7 @@ class LoopPolicy:
     current_coverage: float = -1.0
     best_image: str = ""
     blocking_count: int = 0
+    unlocalizable: int = 0
 
     # ---------------------------------------------------------------- 轮次
 
@@ -62,10 +63,11 @@ class LoopPolicy:
 
     # ------------------------------------------------------------ 进度跟踪
 
-    def observe(self, coverage_ratio, blocking=0):
+    def observe(self, coverage_ratio, blocking=0, unlocalizable=0):
         ratio = float(coverage_ratio)
         self.current_coverage = ratio
         self.blocking_count = int(blocking)
+        self.unlocalizable = int(unlocalizable)
         if ratio > self.best_coverage + 1e-3:
             self.best_coverage = ratio
             self.stall = 0
@@ -100,10 +102,11 @@ class LoopPolicy:
                 raise HarnessError(
                     "generate 配额已用完。修复必须用 edit 在现有图上改，"
                     "推倒重来就等于放弃已经满足的约束", "generate_budget")
-            if not self.stalled and not self.degraded:
+            if not (self.stalled or self.degraded or self.unlocalizable):
                 raise HarnessError(
-                    "generate 只在连续多轮编辑无进展时才允许。"
-                    "当前还有改进空间，请用 edit 定向修改", "generate_too_early")
+                    "generate 只在两种情况下允许：连续多轮编辑无进展，"
+                    "或诊断判定问题不可局部修复。当前还有改进空间，请用 edit",
+                    "generate_too_early")
 
         if name == "edit":
             instr = str(args.get("instruction", ""))
@@ -156,6 +159,11 @@ class LoopPolicy:
             return (f"已经连续 {self.stall} 轮没提升。"
                     + ("可以考虑 generate 换一张底图。" if left > 0
                        else "generate 名额已用完，请用 edit 换一种修改思路。"))
+        if self.unlocalizable:
+            left = self.escape_generate - self.generates
+            return (f"有 {self.unlocalizable} 条阻塞项被诊断判定为不可局部修复"
+                    + ("，建议用 generate 换一张底图。" if left > 0
+                       else "，但 generate 配额已用完。"))
         if self.idle_turns >= 2:
             return f"已连续 {self.idle_turns} 轮没有产生新图，图像预算还没用完。"
         return ""

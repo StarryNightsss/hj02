@@ -1,17 +1,27 @@
+"""诊断器：把「哪里不对」变成「怎么改」。
+
+规则诊断不调 LLM，按约束类型 + 证据关键词推断 failure_type 与 localizable，
+再用 instructions 模板生成可直接执行的编辑指令——占位符式的
+"Fix the failed requirement of cN" 对模型没有任何指导意义。
+"""
+
 import json
 from dataclasses import asdict, dataclass
 
 from ..data.constraints import Type
 from ..skills.registry import registry
+from . import instructions
 
 MISSING_WORDS = ("没有", "缺少", "缺失", "未出现", "不存在", "未能找到", "看不到",
                  "absent", "missing", "no ")
 EXTRA_WORDS = ("多了", "额外", "多余", "重复出现", "extra", "too many")
+STATIC_WORDS = ("静态", "石雕", "雕塑", "塑像", "静止", "无动作", "无交互",
+                "static", "statue", "sculpture", "no interaction")
 
 TYPE_DEFAULT = {
     Type.COUNT: ("missing_object", True),
     Type.ATTRIBUTE: ("wrong_attribute", True),
-    Type.SPATIAL: ("wrong_relation", False),
+    Type.SPATIAL: ("wrong_relation", True),
     Type.ACTION: ("wrong_action", True),
 }
 
@@ -55,16 +65,21 @@ class RuleDiagnoser:
             ctype = c.type if c is not None else None
             failure, localizable = TYPE_DEFAULT.get(ctype, ("ambiguous", False))
             evidence = (v.get("evidence") or "").lower()
+
             if ctype is Type.COUNT:
                 if any(w in evidence for w in EXTRA_WORDS):
                     failure, localizable = "wrong_count", False
                 elif any(w in evidence for w in MISSING_WORDS):
                     failure, localizable = "missing_object", True
-            instruction = (f"Fix the failed requirement of {v['constraint_id']}"
-                           + (f": {c.text}" if c is not None else ""))
-            out.append(Diagnosis(v["constraint_id"], failure, localizable, instruction,
-                                 f"规则诊断：{ctype.value if ctype else '?'} 类，"
-                                 f"证据「{v.get('evidence', '')}」", source="rule"))
+            elif ctype is Type.ACTION and any(w in evidence for w in STATIC_WORDS):
+                # 证据说主体是静态雕塑、完全没有交互，改一处不会让它动起来
+                failure, localizable = "wrong_action", False
+
+            out.append(Diagnosis(
+                v["constraint_id"], failure, localizable,
+                instructions.build(c, failure) if localizable else "",
+                f"规则诊断：{ctype.value if ctype else '?'} 类，"
+                f"证据「{v.get('evidence', '')}」", source="rule"))
         return out
 
 

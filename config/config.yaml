@@ -1,7 +1,7 @@
 data:
   dev_size: 20
   test_size: 80
-  seed: 42
+  seed: 7
 
 generator:
   provider: seedream     # seedream | qwenimage

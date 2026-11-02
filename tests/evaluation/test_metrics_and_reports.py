@@ -1,6 +1,5 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
-import json
 import os
 import pytest
 from src.eval.cost import aggregate_cost

@@ -7,7 +7,7 @@ from src.core.errors import HarnessError
 from src.core.execution import bind_executor
 from src.core.ledger import Ledger
 from src.data.constraints import Constraint, Type
-from src.verifier.state import State, Verdict
+from src.verifier.state import State
 from tests.fakes import FakeGenerator, FakeJudge
 from tests.support import one_count_constraint_list
 

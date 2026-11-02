@@ -3,7 +3,6 @@
 import json
 import pytest
 from src.agent.harness import Harness
-from src.agent.loop_policy import LoopPolicy
 from src.agent.modules.parse import freeze
 from src.agent.tools import build_tools
 from src.core.errors import HarnessError

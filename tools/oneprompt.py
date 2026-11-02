@@ -5,7 +5,6 @@
 """
 
 import json
-import sys
 
 from src.core.config import load as load_cfg, root
 from src.core.llm import build_chat

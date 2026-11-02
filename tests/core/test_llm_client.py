@@ -1,6 +1,5 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
-import json
 import pytest
 from src.core.ledger import Ledger
 from src.core.llm import ApiError, load_json, parse_error, raise_for_status

@@ -35,6 +35,14 @@ class LoopPolicy:
     max_stall_rounds: int = MAX_STALL_ROUNDS
     max_idle_turns: int = MAX_IDLE_TURNS
     max_context_chars: int = MAX_CONTEXT_CHARS
+    max_model_turns: int = 12
+    turns: int = 0
+    executor: object = None
+
+    @property
+    def remaining_actions(self):
+        return (self.executor.remaining if self.executor is not None
+                else max(self.action_budget - self.actions, 0))
 
     actions: int = 0
     read_calls: int = 0
@@ -48,10 +56,72 @@ class LoopPolicy:
     best_image: str = ""
     blocking_count: int = 0
     unlocalizable: int = 0
+    max_target_strategy_failures: int = 2
+    max_branch_roots: int = 3
+    target_routes: dict = field(default_factory=dict)
 
-    # ---------------------------------------------------------------- 轮次
+    def record_target(self, args, info):
+        from copy import deepcopy
+        from ..verifier.observation import target_evidence, evidence_dominates
+        cid = args.get("constraint_id")
+        if not cid:
+            return
+        route = self.target_routes.setdefault(cid, {"failures": {}, "cumulative_failures": {}, "attempts": [],
+                                                     "branch_roots": [], "last_output": None, "frontier": [], "seen": []})
+        parent, strategy = args.get("image"), args.get("strategy", "pose")
+        if (not route["attempts"] or parent != route["last_output"]) and parent not in route["branch_roots"]:
+            route["branch_roots"].append(parent)
+        before = target_evidence(info.get("before_target"))
+        after = target_evidence(info.get("target_verdict")) if info.get("verified") else None
+        def remember(value):
+            if not value:
+                return
+            if value not in route["seen"]:
+                route["seen"].append(deepcopy(value))
+            if not any(old == value or evidence_dominates(old, value) for old in route["frontier"]):
+                route["frontier"] = [old for old in route["frontier"] if not evidence_dominates(value, old)]
+                route["frontier"].append(deepcopy(value))
+        for historical in info.get("historical_targets", []):
+            remember(target_evidence(historical))
+        remember(before)
+        delta = info.get("target_progress", {})
+        parent_gain = bool(before and after and evidence_dominates(after, before))
+        preserved = not info.get("regressed") and not delta.get("lost_checks") and not delta.get("regressed")
+        was_seen = after is not None and after in route["seen"]
+        breakthrough = bool(parent_gain and preserved and not was_seen and route["frontier"] and
+                            all(evidence_dominates(after, old) for old in route["frontier"]))
+        if breakthrough:
+            route["failures"][strategy] = 0
+            outcome = "historical_breakthrough"
+        else:
+            route["failures"][strategy] = route["failures"].get(strategy, 0) + 1
+            route["cumulative_failures"][strategy] = route["cumulative_failures"].get(strategy, 0) + 1
+            outcome = ("unverified_or_uncomparable" if not after or not before else
+                       "regression" if not preserved else "historical_recovery" if was_seen and parent_gain
+                       else "no_new_best")
+        if preserved:
+            remember(after)
+        route["last_output"] = info.get("image")
+        route["last_outcome"] = outcome
+        route["attempts"].append({"parent": parent, "image": info.get("image"), "strategy": strategy,
+                                  "details": dict(args.get("details") or {}), "observed_gain": breakthrough,
+                                  "parent_gain": parent_gain, "outcome": outcome,
+                                  "before_evidence": before, "after_evidence": after,
+                                  "target_progress": deepcopy(delta), "regressed": list(info.get("regressed", []))})
+
+    def route_options(self):
+        return {cid: {"strategy_failures": dict(r["failures"]),
+                      "cumulative_failures": dict(r["cumulative_failures"]),
+                      "branch_roots": list(r["branch_roots"]), "last_outcome": r.get("last_outcome"),
+                      "historical_frontier": r["frontier"],
+                      "available_strategies": [s for s in ("pose", "layout", "emphasize")
+                                               if r["failures"].get(s, 0) < self.max_target_strategy_failures],
+                      "attempts": len(r["attempts"])} for cid, r in self.target_routes.items()}
 
     def check_turn(self):
+        if self.turns >= self.max_model_turns:
+            raise BudgetExceeded("模型决策轮数已达上限", "turn_budget")
+        self.turns += 1
         if self.idle_turns >= self.max_idle_turns:
             raise BudgetExceeded(
                 f"连续 {self.idle_turns} 轮没有产生新图", "no_progress")
@@ -64,14 +134,14 @@ class LoopPolicy:
 
     # ------------------------------------------------------------ 进度跟踪
 
-    def observe(self, coverage_ratio, blocking=0, unlocalizable=0):
+    def observe(self, coverage_ratio, blocking=0, unlocalizable=0, allow_stall_reset=True):
         ratio = float(coverage_ratio)
         self.current_coverage = ratio
         self.blocking_count = int(blocking)
         self.unlocalizable = int(unlocalizable)
         if ratio > self.best_coverage + 1e-3:
             self.best_coverage = ratio
-            self.stall = 0
+            self.stall = 0 if allow_stall_reset else self.stall + 1
         else:
             self.stall += 1
 
@@ -89,7 +159,7 @@ class LoopPolicy:
 
     def check_tool(self, tool, args):
         """唯一的硬预算：图像执行次数。只读查询不设上限，只记账。"""
-        if tool.costly and self.actions >= self.action_budget:
+        if tool.costly and self.remaining_actions <= 0:
             raise BudgetExceeded(f"图像执行预算已用完（{self.action_budget}）", "exec_budget")
 
     def before_tool(self, name, args):
@@ -110,8 +180,16 @@ class LoopPolicy:
                     "generate_too_early")
 
         if name == "edit":
-            instr = str(args.get("instruction", ""))
-            if self.edit_ledger.get(normalize_instruction(instr), 0) >= self.max_edit_same_instruction:
+            route = self.target_routes.get(args.get("constraint_id"), {})
+            strategy = args.get("strategy", "pose")
+            if route.get("failures", {}).get(strategy, 0) >= self.max_target_strategy_failures:
+                raise HarnessError("该目标的同策略连续未观测到收益；换策略、其他目标或停止", "target_stalled")
+            parent = args.get("image")
+            roots = route.get("branch_roots", [])
+            if (len(roots) >= self.max_branch_roots and parent not in roots
+                    and parent != route.get("last_output")):
+                raise HarnessError("该目标的分支起点已达上限，请复用已有路线或停止", "branch_limit")
+            if self.edit_ledger.get(edit_key(args), 0) >= self.max_edit_same_instruction:
                 raise HarnessError(
                     "这条编辑思路已经试过了。换一个完全不同的改法："
                     "改别的部位、改别的约束、或先 inspect 看清现状", "edit_repeat")
@@ -121,15 +199,13 @@ class LoopPolicy:
         name = tool.name
         key = (name, tuple(sorted((k, str(v)) for k, v in args.items())))
         self.used[key] = self.used.get(key, 0) + 1
-        if tool.costly:
-            self.actions += 1
+        # 图像尝试在 _execute 发出前计数，失败重试同样计入。
         if tool.read_only:
             self.read_calls += READ_COST.get(name, 1)
         if name == "generate":
             self.generates += 1
         if name == "edit":
-            instr = str(args.get("instruction", ""))
-            k = normalize_instruction(instr)
+            k = edit_key(args)
             self.edit_ledger[k] = self.edit_ledger.get(k, 0) + 1
 
     # ---------------------------------------------------------------- 查询
@@ -141,14 +217,14 @@ class LoopPolicy:
 
     @property
     def exhausted(self):
-        return self.actions >= self.action_budget
+        return self.remaining_actions <= 0
 
     @property
     def tried_anything(self):
         return self.actions > 0
 
     def budget_hint(self):
-        left = self.action_budget - self.actions
+        left = self.remaining_actions
         if self.blocking_count <= 0:
             return f"还剩 {left} 次图像操作。"
         if self.blocking_count > left:
@@ -176,6 +252,14 @@ class LoopPolicy:
 
 
 # 改什么动作：用来把「modify the pose」和「recolour the fur」区分开
+def edit_key(args):
+    if args.get("constraint_id"):
+        import json
+        return "|".join(str(args.get(k, "pose" if k == "strategy" else ""))
+                        for k in ("image", "constraint_id", "strategy")) + "|" + json.dumps(args.get("details", {}), sort_keys=True)
+    return normalize_instruction(str(args.get("instruction", "")))
+
+
 _INTENT_WORDS = {
     "pose": "pose", "poses": "pose", "posture": "pose", "facing": "pose",
     "face": "pose", "limb": "pose", "limbs": "pose", "paw": "pose", "paws": "pose",

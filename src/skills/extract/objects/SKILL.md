@@ -18,7 +18,9 @@ description: 从场景描述中提取物体清单与各自数量。这是全部�
    - `a` / `an` / 无数量词 → 1
    - `two` → 2，`five` → 5，`seven` → 7
    - 详见 references/numeral-table.md
-3. 同一个物体在句子中出现多次，**只记一条**，数量取实际要求的那个
+3. 同一实体组重复提及时只记一条；同类别但不同指代组分别记录，不能合并数量。
+   每组可输出entity_id及description，例如e1/“red cat”、e2/“blue cat”，label均为cat。
+   description只保留原文已有的区分信息，不添加猜测属性；其余提取会按ID绑定这些组。
 4. 复合名词要拆开：`a glass horse` 是物体 horse，属性 glass
 5. 抽象名词不算物体（`the scene`、`the background`）
 

@@ -33,13 +33,15 @@ def make_run_dir(base, experiment):
     return path
 
 
-def write_meta(run_dir, cfg, experiment, extra=None):
+def write_meta(run_dir, cfg, experiment, extra=None, data_path=None, prompt_ids=None):
+    from .provenance import collect_provenance, redact, digest_json, digest_file
     meta = {
         "run": os.path.basename(run_dir),
         "experiment": experiment,
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "generator": cfg.generator.get("provider"),
-        "generator_model": cfg.generator.get("model"),
+        "generator_model": (cfg.generator.get("qwen_model", "qwen-image-2.1-pro")
+                            if cfg.generator.get("provider") == "qwenimage" else cfg.generator.get("model")),
         "judge": cfg.judge.get("model"),
         "mode": cfg.agent.get("mode"),
         "budget": cfg.agent.get("budget"),
@@ -49,8 +51,18 @@ def write_meta(run_dir, cfg, experiment, extra=None):
         "ablation": dict(cfg.agent.get("ablation") or {}),
         "git_commit": _git("rev-parse", "--short", "HEAD"),
         "git_dirty": bool(_git("status", "--porcelain")),
+        "effective_config": (dict(cfg) if isinstance(cfg, dict) else
+                             {k: dict(getattr(cfg, k)) for k in ("generator", "judge", "agent")}),
+        "image_budget_unit": "request_attempt_including_failed_retry",
+        "implementation_round": "round2c_grounded_evidence_offline",
+        "provenance": collect_provenance(data_path, prompt_ids),
     }
     meta.update(extra or {})
+    source = (extra or {}).get("initial_trajectory") or (extra or {}).get("cli", {}).get("initial_trajectory")
+    if source:
+        meta["provenance"]["initial_trajectory_sha256"] = digest_file(source)
+    meta = redact(meta)
+    meta["effective_config_sha256"] = digest_json(meta["effective_config"])
     with open(os.path.join(run_dir, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
     return meta

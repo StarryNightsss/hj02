@@ -223,29 +223,15 @@ hj02/
 │       ├── cost.py                                   6   成本汇总
 │       └── report.py                                63   汇总表 + 归一化效率
 │
-├── tests/                                                172 个用例，不联网
-│   ├── fakes.py                                     33   Fake{Generator,Judge,Parser}
-│   ├── conftest.py                                  21
-│   ├── smoke.py                                     88   端到端冒烟（两种模式跑满预算）
-│   ├── test_loop.py                                292
-│   ├── test_policy.py                              161
-│   ├── test_eval.py                                 98
-│   ├── test_harness.py                              83
-│   ├── test_auditor.py                              80
-│   ├── test_skills.py                               76
-│   ├── test_modules.py                              72
-│   ├── test_baselines.py                            67
-│   ├── test_parser.py                               54
-│   ├── test_expand.py                               52
-│   ├── test_rundir.py                               46
-│   ├── test_instructions.py                         42
-│   ├── test_llm.py                                  39
-│   ├── test_core.py                                 38
-│   ├── test_diagnosis.py                            36
-│   ├── test_vector.py                               36
-│   ├── test_ledger.py                               18
-│   ├── test_workspace.py                            13
-│   └── test_loader.py                               12
+├── tests/                      446 offline cases; see tests/README.md
+│   ├── conftest.py / support.py / fakes.py
+│   ├── core/                       errors, clients, execution, ledger, registry
+│   ├── data/                       parsing, entities, constraints, loading
+│   ├── verifier/                   observations, acceptance, ranking, quality
+│   ├── agent/                      editing, diagnosis, policy, progress
+│   ├── integration/                harness, loop, recovery, baselines
+│   ├── evaluation/                 metrics, provenance, rewrite isolation
+│   └── manual/                     explicit manual scripts (not pytest cases)
 │
 └── tools/
     └── doctor.py                                   283   API 自检（模型可见性 / 判官 / 出图 / 密钥）
@@ -546,7 +532,7 @@ description: 对一张图逐条判定约束是否满足...
 `instructions.py::action_hints()` 在首次调用时解析 `action-hints/SKILL.md`
 的 `## <动词>` 段落并缓存；未收录的动词回退到通用模板。
 
-`tests/test_skills.py::test_no_hardcoded_prompts_in_src` 会扫描源码，
+`tests/core/test_skill_registry.py::test_no_hardcoded_prompts_in_src` 会扫描源码，
 防止有人把 prompt 写回 Python 文件。
 
 ---

@@ -15,8 +15,7 @@ from . import instructions
 MISSING_WORDS = ("没有", "缺少", "缺失", "未出现", "不存在", "未能找到", "看不到",
                  "absent", "missing", "no ")
 EXTRA_WORDS = ("多了", "额外", "多余", "重复出现", "extra", "too many")
-STATIC_WORDS = ("静态", "石雕", "雕塑", "塑像", "静止", "无动作", "无交互",
-                "static", "statue", "sculpture", "no interaction")
+STATIC_WORDS = ("石雕", "雕塑", "塑像", "statue", "sculpture")
 
 TYPE_DEFAULT = {
     Type.COUNT: ("missing_object", True),
@@ -36,6 +35,10 @@ class Diagnosis:
     edit_instruction: str
     reason: str = ""
     source: str = "rule"     # rule | llm：决定指令模板是否让位给诊断原文
+    difficulty: str = "unknown"
+    confidence: float = 0.0
+    recommendation: str = "inspect_or_try_edit"
+    evidence: str = ""
 
     def to_dict(self):
         return asdict(self)
@@ -67,19 +70,23 @@ class RuleDiagnoser:
             evidence = (v.get("evidence") or "").lower()
 
             if ctype is Type.COUNT:
-                if any(w in evidence for w in EXTRA_WORDS):
+                obs = v.get("observation", {})
+                observed, expected = obs.get("observed_count"), obs.get("expected_count")
+                comparable = (v.get("observation_status") == "validated" and
+                              type(observed) is int and type(expected) is int)
+                if (comparable and observed > expected and obs.get("mode") == "exact") or (not comparable and any(w in evidence for w in EXTRA_WORDS)):
                     failure, localizable = "wrong_count", False
-                elif any(w in evidence for w in MISSING_WORDS):
+                elif (comparable and observed < expected) or (not comparable and any(w in evidence for w in MISSING_WORDS)):
                     failure, localizable = "missing_object", True
-            elif ctype is Type.ACTION and any(w in evidence for w in STATIC_WORDS):
-                # 证据说主体是静态雕塑、完全没有交互，改一处不会让它动起来
-                failure, localizable = "wrong_action", False
-
             out.append(Diagnosis(
                 v["constraint_id"], failure, localizable,
                 instructions.build(c, failure) if localizable else "",
                 f"规则诊断：{ctype.value if ctype else '?'} 类，"
-                f"证据「{v.get('evidence', '')}」", source="rule"))
+                f"证据「{v.get('evidence', '')}」；修复难度是路线建议，并非不可修复结论", source="rule",
+                difficulty="high" if not localizable else "unknown" if not evidence else "moderate",
+                confidence=0.5 if evidence else 0.0,
+                recommendation="consider_alternative" if not localizable else "try_grounded_edit",
+                evidence=v.get("evidence", "")))
         return out
 
 
@@ -112,7 +119,32 @@ class LLMDiagnoser:
                 continue
             result.append(Diagnosis(v["constraint_id"],
                                     str(d.get("failure_type") or "ambiguous"),
-                                    bool(d.get("localizable", False)),
+                                    d.get("localizable") is True,
                                     str(d.get("edit_instruction") or ""),
-                                    str(d.get("reason") or ""), source="llm"))
+                                    str(d.get("reason") or ""), source="llm",
+                                    difficulty=d.get("difficulty") if d.get("difficulty") in
+                                    ("low", "moderate", "high", "unknown") else "unknown",
+                                    confidence=_confidence(d.get("confidence")),
+                                    recommendation="try_grounded_edit" if d.get("localizable") is True
+                                    else "consider_alternative", evidence=v.get("evidence", "")))
         return result
+
+
+def _confidence(value):
+    import math
+    return float(value) if type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1 else 0.0
+
+
+def apply_history(diagnoses, history):
+    """History changes route advice, never the truth of a constraint or repairability."""
+    from ..verifier.observation import target_change
+    for d in diagnoses:
+        attempts = [t for t in history if t.get("action", {}).get("constraint_id") == d.constraint_id
+                    and t.get("action", {}).get("kind") == "edit"][-2:]
+        def target(values):
+            return next((v for v in values if v["constraint_id"] == d.constraint_id), None)
+        if len(attempts) == 2 and not any(t.get("status") == "verified" and not t.get("regressed") and
+                target_change(target(t["before"]), target(t["after"])).get("improved") for t in attempts):
+            d.recommendation = "switch_strategy_or_parent"
+            d.reason += "; two recent attempts show no observed target gain; not proof of impossibility"
+    return diagnoses

@@ -1,0 +1,98 @@
+{
+  "20261101-233114_smoke_ge2_0616": {
+    "metrics": {
+      "n": 1,
+      "valid_n": 1,
+      "invalid_n": 0,
+      "prompt_rate": 0.0,
+      "valid_prompt_rate": 0.0,
+      "failure_rate": 0.0,
+      "type_rate_basis": "valid_final_verdicts_only",
+      "execution_failure_n": 0,
+      "types": {
+        "count": 1.0,
+        "attribute": 1.0,
+        "spatial": 1.0,
+        "action": 0.0
+      },
+      "atomicity": {
+        "9": 0.0
+      },
+      "reference_errors": []
+    },
+    "cost": {
+      "exec": 7,
+      "exec_known_n": 1,
+      "exec_avg": 7.0,
+      "calls": 37,
+      "calls_known_n": 1,
+      "calls_avg": 37.0,
+      "in_tokens": 142444,
+      "in_tokens_known_n": 1,
+      "in_tokens_avg": null,
+      "out_tokens": 10843,
+      "out_tokens_known_n": 1,
+      "out_tokens_avg": null,
+      "secs": 463.24,
+      "secs_known_n": 1,
+      "secs_avg": 463.24,
+      "token_usage_complete": false,
+      "cost_totals_basis": "observed_usage_lower_bound_if_incomplete"
+    },
+    "reference_audit": [
+      {
+        "prompt_id": "ge2_0616",
+        "status": "ok"
+      }
+    ],
+    "note": "Existing saved verdicts only; no image inference or API call."
+  },
+  "20261102-001306_round1_ge2_0616": {
+    "metrics": {
+      "n": 1,
+      "valid_n": 1,
+      "invalid_n": 0,
+      "prompt_rate": 0.0,
+      "valid_prompt_rate": 0.0,
+      "failure_rate": 0.0,
+      "type_rate_basis": "valid_final_verdicts_only",
+      "execution_failure_n": 0,
+      "types": {
+        "count": 1.0,
+        "attribute": 1.0,
+        "spatial": 1.0,
+        "action": 0.0
+      },
+      "atomicity": {
+        "9": 0.0
+      },
+      "reference_errors": []
+    },
+    "cost": {
+      "exec": 8,
+      "exec_known_n": 1,
+      "exec_avg": 8.0,
+      "calls": 20,
+      "calls_known_n": 1,
+      "calls_avg": 20.0,
+      "in_tokens": 129798,
+      "in_tokens_known_n": 1,
+      "in_tokens_avg": null,
+      "out_tokens": 8774,
+      "out_tokens_known_n": 1,
+      "out_tokens_avg": null,
+      "secs": 460.21,
+      "secs_known_n": 1,
+      "secs_avg": 460.21,
+      "token_usage_complete": false,
+      "cost_totals_basis": "observed_usage_lower_bound_if_incomplete"
+    },
+    "reference_audit": [
+      {
+        "prompt_id": "ge2_0616",
+        "status": "ok"
+      }
+    ],
+    "note": "Existing saved verdicts only; no image inference or API call."
+  }
+}

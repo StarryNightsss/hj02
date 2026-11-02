@@ -41,3 +41,7 @@ prompt：`a cat wearing a red scarf sitting on a blue sofa`
 ## 输出格式
 
 只输出 JSON：`{"constraints": [{"type", "subject", "params", "text"}]}`
+
+若输入附带entities表：subject及params.object填写可读description，
+subject_id/object_id在约束顶层填写对应entity_id。只有ID时可省略名称字段，
+解析器会回填描述；不得将ID当成一个新物体名称，不得交换施动者与受动者。

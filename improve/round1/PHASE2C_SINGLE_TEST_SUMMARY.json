@@ -1,0 +1,277 @@
+{
+  "run": "20261102-125558_phase2c_ge2_0616",
+  "sample_count": 1,
+  "pipeline_runs": 1,
+  "accepted": false,
+  "stop_reason": "budget_exhausted",
+  "selected_round_id": "round_2",
+  "final_local": "images/ge2_0616_r2.jpeg",
+  "ledger": {
+    "exec": 8,
+    "calls": 20,
+    "in_tokens": 184196,
+    "out_tokens": 16378,
+    "secs": 718.95,
+    "token_usage_complete": true
+  },
+  "llm_call_breakdown": {
+    "parse": 4,
+    "verify": 8,
+    "decision": 8,
+    "rewrite": 0,
+    "quality": 0
+  },
+  "image_call_breakdown": {
+    "generate": 1,
+    "edit": 7
+  },
+  "final_reference_audit": "ok",
+  "rounds": [
+    {
+      "round": 0,
+      "parent_round": null,
+      "strategy": null,
+      "satisfied": 7,
+      "blocking": [
+        "c2",
+        "c6",
+        "c10"
+      ],
+      "target_progress": {},
+      "local": "images/ge2_0616_r0.jpeg",
+      "issues": {
+        "c2": [
+          "count_instance_mismatch"
+        ],
+        "c6": [
+          "count_instance_mismatch"
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "parent_round": 0,
+      "strategy": "pose",
+      "satisfied": 7,
+      "blocking": [
+        "c2",
+        "c6",
+        "c10"
+      ],
+      "target_progress": {
+        "improved": false,
+        "reason": "check_regression",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": 0,
+        "lost_checks": [
+          "pose"
+        ]
+      },
+      "local": "images/ge2_0616_r1.jpeg",
+      "issues": {
+        "c2": [
+          "count_instance_mismatch"
+        ],
+        "c6": [
+          "count_instance_mismatch"
+        ]
+      }
+    },
+    {
+      "round": 2,
+      "parent_round": 1,
+      "strategy": "layout",
+      "satisfied": 9,
+      "blocking": [
+        "c10"
+      ],
+      "target_progress": {
+        "improved": true,
+        "reason": "supported_checks_increased",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": 1,
+        "lost_checks": []
+      },
+      "local": "images/ge2_0616_r2.jpeg",
+      "issues": {}
+    },
+    {
+      "round": 3,
+      "parent_round": 2,
+      "strategy": "layout",
+      "satisfied": 9,
+      "blocking": [
+        "c10"
+      ],
+      "target_progress": {
+        "improved": false,
+        "reason": "check_regression",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": -1,
+        "lost_checks": [
+          "roles"
+        ]
+      },
+      "local": "images/ge2_0616_r3.jpeg",
+      "issues": {}
+    },
+    {
+      "round": 4,
+      "parent_round": 3,
+      "strategy": "pose",
+      "satisfied": 9,
+      "blocking": [
+        "c10"
+      ],
+      "target_progress": {
+        "improved": false,
+        "reason": "check_regression",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": 0,
+        "lost_checks": [
+          "pose"
+        ]
+      },
+      "local": "images/ge2_0616_r4.jpeg",
+      "issues": {}
+    },
+    {
+      "round": 5,
+      "parent_round": 4,
+      "strategy": "emphasize",
+      "satisfied": 9,
+      "blocking": [
+        "c10"
+      ],
+      "target_progress": {
+        "improved": true,
+        "reason": "supported_checks_increased",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": 1,
+        "lost_checks": []
+      },
+      "local": "images/ge2_0616_r5.jpeg",
+      "issues": {}
+    },
+    {
+      "round": 6,
+      "parent_round": 0,
+      "strategy": "emphasize",
+      "satisfied": 7,
+      "blocking": [
+        "c2",
+        "c6",
+        "c10"
+      ],
+      "target_progress": {
+        "improved": false,
+        "reason": "check_regression",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": 0,
+        "lost_checks": [
+          "pose"
+        ]
+      },
+      "local": "images/ge2_0616_r6.jpeg",
+      "issues": {
+        "c2": [
+          "count_instance_mismatch"
+        ],
+        "c6": [
+          "count_instance_mismatch"
+        ]
+      }
+    },
+    {
+      "round": 7,
+      "parent_round": 6,
+      "strategy": "pose",
+      "satisfied": 7,
+      "blocking": [
+        "c2",
+        "c6",
+        "c10"
+      ],
+      "target_progress": {
+        "improved": false,
+        "reason": "no_observed_gain",
+        "comparable_checks": [
+          "pose",
+          "relation",
+          "roles"
+        ],
+        "supported_delta": 0,
+        "lost_checks": []
+      },
+      "local": "images/ge2_0616_r7.jpeg",
+      "issues": {
+        "c2": [
+          "count_instance_mismatch"
+        ],
+        "c6": [
+          "count_instance_mismatch"
+        ]
+      }
+    }
+  ],
+  "metrics": {
+    "n": 1,
+    "valid_n": 1,
+    "invalid_n": 0,
+    "prompt_rate": 0.0,
+    "valid_prompt_rate": 0.0,
+    "failure_rate": 0.0,
+    "type_rate_basis": "valid_final_verdicts_only",
+    "execution_failure_n": 0,
+    "types": {
+      "count": 1.0,
+      "attribute": 1.0,
+      "spatial": 1.0,
+      "action": 0.0
+    },
+    "atomicity": {
+      "9": 0.0
+    },
+    "reference_errors": []
+  },
+  "event_counts": {
+    "run_started": 1,
+    "stage_finished": 18,
+    "image_started": 8,
+    "image_succeeded": 8,
+    "decision": 8,
+    "tool_attempt_started": 8,
+    "tool_attempt_succeeded": 8,
+    "tool_finished": 8,
+    "audit_skipped": 3,
+    "action_transition": 7,
+    "target_route_updated": 7,
+    "candidate_selection": 7,
+    "image_restored": 1,
+    "run_finished": 1
+  }
+}

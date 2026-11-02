@@ -79,6 +79,15 @@ class RulePolicy(Decider):
         edits = self._edits_on_current_image(ws, cid)
         if len(edits) < self.max_repair:
             return False
+        if ws.transitions:
+            recent = [t for t in ws.transitions if t["action"].get("kind") == "edit"
+                      and t["action"].get("constraint_id") == cid][-self.max_repair:]
+            from ...verifier.observation import target_change
+            def target(values):
+                return next((x for x in values if x["constraint_id"] == cid), None)
+            return len(recent) >= self.max_repair and not any(
+                t["status"] == "verified" and not t.get("regressed") and target_change(target(t["before"]), target(t["after"])).get("improved")
+                for t in recent)
         before = [self._score_at(ws, cid, r.round_no - 1) for r in edits if r.round_no > 1]
         base = max(before) if before else 0.0
         return float(v.get("score", 0.0)) <= base + IMPROVE_EPS
@@ -113,15 +122,19 @@ class RulePolicy(Decider):
     @staticmethod
     def _resample_useless(ws):
         """上一次重采样有没有让阻塞数下降。下降过就还算有用。"""
-        rounds = ws.rounds
-        for i, r in enumerate(rounds):
-            if r.action.get("kind") != "resample":
-                continue
-            before = len(rounds[i - 1].blocking) if i > 0 else None
-            after = len(r.blocking)
-            if before is not None and after < before:
-                return False
-        return any(r.action.get("kind") == "resample" for r in rounds)
+        transitions = [t for t in ws.transitions if t["action"].get("kind") in ("generate", "resample")]
+        if transitions:
+            last = transitions[-1]
+            if last["status"] != "verified":
+                return True
+            coverage = lambda values: sum(v["state"] == "satisfied" for v in values)
+            return coverage(last["after"]) <= coverage(last["before"])
+        # Legacy records have ambiguous action semantics; use the latest pair only.
+        for i in range(len(ws.rounds) - 1, -1, -1):
+            r = ws.rounds[i]
+            if r.action.get("kind") == "resample":
+                return i == 0 or len(r.blocking) >= len(ws.rounds[i - 1].blocking)
+        return False
 
     def _is_extra_count(self, ws, v):
         c = next((x for x in ws.constraints if x.id == v["constraint_id"]), None)
@@ -151,8 +164,7 @@ class RulePolicy(Decider):
     def _edit(self, ws, cid, c, d):
         failure = d.failure_type if d else ""
         instruction = instructions.build(c, failure, ws.constraints)
-        if d is not None and d.source == "llm" and d.edit_instruction:
-            instruction = f"{d.edit_instruction} {instructions.PRESERVE_TAIL}"
+        # LLM diagnosis remains advisory; the execution boundary uses grounded_edit.
         why = failure or (c.type.value if c is not None else "unknown")
         return Action("edit", cid, instruction, reason=f"{cid} 诊断为 {why} → 定向编辑")
 

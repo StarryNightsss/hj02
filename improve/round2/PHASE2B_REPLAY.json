@@ -1,0 +1,145 @@
+{
+  "source": "outputs/runs/20261102-125558_phase2c_ge2_0616/trajectories/ge2_0616.json",
+  "source_sha256": "4bef32d039a2ef5fc216374baed93267c26313e5fe6ef84ea6a07cb596ee59db",
+  "mode": "offline_saved_observation_audit_not_new_visual_inference",
+  "api_calls": 0,
+  "route_audit_note": "Audit all existing candidates, including candidates a new controller might block. Do not predict a new trajectory, saved cost or image quality.",
+  "routes": [
+    {
+      "round": 1,
+      "parent": 0,
+      "strategy": "pose",
+      "parent_gain": false,
+      "historical_outcome": "regression",
+      "new_breakthrough": false,
+      "strategy_already_at_limit": false,
+      "strategy_failures": {
+        "pose": 1
+      }
+    },
+    {
+      "round": 2,
+      "parent": 1,
+      "strategy": "layout",
+      "parent_gain": true,
+      "historical_outcome": "historical_breakthrough",
+      "new_breakthrough": true,
+      "strategy_already_at_limit": false,
+      "strategy_failures": {
+        "pose": 1,
+        "layout": 0
+      }
+    },
+    {
+      "round": 3,
+      "parent": 2,
+      "strategy": "layout",
+      "parent_gain": false,
+      "historical_outcome": "regression",
+      "new_breakthrough": false,
+      "strategy_already_at_limit": false,
+      "strategy_failures": {
+        "pose": 1,
+        "layout": 1
+      }
+    },
+    {
+      "round": 4,
+      "parent": 3,
+      "strategy": "pose",
+      "parent_gain": false,
+      "historical_outcome": "regression",
+      "new_breakthrough": false,
+      "strategy_already_at_limit": false,
+      "strategy_failures": {
+        "pose": 2,
+        "layout": 1
+      }
+    },
+    {
+      "round": 5,
+      "parent": 4,
+      "strategy": "emphasize",
+      "parent_gain": true,
+      "historical_outcome": "historical_recovery",
+      "new_breakthrough": false,
+      "strategy_already_at_limit": false,
+      "strategy_failures": {
+        "pose": 2,
+        "layout": 1,
+        "emphasize": 1
+      }
+    },
+    {
+      "round": 6,
+      "parent": 0,
+      "strategy": "emphasize",
+      "parent_gain": false,
+      "historical_outcome": "regression",
+      "new_breakthrough": false,
+      "strategy_already_at_limit": false,
+      "strategy_failures": {
+        "pose": 2,
+        "layout": 1,
+        "emphasize": 2
+      }
+    },
+    {
+      "round": 7,
+      "parent": 6,
+      "strategy": "pose",
+      "parent_gain": false,
+      "historical_outcome": "no_new_best",
+      "new_breakthrough": false,
+      "strategy_already_at_limit": true,
+      "strategy_failures": {
+        "pose": 3,
+        "layout": 1,
+        "emphasize": 2
+      }
+    }
+  ],
+  "final_routes": {
+    "c10": {
+      "strategy_failures": {
+        "pose": 3,
+        "layout": 1,
+        "emphasize": 2
+      },
+      "cumulative_failures": {
+        "pose": 3,
+        "layout": 1,
+        "emphasize": 2
+      },
+      "branch_roots": [
+        "r0"
+      ],
+      "last_outcome": "no_new_best",
+      "historical_frontier": [
+        {
+          "constraint_id": "c10",
+          "kind": "checks",
+          "values": {
+            "pose": 1,
+            "relation": 0,
+            "roles": 1
+          }
+        }
+      ],
+      "available_strategies": [
+        "layout"
+      ],
+      "attempts": 7
+    }
+  },
+  "existence_schema_example": {
+    "legacy_result": "uncertain",
+    "legacy_issues": [
+      "count_instance_mismatch",
+      "count_instance_mismatch"
+    ],
+    "explicit_witness_example_result": "satisfied",
+    "note": "Hypothetical schema example using an existing listed witness; not a new model response and not a revised old score."
+  },
+  "original_verdicts_unchanged": true
+}

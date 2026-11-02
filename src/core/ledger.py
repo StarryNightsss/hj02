@@ -7,6 +7,15 @@ class Ledger:
     def __init__(self):
         self.exec = self.calls = self.in_tokens = self.out_tokens = 0
         self.t0 = time.time()
+        self.events = []
+        self.token_usage_complete = True
+
+    def record(self, event, **details):
+        item = {"seq": len(self.events) + 1, "event": event,
+                "elapsed_ms": round((time.time() - self.t0) * 1000, 3),
+                "image_attempts": self.exec, "llm_calls": self.calls, **details}
+        self.events.append(item)
+        return item
 
     def add_exec(self, n=1):
         self.exec += n
@@ -22,4 +31,5 @@ class Ledger:
 
     def summary(self):
         return {"exec": self.exec, "calls": self.calls, "in_tokens": self.in_tokens,
-                "out_tokens": self.out_tokens, "secs": round(time.time() - self.t0, 2)}
+                "out_tokens": self.out_tokens, "secs": round(time.time() - self.t0, 2),
+                "token_usage_complete": self.token_usage_complete}

@@ -17,11 +17,10 @@ class ParseModule:
 
 
 def freeze(constraints):
-    """冻结：返回只读视图，任何人后续改名/修改参数都会抛错。
-
-    实践中约束对象本身仍是普通 dataclass，这里通过约定 + 测试保证：
-    harness 只调用一次 parse，之后所有模块只读 constraints。
-    """
+    """约束对象及嵌套参数均冻结；外层集合使用tuple。"""
+    from ...data.entities import validate_bindings
+    constraints = tuple(constraints)
+    validate_bindings(constraints)
     return FrozenConstraints(constraints)
 
 

@@ -1,0 +1,17 @@
+Second improvement round / 2A / 2026-11-02
+No-network pytest fixture enabled. No real sample or API call.
+
+Captured from the final pytest invocation after all production-code changes:
+$ .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp=.test_tmp_round2a_third
+385 passed in 3.32s
+exit_code=0
+
+Baseline: 347 tests. Added: 38 tests in tests/test_round2a.py.
+Two existing play-template assertions were updated to match generic reciprocal play without forced props.
+Local trajectory shape replay saved separately as PHASE2A_REPLAY.json; original verdicts unchanged.
+
+$ .venv/Scripts/python.exe -m compileall -q src scripts tools tests
+exit_code=0
+
+$ git -c core.safecrlf=false diff --check
+exit_code=0

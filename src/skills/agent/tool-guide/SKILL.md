@@ -7,7 +7,10 @@ description: 六个可用工具的作用、参数与适用场景。选工具前�
 
 ## edit —— 主力工具
 
-**参数**：`{"image": "当前图url", "instruction": "英文指令"}`
+**参数**：`{"image": "当前图url", "constraint_id": "c10", "strategy": "pose"}`
+
+strategy 为 pose / layout / emphasize。实际指令由冻结约束生成。
+旧 instruction 参数仅记录建议，不直接提交图像模型。
 
 在现有图上做局部修改，其余内容尽量保持不变。**一步能修一条约束。**
 
@@ -32,7 +35,7 @@ only what is needed. Keep the existing subjects, framing, background and lightin
 
 **参数**：`{"prompt": "..."}`
 
-用新提示词从头生成一张图。**全流程最多 1 次。**
+从固定原始要求重新生成图片。次数以状态给出的实际 generate 配额为准。
 
 **只有在这些情况才用**：
 
@@ -98,6 +101,11 @@ only what is needed. Keep the existing subjects, framing, background and lightin
 理由要具体，说清卡在哪条约束、试过什么。不要写「修不好了」这种空话。
 
 ## 速查表
+
+edit 可带 details 对象，仅接受枚举：pose=clear/dynamic，spacing=separate/readable，
+orientation=target，identity=distinct。方向始终服从冻结目标，不允许自行指定相反方向。
+不传细节仍可执行。instruction 仅记录建议；目标动作与角色不可替换。
+优先参考目标路线历史；同策略跨 URL 无收益时换策略或父图，细节变化不重置失败上限。
 
 | 症状 | 工具 |
 |---|---|

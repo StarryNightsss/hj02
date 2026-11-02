@@ -24,7 +24,7 @@ class VerifyDiagnoseModule:
         verdicts = self.judge.verify(image_ref, constraints)
         return SatisfactionVector.from_verdicts(verdicts)
 
-    def diagnose(self, vector, constraints):
+    def diagnose(self, vector, constraints, history=()):
         """只对失败分量做根因诊断；全满足时返回空。
 
         传给诊断器的是阻塞分量的判定，诊断器不应再自行过滤。
@@ -37,7 +37,8 @@ class VerifyDiagnoseModule:
         blocked = [v.to_dict() for v in blocking]
         diagnosed = self.diagnoser.diagnose(blocked, list(constraints))
         ids = {v["constraint_id"] for v in blocked}
-        return [d for d in diagnosed if d.constraint_id in ids]
+        from ..diagnosis import apply_history
+        return apply_history([d for d in diagnosed if d.constraint_id in ids], history)
 
     def run(self, image_ref, constraints):
         vector = self.check(image_ref, constraints)

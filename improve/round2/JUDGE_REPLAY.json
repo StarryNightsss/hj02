@@ -1,0 +1,73 @@
+{
+  "source": "outputs/runs/20261102-172315_round2_full_ge2_0616/trajectories/ge2_0616.json",
+  "source_kind": "saved_processed_observations_not_raw_model_response",
+  "api_calls": 0,
+  "image_calls": 0,
+  "protocol_blocked": true,
+  "results": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c5",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "category": "usable_observation",
+      "issues": []
+    },
+    {
+      "constraint_id": "c10",
+      "state": "uncertain",
+      "category": "evidence_conflict",
+      "issues": [
+        "pursuit_fact_check_conflict",
+        "pursuit_geometry_fact_conflict"
+      ]
+    }
+  ],
+  "limitation": "Replay checks report consistency only; it cannot verify the number of real image instances."
+}

@@ -8,6 +8,24 @@ from .errors import classify
 TIMEOUT = 60
 
 
+def as_image_ref(value):
+    """Encode an explicitly selected local artifact for vision/image APIs."""
+    import base64
+    import mimetypes
+    from pathlib import Path
+    path = Path(value)
+    try:
+        local = path.is_file()
+    except OSError:
+        local = False
+    if not local:
+        return value
+    mime = mimetypes.guess_type(str(path))[0]
+    if mime not in ("image/png", "image/jpeg", "image/webp"):
+        raise ValueError("Unsupported local image format")
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
 def _fetch(url, dest):
     import requests
     resp = requests.get(url, timeout=TIMEOUT, stream=True)
@@ -22,6 +40,16 @@ def save(url, dest_dir, stem, retries=2):
     if not url:
         return ""
     os.makedirs(dest_dir, exist_ok=True)
+    if url.startswith("data:image/"):
+        import base64
+        head, encoded = url.split(",", 1)
+        extensions = {"data:image/png;base64": ".png", "data:image/jpeg;base64": ".jpeg", "data:image/webp;base64": ".webp"}
+        if head not in extensions:
+            return ""
+        dest = os.path.join(dest_dir, stem + extensions[head])
+        with open(dest, "wb") as f:
+            f.write(base64.b64decode(encoded, validate=True))
+        return dest
     if url.startswith("file://"):
         src = url[len("file://"):]
         if os.path.exists(src):

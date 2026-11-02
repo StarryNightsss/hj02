@@ -1,0 +1,64 @@
+{
+  "run": "20261102-164436_round2_ge2_0616",
+  "sample": "ge2_0616",
+  "sample_count": 1,
+  "pipeline_runs": 1,
+  "automatic_restart": false,
+  "accepted": false,
+  "stop_reason": "parse_failed",
+  "ledger": {
+    "exec": 0,
+    "calls": 4,
+    "in_tokens": 5483,
+    "out_tokens": 267,
+    "secs": 10.39,
+    "token_usage_complete": true
+  },
+  "image_calls": 0,
+  "images_saved": 0,
+  "stage": "entity binding after four extraction calls",
+  "recorded_error": [
+    "[parse] parse_error: entity_label_mismatch: e1"
+  ],
+  "known": "An explicit entity ID and readable name failed EntityTable.resolve consistency checks.",
+  "unknown": "Original four extractor responses are not persisted, so the offending label/field cannot be established.",
+  "offline_examples_not_actual_model_outputs": [
+    {
+      "name": "robots",
+      "id": "e1",
+      "result": "entity_label_mismatch: e1"
+    },
+    {
+      "name": "red robot",
+      "id": "e1",
+      "result": "entity_label_mismatch: e1"
+    },
+    {
+      "name": "cart",
+      "id": "e1",
+      "result": "entity_label_mismatch: e1"
+    }
+  ],
+  "metrics": {
+    "n": 1,
+    "valid_n": 0,
+    "invalid_n": 1,
+    "prompt_rate": 0.0,
+    "valid_prompt_rate": null,
+    "failure_rate": 1.0,
+    "type_rate_basis": "valid_final_verdicts_only",
+    "execution_failure_n": 1,
+    "types": {},
+    "atomicity": {
+      "9": 0.0
+    },
+    "reference_errors": [
+      {
+        "prompt_id": "ge2_0616",
+        "reason": "legacy_final_image_missing_or_ambiguous"
+      }
+    ]
+  },
+  "source_sha256": "555a809a52cadbeb489ef56220810d2746324513010a84905e0cf813b4361b67",
+  "postrun_api_calls": 0
+}

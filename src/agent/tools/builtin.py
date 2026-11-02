@@ -5,6 +5,9 @@
 """
 
 from .base import ARR, INT, STR, Tool, schema
+from ..instructions import grounded_edit, source_verdict, DETAILS
+from ...core.errors import HarnessError
+from ...core.execution import ImageExecutor
 
 
 def build_tools(ctx):
@@ -14,25 +17,27 @@ def build_tools(ctx):
     """
     gen, judge = ctx["gen"], ctx["judge"]
 
-    def _exec():
-        led = ctx.get("ledger", lambda: None)()
-        if led is not None:
-            led.add_exec()
-
     def _call():
         led = ctx.get("ledger", lambda: None)()
-        if led is not None:
+        if led is not None and not getattr(getattr(judge, "chat", None), "records_calls", False):
             led.add_call()
 
     def generate(prompt):
-        url = gen.generate(prompt)
-        _exec()
-        return {"image": url}
+        # 再生成仍基于固定原始要求，模型提出的 prompt 只作为历史记录。
+        actual = ctx.get("prompt", lambda: prompt)()
+        url = gen.generate(actual)
+        return {"image": url, "executed_prompt": actual}
 
-    def edit(image, instruction):
-        url = gen.edit(image, instruction)
-        _exec()
-        return {"image": url}
+    def edit(image, constraint_id, strategy="pose", instruction=None, details=None):
+        constraints = ctx["constraints"]()
+        target = next((c for c in constraints if c.id == constraint_id), None)
+        if target is None:
+            raise HarnessError("目标约束不存在", "invalid_constraint")
+        observed = source_verdict(ctx.get("rounds", lambda: ())(), image, constraint_id)
+        actual = grounded_edit(target, constraints, strategy, details, observation=observed)
+        url = gen.edit(image, actual)
+        return {"image": url, "constraint_id": constraint_id,
+                "executed_instruction": actual}
 
     def inspect(image, constraint_ids):
         """只判指定约束——用于确认某个失败是否真的还在。"""
@@ -72,10 +77,15 @@ def build_tools(ctx):
     return {
         "generate": Tool("generate", "用提示文本生成一张全新的图", 
                          schema({"prompt": STR}, ["prompt"]),
-                         read_only=False, costly=True, execute=generate),
-        "edit": Tool("edit", "对当前图做局部修改，尽量保持其它内容不变",
-                     schema({"image": STR, "instruction": STR}, ["image", "instruction"]),
-                     read_only=False, costly=True, execute=edit),
+                         read_only=False, costly=True, execute=generate,
+                         image_executor=gen if isinstance(gen, ImageExecutor) else None),
+        "edit": Tool("edit", "按冻结约束生成编辑指令；instruction 仅记录建议，不直接执行",
+                     schema({"image": STR, "constraint_id": STR, "instruction": STR,
+                             "strategy": {"type": "string", "enum": ["pose", "layout", "emphasize"]},
+                             "details": schema({k: {"type": "string", "enum": list(v)} for k, v in DETAILS.items()})},
+                            ["image", "constraint_id"]),
+                     read_only=False, costly=True, execute=edit,
+                     image_executor=gen if isinstance(gen, ImageExecutor) else None),
         "inspect": Tool("inspect", "只对指定约束重新判定，用于确认失败是否仍在",
                         schema({"image": STR, "constraint_ids": ARR}, ["image", "constraint_ids"]),
                         read_only=True, costly=False, execute=inspect),

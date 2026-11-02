@@ -32,6 +32,7 @@ class BudgetExceeded(HarnessError):
 def classify(exc: Exception, stage: str = "tool") -> AgentError:
     """把任意异常归到稳定错误码，并给出是否可重试 / 是否终止。"""
     from .llm import ApiError
+    from requests.exceptions import Timeout, ConnectionError as RequestsConnectionError
 
     if isinstance(exc, BudgetExceeded):
         return AgentError(exc.code, stage, terminal=True, detail=str(exc))
@@ -45,7 +46,7 @@ def classify(exc: Exception, stage: str = "tool") -> AgentError:
         if exc.status and exc.status >= 500:
             return AgentError("upstream_unavailable", stage, retryable=True, detail=exc.message)
         return AgentError("upstream_rejected", stage, detail=exc.message)
-    if isinstance(exc, (TimeoutError, ConnectionError)):
+    if isinstance(exc, (TimeoutError, ConnectionError, Timeout, RequestsConnectionError)):
         return AgentError("timeout", stage, retryable=True, detail=str(exc))
     if isinstance(exc, ValueError):
         return AgentError("parse_error", stage, detail=str(exc))

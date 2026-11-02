@@ -1,50 +1,20 @@
 ---
 name: rootcause
-description: 对未满足的约束推断失败根因，并判断它能否靠局部编辑修复。这是修复决策的唯一依据。
+description: 根据可见证据分析失败类型、修复难度和路线建议。
 ---
-
 # 失败根因诊断
 
-## 两件事
+分别输出失败类型、原始可见证据、修复难度和建议。诊断不能修改冻结约束。
+failure_type: missing_object, wrong_count, wrong_attribute, wrong_relation,
+wrong_action, occluded, ambiguous。详见失败类型分类表 references/taxonomy.md。
 
-1. `failure_type`：为什么失败
-2. `localizable`：能不能只改局部就修好
+输出 JSON: {"diagnoses":[{"constraint_id":"c1","failure_type":"ambiguous",
+"localizable":true,"difficulty":"unknown","confidence":0.0,
+"edit_instruction":"...","reason":"visible evidence and uncertainty"}]}。
 
-**第二条最重要。** 修复决策只看这一个布尔量。
-
-## failure_type 取值
-
-| 值 | 含义 | 典型证据 |
-|---|---|---|
-| `missing_object` | 要求的主体不存在 | "图中没有猫" |
-| `wrong_count` | 数量不对 | "只有 2 只，要求 5 只" |
-| `wrong_attribute` | 属性错误 | "帽子是红色不是蓝色" |
-| `wrong_relation` | 空间关系错误 | "在右边而不是左边" |
-| `wrong_action` | 动作/交互错误 | "没有抱着花" |
-| `occluded` | 存在但看不清 | "被前景遮挡" |
-| `ambiguous` | 证据不足 | — |
-
-## localizable 判定
-
-| 情况 | localizable | 理由 |
-|---|---|---|
-| 颜色不对、换色即可 | `true` | 只改局部属性 |
-| 缺一个可见类别的小物体 | `true` | 加一个实例 |
-| 姿态/动作没做出来 | `true` | 调整姿态 |
-| 数量多了要删 | `false` | 删实例风险高，可能破坏其它约束 |
-| 空间关系反了 | `false` | 需要重排布局 |
-| 主体整体缺失 | `false` | 需要重新构图 |
-| 场景/背景不对 | `false` | 改背景会大幅影响其它物体 |
-
-详见 `references/localizability.md`
-
-## 输出
-
-```json
-{"diagnoses": [{"constraint_id": "c2", "failure_type": "wrong_attribute",
-                "localizable": true, "edit_instruction": "...", "reason": "..."}]}
-```
-
-`edit_instruction` 用英文，写**可执行的编辑动作**，不复述约束。
-
-参考：`references/taxonomy.md`
+difficulty 为 low/moderate/high/unknown；confidence 为有限的 [0,1] 数值，
+表示诊断依据的把握，不能冒充经验校准概率。证据不足时 unknown 和低置信度。
+localizable 是兼容的路线偏好，false 不表示物理上无法修复。
+静止、雕塑、材质或类别关键词不能单独证明动作不可通过编辑呈现。
+edit_instruction 仅供参考，最终执行由冻结约束生成；不得替换动作、角色或添加道具。
+连续无可观察收益时建议换策略或父图，不对修复能力作绝对断言。

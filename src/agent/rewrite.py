@@ -23,3 +23,21 @@ class Rewriter:
 class IdentityRewriter:
     def rewrite(self, prompt):
         return [prompt]
+
+
+def validate_rewrites(prompt, proposals):
+    """Conservative no-model guard: only formatting/case changes are proven safe.
+
+    Lexical paraphrases cannot be semantically certified without an independent
+    check. Keep them for inspection, but execute the original prompt instead.
+    """
+    import re
+    tokens = lambda s: re.findall(r"\w+|[^\w\s]", s.casefold())
+    accepted, records = [], []
+    for proposal in proposals:
+        ok = isinstance(proposal, str) and tokens(proposal) == tokens(prompt)
+        records.append({"proposal": proposal, "accepted": ok,
+                        "reason": "token_identity" if ok else "semantic_equivalence_unverified"})
+        if ok:
+            accepted.append(proposal)
+    return accepted or [prompt], records

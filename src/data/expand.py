@@ -52,10 +52,11 @@ def expand_count(objects):
         if not label:
             continue
         n = to_number(obj.get("count"), 1)
-        out.append({"type": "count", "subject": label,
+        binding = {"subject_id": obj.get("entity_id", "")}
+        out.append({"type": "count", "subject": label, **binding,
                     "params": {"mode": "exact", "n": n},
                     "text": f"How many {plural(label)} are in the image?"})
-        out.append({"type": "count", "subject": label,
+        out.append({"type": "count", "subject": label, **binding,
                     "params": {"mode": "exist", "n": 1},
                     "text": f"Are there any {plural(label)} in the image?"})
     return out
@@ -67,15 +68,20 @@ def expand_spatial(relations):
     兼容两种输入：扁平的 {subject, relation, reference}
     与 LLM 常给的 {subject, params: {relation, reference}}。
     """
+    from .entities import binding_id
     out = []
     for r in relations or []:
         params = r.get("params") if isinstance(r.get("params"), dict) else {}
         subj = str(r.get("subject") or "").strip()
         ref = str(r.get("reference") or params.get("reference") or "").strip()
         rel = normalize_relation(r.get("relation") or params.get("relation"))
-        if not subj or not ref or not rel:
+        subject_id = binding_id(r, "subject_id")
+        reference_id = binding_id(r, "reference_id")
+        if (not subj and not subject_id) or (not ref and not reference_id) or not rel:
             continue
         out.append({"type": "spatial", "subject": subj,
+                    "subject_id": subject_id,
+                    "reference_id": reference_id,
                     "params": {"relation": rel, "reference": ref},
                     "text": f"Are the {plural(subj)} {rel.replace('_', ' ')} the {plural(ref)}?"})
     return out
@@ -88,7 +94,12 @@ def render_text(c):
     params = c.get("params") or {}
     if c.get("text"):
         return c
-    if t == "attribute":
+    if t == "count":
+        c["text"] = (f"How many {plural(subj)} are in the image?" if params.get("mode") == "exact"
+                     else f"Are there any {plural(subj)} in the image?")
+    elif t == "spatial":
+        c["text"] = f"Are the {plural(subj)} {params.get('relation', '').replace('_', ' ')} the {plural(params.get('reference', ''))}?"
+    elif t == "attribute":
         attr, val = params.get("attr", "attribute"), params.get("value", "")
         if attr == "color":
             c["text"] = f"Are the {plural(subj)} {val}?"
@@ -104,11 +115,22 @@ def render_text(c):
 
 
 def dedupe(constraints):
+    import json
     seen, out = set(), []
     for c in constraints:
         if not c.get("text") and not c.get("params"):
             continue
-        key = (c.get("type"), str(c.get("subject") or "").lower(), c.get("text", ""))
+        def normalized(value):
+            if isinstance(value, dict):
+                return {k: normalized(v) for k, v in sorted(value.items())}
+            if isinstance(value, (list, tuple)):
+                return [normalized(v) for v in value]
+            return " ".join(value.lower().split()) if isinstance(value, str) else value
+        params = c.get("params") or {}
+        key = (c.get("type"), c.get("subject_id") or normalized(c.get("subject", "")),
+               c.get("reference_id", ""), c.get("object_id", ""),
+               json.dumps(normalized(params), sort_keys=True),
+               "" if params else normalized(c.get("text", "")))
         if key in seen:
             continue
         seen.add(key)

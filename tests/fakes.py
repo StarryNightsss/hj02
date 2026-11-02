@@ -1,4 +1,4 @@
-﻿"""测试替身：不进生产路径，只供 pytest 使用。"""
+"""测试替身：不进生产路径，只供 pytest 使用。"""
 
 from src.verifier.state import State, Verdict
 

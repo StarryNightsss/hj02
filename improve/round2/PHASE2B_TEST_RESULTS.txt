@@ -1,0 +1,17 @@
+Second improvement round / 2B / 2026-11-02
+No-network pytest fixture enabled. No real sample or API call.
+
+Captured from the final pytest invocation after all production-code changes:
+$ .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp=.test_tmp_round2b_final
+427 passed in 3.47s
+exit_code=0
+
+Baseline: 385 tests. Added: 42 tests in tests/test_round2b.py.
+Existing route-gain regression updated to require comparable observations instead of a bare improved=true flag.
+PHASE2B_REPLAY.json audits old observations only; original trajectory bytes unchanged.
+
+$ .venv/Scripts/python.exe -m compileall -q src scripts tools tests
+exit_code=0
+
+$ git -c core.safecrlf=false diff --check
+exit_code=0

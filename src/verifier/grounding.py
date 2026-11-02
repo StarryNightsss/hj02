@@ -1,0 +1,176 @@
+"""Check reported visual anchors and facts, never infer pixels or add requests."""
+import math
+
+PROTOCOL = "grounded-v1"
+PURSUIT = {"chase", "chasing", "follow", "following", "run after", "running after"}
+BASIS = {
+    "roles": {"identity", "role_assignment"},
+    "pose": {"visible_pose", "contact", "support_surface"},
+    "relation": {"relative_layout", "orientation", "contact", "support_surface", "attention"},
+    "property": {"visible_property"},
+}
+
+
+def _norm(value):
+    return " ".join(value.casefold().split()) if isinstance(value, str) else ""
+
+
+def valid_box(box):
+    return (isinstance(box, (list, tuple)) and len(box) == 4
+            and all(type(x) in (int, float) and math.isfinite(x) and 0 <= x <= 1 for x in box)
+            and box[0] < box[2] and box[1] < box[3])
+
+
+def _iou(a, b):
+    overlap = max(0, min(a[2], b[2]) - max(a[0], b[0])) * max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    area = lambda box: (box[2] - box[0]) * (box[3] - box[1])
+    return overlap / (area(a) + area(b) - overlap)
+
+
+def _anchor_issue(anchor):
+    if not isinstance(anchor, dict) or not valid_box(anchor.get("bbox")):
+        return "invalid_or_unknown_anchor_box"
+    if not _norm(anchor.get("visual_evidence")):
+        return "missing_anchor_evidence"
+    if anchor.get("integrity") != "distinct":
+        return "ambiguous_anchor_integrity"
+    return ""
+
+
+def _entity_matches(value, label, eid):
+    return isinstance(value, str) and bool(value.strip()) and (value == eid if eid else _norm(value) == _norm(label))
+
+
+def validate_grounding(obs, constraint, required=False):
+    """Return issues. Legacy loading is explicit; live judge requires protocol."""
+    if not obs.get("protocol") and not required:
+        return []
+    if obs.get("protocol") != PROTOCOL:
+        return ["missing_or_unknown_grounding_protocol"]
+    c = constraint
+    if c.type.value == "count":
+        if not _entity_matches(obs.get("entity"), c.subject, c.subject_id):
+            return ["count_entity_mismatch"]
+        rows = obs.get("witnesses") if obs.get("scope") == "witness" else obs.get("instances", [])
+        if not rows:
+            return [] if _norm(obs.get("scene_evidence")) else ["missing_absence_scene_evidence"]
+        for row in rows:
+            issue = _anchor_issue(row)
+            if issue:
+                return [issue]
+        for i, row in enumerate(rows):
+            for other in rows[i + 1:]:
+                if _iou(row["bbox"], other["bbox"]) >= .95:
+                    return ["indistinguishable_instance_regions"]
+        return []
+
+    roles = {"subject": (c.subject, c.subject_id)}
+    if c.type.value == "action" and c.action_object:
+        roles["object"] = (c.action_object, c.object_id)
+    if c.type.value == "spatial":
+        roles["reference"] = (c.reference, c.reference_id)
+    participants = obs.get("participants")
+    if not isinstance(participants, dict) or set(participants) != set(roles):
+        return ["missing_or_unknown_participant_roles"]
+    for role, (label, eid) in roles.items():
+        row = participants[role]
+        issue = _anchor_issue(row)
+        if issue:
+            return [issue]
+        if not _entity_matches(row.get("entity"), label, eid):
+            return ["participant_role_entity_mismatch"]
+    for check in obs.get("checks", []):
+        basis, anchors = check.get("basis"), check.get("anchors")
+        if (not isinstance(basis, list) or not basis or not all(isinstance(x, str) for x in basis)
+                or not set(basis) & BASIS.get(check["key"], set())):
+            return ["unsupported_check_basis"]
+        if (not isinstance(anchors, list) or not anchors or not all(isinstance(x, str) for x in anchors)
+                or not set(anchors) <= set(participants) or "subject" not in anchors):
+            return ["invalid_check_anchor_reference"]
+        if check["key"] in ("roles", "relation") and not set(roles) <= set(anchors):
+            return ["incomplete_relation_anchors"]
+    if c.type.value == "action" and _norm(c.action_verb) in PURSUIT and c.action_object:
+        return _pursuit_issues(obs)
+    return []
+
+
+def pursuit_expectation(obs):
+    """Derive layout checks from reported facts, never infer image pixels."""
+    facts = obs.get("facts")
+    directions = {"left", "right", "up", "down", "unclear"}
+    if (not isinstance(facts, dict) or not all(isinstance(facts.get(k), str) for k in
+            ("subject_direction", "object_direction", "subject_relative_position", "subject_pose"))
+            or facts.get("subject_direction") not in directions
+            or facts.get("object_direction") not in directions
+            or facts.get("subject_relative_position") not in {"behind", "ahead", "side_by_side", "unclear"}
+            or facts.get("subject_pose") not in {"active", "static", "unclear"}):
+        return {}, ["missing_or_invalid_pursuit_facts"]
+    a, b, pos = facts["subject_direction"], facts["object_direction"], facts["subject_relative_position"]
+    opposite = {("left", "right"), ("right", "left"), ("up", "down"), ("down", "up")}
+    relation = ("contradicted" if (a, b) in opposite or pos in ("ahead", "side_by_side") else
+                "supported" if a == b != "unclear" and pos == "behind" else "unclear")
+    pose = {"active": "supported", "static": "contradicted", "unclear": "unclear"}[facts["subject_pose"]]
+    expected = {"roles": "supported", "pose": pose, "relation": relation}
+    issues = []
+    # 'behind' is travel order in the reported screen direction, not scene depth.
+    if a == b != "unclear" and pos in ("behind", "ahead"):
+        s, o = obs["participants"]["subject"]["bbox"], obs["participants"]["object"]["bbox"]
+        axis = 0 if a in ("left", "right") else 1
+        delta = (s[axis] + s[axis + 2] - o[axis] - o[axis + 2]) / 2
+        if abs(delta) > 1e-6:
+            behind = delta > 0 if a in ("left", "up") else delta < 0
+            if behind != (pos == "behind"):
+                issues.append("pursuit_geometry_fact_conflict")
+        else:
+            issues.append("pursuit_geometry_fact_conflict")
+    return expected, issues
+
+
+def _pursuit_issues(obs):
+    expected, issues = pursuit_expectation(obs)
+    if expected and any(check["state"] != expected[check["key"]] for check in obs["checks"]):
+        issues.insert(0, "pursuit_fact_check_conflict")
+    return issues
+
+
+def derive_pursuit_checks(obs, constraint):
+    """Explicit facts mode only; contradictory legacy verdicts are never repaired."""
+    if (obs.get("protocol") != PROTOCOL or constraint.type.value != "action"
+            or _norm(constraint.action_verb) not in PURSUIT or not constraint.action_object
+            or "checks" in obs):
+        return ["invalid_fact_decision_mode"]
+    participants = obs.get("participants")
+    if not isinstance(participants, dict) or set(participants) != {"subject", "object"}:
+        return ["missing_or_unknown_participant_roles"]
+    for role, label, eid in (("subject", constraint.subject, constraint.subject_id),
+                             ("object", constraint.action_object, constraint.object_id)):
+        issue = _anchor_issue(participants[role])
+        if issue:
+            return [issue]
+        if not _entity_matches(participants[role].get("entity"), label, eid):
+            return ["participant_role_entity_mismatch"]
+    expected, issues = pursuit_expectation(obs)
+    if issues:
+        return issues
+    obs["checks"] = [{"key": key, "state": expected[key],
+                      "evidence": "Derived from bound participants and reported facts: " + str(obs["facts"]),
+                      "basis": [basis], "anchors": ["subject", "object"]}
+                     for key, basis in (("roles", "identity"), ("pose", "visible_pose"),
+                                        ("relation", "relative_layout"))]
+    obs["decision_source"] = "program_from_reported_facts"
+    return []
+
+
+def repair_focus(verdict, constraint):
+    """Only validated model-reported regions; no free instructions or new masks."""
+    if (not verdict or verdict.get("constraint_id") != constraint.id or verdict.get("issues")
+            or verdict.get("observation_status") != "validated"):
+        return None
+    obs = verdict.get("observation", {})
+    if obs.get("protocol") != PROTOCOL or validate_grounding(obs, constraint, required=True):
+        return None
+    if constraint.type.value == "count":
+        rows = obs.get("witnesses") if obs.get("scope") == "witness" else obs.get("instances", [])
+        return {"entity": obs["entity"], "reported_boxes": [row["bbox"] for row in rows]}
+    return {role: {"entity": row["entity"], "reported_box": row["bbox"]}
+            for role, row in obs["participants"].items()}

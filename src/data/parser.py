@@ -11,9 +11,13 @@
 从数字生成 exact/exist 两条约束是机械操作，交给代码保证 100% 准确。
 """
 
+from copy import deepcopy
+
+from ..core.provenance import redact
 from ..skills.registry import registry
 from . import expand
 from .constraints import Type
+from .entities import EntityTable, validate_conflicts, validate_bindings, binding_id
 
 OBJECTS_SKILL = ("extract", "objects")
 ATTRIBUTE_SKILL = ("extract", "attribute")
@@ -50,52 +54,89 @@ class Parser:
 
     def __init__(self, chat):
         self.chat = chat
+        self.last_trace = {}
 
     def parse(self, prompt):
+        self.last_entities = []
+        self.last_trace = {"status": "running", "stage": "objects", "requests": []}
+        try:
+            result = self._parse(prompt)
+        except Exception as exc:
+            self.last_trace.update(status="failed", error=redact(deepcopy(
+                getattr(exc, "details", {"type": type(exc).__name__, "message": str(exc)}))))
+            raise
+        self.last_trace["status"] = "completed"
+        return result
+
+    def _request(self, stage, system, prompt):
+        self.last_trace["stage"] = stage
+        entry = {"stage": stage, "status": "running"}
+        self.last_trace["requests"].append(entry)
+        try:
+            output = self.chat.complete_json(system, prompt)
+        except Exception as exc:
+            entry.update(status="failed", error_type=type(exc).__name__)
+            raise
+        entry.update(status="completed", response=redact(deepcopy(output)))
+        return output
+
+    def _parse(self, prompt):
         reg = registry()
 
         objects = _retry(self._objects, prompt, reg.get(*OBJECTS_SKILL))
-        raw = list(expand.expand_count(objects))
+        table = EntityTable(objects)
+        self.last_trace["entities"] = redact(deepcopy(table.rows))
+        raw = list(expand.expand_count([{**r, "label": r["description"]} for r in table.rows]))
+        context = table.payload(prompt)
 
-        for a in _retry(self._attributes, prompt, reg.get(*ATTRIBUTE_SKILL)):
+        for a in _retry(self._attributes, context, reg.get(*ATTRIBUTE_SKILL)):
             params = a.get("params") if isinstance(a.get("params"), dict) else a
             attr = str(params.get("attr") or "").strip()
             value = str(params.get("value") or "").strip()
             subject = str(a.get("subject") or "").strip()
+            subject_id = binding_id(a, "subject_id")
             # 丢弃信息不全的提取：没有主体、没有值、或值是占位词的都算无效
-            if not subject or not attr or not value or value.lower() in _PLACEHOLDER:
+            if (not subject and not subject_id) or not attr or not value or value.lower() in _PLACEHOLDER:
                 continue
             raw.append({"type": "attribute", "subject": subject,
+                        "subject_id": subject_id,
                         "params": {"attr": attr, "value": value}})
 
-        rels = _retry(self._relations, prompt, reg.get(*SPATIAL_SKILL))
+        rels = _retry(self._relations, context, reg.get(*SPATIAL_SKILL))
         raw.extend(expand.expand_spatial(rels))
 
-        for c in _retry(self._actions, prompt, reg.get(*ACTION_SKILL)):
+        for c in _retry(self._actions, context, reg.get(*ACTION_SKILL)):
             raw.append(c)
 
-        cleaned = [expand.render_text(c) for c in raw]
+        self.last_trace["stage"] = "binding"
+        self.last_trace["unbound_constraints"] = redact(deepcopy(raw))
+        bound = table.bind(raw)
+        self.last_trace["stage"] = "validation"
+        validate_bindings(bound)
+        validate_conflicts(bound)
+        self.last_entities = table.rows
+        cleaned = [expand.render_text(c) for c in bound]
         return expand.index(expand.dedupe(cleaned))
 
     # ------------------------------------------------------------------
 
     def _objects(self, prompt, skill):
-        out = self.chat.complete_json(self._body(skill, "numeral-table.md"), prompt)
+        out = self._request("objects", self._body(skill, "numeral-table.md"), prompt)
         objs = out.get("objects") if isinstance(out, dict) else None
         return objs or []
 
     def _attributes(self, prompt, skill):
-        out = self.chat.complete_json(
+        out = self._request("attributes",
             self._body(skill, "attribute-lexicon.md", "extraction-rules.md"), prompt)
         return _items(out, "constraints", "attributes")
 
     def _relations(self, prompt, skill):
-        out = self.chat.complete_json(
+        out = self._request("spatial",
             self._body(skill, "relation-table.md", "extraction-rules.md"), prompt)
         return _items(out, "constraints", "relations")
 
     def _actions(self, prompt, skill):
-        out = self.chat.complete_json(self._body(skill, "extraction-rules.md"), prompt)
+        out = self._request("actions", self._body(skill, "extraction-rules.md"), prompt)
         items = (out.get("constraints") if isinstance(out, dict) else None) or []
         return [c for c in items
                 if isinstance(c, dict) and c.get("type") == Type.ACTION.value]

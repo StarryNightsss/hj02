@@ -22,6 +22,13 @@ judge:
   temperature: 0
 
 agent:
+  rewrite_policy: original  # original: no rewrite call; guarded: strict token-identity guard
+  quality:
+    enabled: false
+    max_calls: 0  # independent extra vision-request cap; failures count
+  max_model_turns: 12
+  target_strategy_patience: 2  # loop模式路线限制；rule模式暂不使用
+  max_branch_roots: 3         # loop模式路线限制；rule模式暂不使用
   mode: rule             # loop（模型自主调用工具）| rule（依赖感知规则）
   budget: 8              # 每 prompt 图像调用上限
   max_rounds: 8          # 不能小于 budget，否则 agent 用不满预算，B1 的等预算对比不成立

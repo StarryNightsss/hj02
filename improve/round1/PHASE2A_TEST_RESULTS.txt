@@ -1,0 +1,14 @@
+Command: D:\cuhk\AIMS5701\hj02\.venv\Scripts\python.exe -m pytest -q -p no:cacheprovider --basetemp .test_tmp_phase2a_accepted --tb=short
+Network: socket connect/connect_ex blocked by autouse fixture
+
+........................................................................ [ 31%]
+........................................................................ [ 63%]
+........................................................................ [ 95%]
+...........                                                              [100%]
+227 passed in 2.55s
+
+Exit code: 0
+
+compileall: exit=0
+
+diff_check: exit=0

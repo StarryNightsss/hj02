@@ -8,11 +8,84 @@
 
 from ..data.constraints import Constraint, Type
 from ..skills.registry import registry
+import json
 
 PRESERVE_TAIL = ("Use the input image as the foundation and change only what is needed. "
                  "Keep the existing subjects, framing, background and lighting consistent.")
 
 PRESERVE_SUBJECT = ("Keep the identity, placement and scale of all other subjects unchanged.")
+
+
+DETAILS = {
+    "pose": {"clear": "Make the target pose visibly legible using subject-appropriate structure.",
+             "dynamic": "Use a clearly readable action pose appropriate to the target subject."},
+    "spacing": {"separate": "Separate overlapping target participants enough to identify each instance.",
+                "readable": "Make the target relative spacing readable without changing required relations."},
+    "orientation": {"target": "Align orientation with the frozen target roles and relation."},
+    "identity": {"distinct": "Keep each target instance individually identifiable without fused or repeated parts."},
+}
+
+
+def validate_details(details):
+    from ..core.errors import HarnessError
+    if details is None:
+        return {}
+    if not isinstance(details, dict) or any(k not in DETAILS or not isinstance(v, str) or v not in DETAILS[k]
+                                            for k, v in details.items()):
+        raise HarnessError("Invalid structured edit details", "invalid_arguments")
+    return dict(details)
+
+
+def source_verdict(rounds, image, constraint_id):
+    for row in reversed(rounds):
+        if row.verified and row.image == image:
+            return next((v for v in row.verdicts if v["constraint_id"] == constraint_id), None)
+    return None
+
+
+def grounded_edit(target, constraints, strategy="pose", details=None, observation=None):
+    """编辑目标只取冻结约束；模型可选择构图策略，不能改动作或添加道具。"""
+    from ..data.entities import validate_bindings
+    from ..core.errors import HarnessError
+    constraints = tuple(constraints)
+    try:
+        validate_bindings((*constraints, target))
+    except ValueError as exc:
+        raise HarnessError(str(exc), "invalid_entity_binding") from exc
+    details = validate_details(details)
+    if strategy not in ("pose", "layout", "emphasize"):
+        raise ValueError("Invalid repair strategy")
+    skill = registry().get("repair", "policy")
+    template = skill.ref("grounded-edit.md")
+    if not template:
+        raise RuntimeError("Missing grounded-edit.md")
+    key = _verb_key(target.action_verb)
+    if target.type is Type.ACTION:
+        hint = action_hints().get(key, target.text)
+        if key == "chase":
+            hint = skill.ref("chase-edit.md")
+    else:
+        hint = _build_raw(target)
+    strategy_hint = skill.ref(f"strategy-{strategy}.md")
+    extra = " ".join(DETAILS[k][v] for k, v in sorted(details.items()))
+    participants = {"subject": target.subject, "action_object": target.action_object,
+                    "spatial_reference": target.reference}
+    from ..verifier.grounding import repair_focus
+    focus = repair_focus(observation, target)
+    focus_text = ("\nModel-reported regions in this input image (approximate, not masks or ground truth): "
+                  + json.dumps(focus, ensure_ascii=False)
+                  + "\nUse these only to locate target participants; the frozen requirement defines the change."
+                  if focus else "")
+    return (template.replace("{target}", json.dumps(target.to_dict(), ensure_ascii=False))
+            .replace("{preserve}", json.dumps([c.to_dict() for c in constraints if c.id != target.id],
+                                              ensure_ascii=False))
+            .replace("{hint}", hint).replace("{strategy}", strategy_hint)
+            + "\nTarget participants (readable names): " + json.dumps(participants, ensure_ascii=False)
+            + focus_text
+            + "\nApply the requested change to these participants and their required relation. "
+            "Changes only to background color, contrast, sharpness or texture do not satisfy this edit."
+            + "\n" + extra + "\nPreserve all non-target constraints. Allow only movement needed for the target; "
+            "do not freeze positions that must change to satisfy it. Do not add unrelated props or actions.")
 
 
 def preserve_all(constraints, edit_subject=""):

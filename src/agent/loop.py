@@ -15,7 +15,9 @@ import time
 from dataclasses import dataclass, field
 
 from ..core.errors import BudgetExceeded, HarnessError, classify
+from ..core.execution import ImageExecutor
 from ..skills.registry import registry
+from ..verifier.observation import target_change, protocol_blocked
 from .loop_policy import LoopPolicy, clamp_context
 
 MAX_TOOL_RETRY = 1
@@ -31,6 +33,8 @@ REJECT_HINT = {
     "duplicate_call": "同样的查询做过了。直接根据已知信息动手。",
     "invalid_image": "图片地址不对。必须用状态里的「当前图url」。",
     "give_up_too_early": "一次都没修就想放弃。先做一次 edit。",
+    "target_stalled": "该目标重复策略未观测到收益。查看路线状态，选择未试策略或不同目标；必要时停止。",
+    "branch_limit": "分支已达上限，复用已有父图或停止，不要继续扩展候选。",
 }
 
 
@@ -84,16 +88,29 @@ class AgentLoop:
         self.chat = chat
         self.tools = tools
         self.policy = policy or LoopPolicy(action_budget=8)
-        self.on_verdict = on_verdict      # 回调：产出新图后返回 (覆盖率, 阻塞数)
+        self.on_verdict = on_verdict
 
     def run(self, ws, state_text):
         """返回 {actions, stop_reason, history, final_image}。"""
-        st = LoopState(self.policy, messages=[{"role": "user", "content": state_text}],
+        self.workspace = ws
+        attached = [t.image_executor for t in self.tools.values() if t.image_executor is not None]
+        executor = self.policy.executor or (attached[0] if attached else None)
+        self.policy.executor = executor or ImageExecutor(None, ws.ledger,
+                                                         ws.ledger.exec + self.policy.action_budget)
+        if self.policy.executor.ledger is not ws.ledger:
+            raise HarnessError("循环与图像执行器账本不一致", "ledger_mismatch")
+        if any(e is not self.policy.executor for e in attached):
+            raise HarnessError("工具图像执行器不一致", "executor_mismatch")
+        self._initial_exec = ws.ledger.exec
+        st = LoopState(self.policy, history=ws.tool_history,
+                       messages=[{"role": "user", "content": state_text}],
                        current_image=ws.final_image)
         if ws.final_image:
             st.known_images.add(ws.final_image)
 
         while True:
+            if self.policy.exhausted:
+                return _out(st, "budget_exhausted")
             try:
                 self.policy.check_turn()
             except BudgetExceeded as e:
@@ -103,14 +120,27 @@ class AgentLoop:
             step = self._ask_model(st.messages, ws)
             if step is None:
                 return _out(st, "model_error")
+            st.history.append({"type": "decision", "turn": self.policy.turns, "output": step})
+            ws.ledger.record("decision", turn=self.policy.turns, output=step)
 
             calls = step.get("tool_calls") or []
+            if not isinstance(calls, list):
+                ws.ledger.record("tool_rejected", reason="tool_calls_not_array", arguments=calls)
+                if self._count_reject(st):
+                    return _out(st, "too_many_rejects")
+                continue
             if not calls:
                 if step.get("thinking"):
                     st.history.append({"type": "note", "content": step["thinking"]})
                 return _out(st, "model_finished")
 
             for call in calls:
+                if not isinstance(call, dict) or not isinstance(call.get("arguments", {}), dict):
+                    ws.ledger.record("tool_rejected", reason="invalid_call_shape", arguments=call)
+                    st.messages.append(_tool_msg({"error": "Invalid tool call shape"}))
+                    if self._count_reject(st):
+                        return _out(st, "too_many_rejects")
+                    continue
                 verdict = self._call_tool(st, ws, call.get("name", ""),
                                           call.get("arguments") or {})
                 if verdict:
@@ -120,9 +150,12 @@ class AgentLoop:
 
     def _call_tool(self, st, ws, name, args):
         """执行一次工具调用。返回终止原因字符串表示应结束，None 表示继续。"""
-        tool = self.tools.get(name)
+        tool = self.tools.get(name) if isinstance(name, str) else None
         if tool is None:
             st.messages.append(_tool_msg({"error": f"未知工具 {name}"}))
+            item = {"tool": name, "arguments": args, "result": {"error": "unknown_tool"}}
+            st.history.append(item)
+            ws.ledger.record("tool_rejected", reason="unknown_tool", **item)
             return self._count_reject(st)
 
         reject = self._precheck(st, name, args)
@@ -130,11 +163,18 @@ class AgentLoop:
             st.messages.append(_tool_msg(reject))
             st.history.append({"tool": name, "arguments": args,
                                "result": {"error": reject["code"]}})
+            ws.ledger.record("tool_rejected", tool=name, arguments=args, reason=reject["code"])
             return self._count_reject(st)
 
+        source_image = args.get("image", st.current_image)
         result, err = self._execute(tool, args, ws)
-        st.history.append({"tool": name, "arguments": args, "result": result})
+        st.history.append({"tool": name, "arguments": args, "result": result,
+                           "error": err.to_dict() if err else None})
+        ws.ledger.record("tool_finished", tool=name, arguments=args, result=result,
+                         error=err.to_dict() if err else None)
         if err:
+            if tool.costly:
+                ws.record_transition(source_image, {"kind": name, **args}, error=str(err))
             st.messages.append(_tool_msg(_reject_payload(err.code, str(err))))
             return self._count_reject(st)
 
@@ -142,6 +182,10 @@ class AgentLoop:
         self.policy.after_tool(tool, args)
         if isinstance(result, dict):
             self._absorb(st, ws, name, args, result)
+            if ws.stop_reason == "observation_invalid":
+                return ws.stop_reason
+            if ws.accepted:
+                return "accepted"
             if result.get("stop"):
                 return "model_gave_up"
         if self.policy.exhausted:
@@ -158,6 +202,27 @@ class AgentLoop:
         if name == "give_up" and not self.policy.tried_anything:
             return _reject_payload("give_up_too_early", "还没有尝试修复过任何一次")
         try:
+            self.tools[name].validate(args)
+            if name == "edit":
+                target = next((c for c in self.workspace.constraints
+                               if c.id == args.get("constraint_id")), None)
+                if target is None:
+                    return _reject_payload("invalid_constraint", "目标约束不存在")
+                feedback = self.workspace.current_feedback
+                if self.workspace.rounds:
+                    source = next((r for r in reversed(self.workspace.rounds)
+                                   if r.verified and r.image == args.get("image")), None)
+                    if source is None:
+                        return _reject_payload("unverified_parent", "只能从已有完整判定的父图编辑")
+                    source_target = next((v for v in source.verdicts if v["constraint_id"] == target.id), None)
+                    if source_target and protocol_blocked([source_target]):
+                        return _reject_payload("unreliable_target_feedback", "反馈存在协议或事实冲突，不能靠编辑图片修复输出格式")
+                    if any(v["constraint_id"] == target.id and v["state"] == "satisfied"
+                           for v in source.verdicts):
+                        return _reject_payload("invalid_constraint", "该约束在指定父图中已满足")
+                if (feedback.get("verified") and feedback.get("image") == args.get("image")
+                        and args["constraint_id"] not in feedback["blocking"]):
+                    return _reject_payload("invalid_constraint", "目标已满足，只能修复阻塞项")
             self.policy.check_tool(self.tools[name], args)
             self.policy.before_tool(name, args)
         except BudgetExceeded as e:
@@ -185,54 +250,153 @@ class AgentLoop:
             ws.final_image = image
         if image and not restored:
             self.policy.note_progress()
-            self._track_progress(st, ws, name, args, image)
+            executed_args = {**args}
+            for key in ("executed_instruction", "executed_prompt"):
+                if key in result:
+                    executed_args[key] = result[key]
+            self._track_progress(st, ws, name, executed_args, image)
+        elif restored and self.on_verdict:
+            self._restore(st, ws, image, name)
         elif self.tools[name].costly:
             self.policy.note_idle()
         payload = _project(name, result)
+        payload["current_image"] = st.current_image
+        payload["feedback"] = ws.current_feedback
         tips = [t for t in (self.policy.budget_hint(), self.policy.hint()) if t]
         if tips:
             payload["提示"] = " ".join(tips)
         st.messages.append(_tool_msg(payload))
 
     def _track_progress(self, st, ws, name, args, image):
+        source_image = args.get("image", ws.current_feedback.get("image", ""))
+        from copy import deepcopy
+        source = next((r for r in reversed(ws.rounds) if r.image == source_image and r.verified), None)
+        before = deepcopy(source.verdicts) if source else []
+        cid = args.get("constraint_id")
+        historical_targets = [deepcopy(v) for r in ws.rounds if r.verified for v in r.verdicts
+                              if v["constraint_id"] == cid]
         if not self.on_verdict:
+            ws.record_transition(source_image, {"kind": name, **args}, image)
             return
         try:
-            cov, blocking, unloc = self.on_verdict(image, name, args)
+            info = self.on_verdict(image, name, args)
         except Exception as e:
             ws.errors.append(str(classify(e, stage="verdict")))
+            info = {"verified": False, "error": str(e)}
+        ws.record_transition(source_image, {"kind": name, **args}, image,
+                             info.get("verdicts") if info.get("verified") else None,
+                             info.get("error", ""), before=before)
+        route_info = {**info,
+                      "before_target": next((v for v in before if v["constraint_id"] == cid), None),
+                      "target_verdict": next((v for v in info.get("verdicts", []) if v["constraint_id"] == cid), None),
+                      "historical_targets": historical_targets}
+        if info.get("observation_invalid"):
+            if name == "edit":
+                self.policy.record_target(args, route_info)
+            ws.ledger.record("observation_protocol_failed", image=image)
+            ws.accepted = False
+            if self.policy.best_image:
+                self._restore(st, ws, self.policy.best_image, "restore_invalid_observation")
+            ws.stop_reason = "observation_invalid"
             return
-        self.policy.observe(cov, blocking, unloc)
-        if self.policy.degraded and self.policy.best_image:
+        if not info.get("verified"):
+            if name == "edit":
+                self.policy.record_target(args, {**route_info, "image": image})
+            ws.errors.append("verify_failed: " + info.get("error", "unknown"))
+            ws.accepted = False
             best = self.policy.best_image
-            st.accept_image(best)
-            ws.final_image = best
-            ws.errors.append(f"auto_rollback: 覆盖率 {cov:.0%} 低于最好 "
-                             f"{self.policy.best_coverage:.0%}，已回滚")
-            self.on_verdict(best, "auto_rollback", {})
-        elif cov >= self.policy.best_coverage - 1e-9:
+            if best:
+                self._restore(st, ws, best, "restore_unverified")
+            return
+        cov = info["coverage"]
+        evidence_gain = any(target_change(next((old for old in before if old["constraint_id"] == v["constraint_id"]), None), v).get("improved")
+                            for v in info.get("verdicts", [])) and not info.get("regressed")
+        if name == "edit":
+            self.policy.record_target(args, route_info)
+            evidence_gain = self.policy.target_routes[cid]["attempts"][-1]["observed_gain"]
+            ws.ledger.record("target_route_updated", constraint_id=args.get("constraint_id"),
+                             routes=self.policy.route_options())
+        self.policy.observe(cov, len(info["blocking"]), info["unlocalizable"], allow_stall_reset=bool(evidence_gain))
+        if info["accepted"]:
+            ws.accepted = True
+            return
+        best = ws.best_round()
+        if best:
+            self.policy.best_image = best.image
+        if (self.policy.degraded or info.get("regressed") or info.get("target_progress", {}).get("regressed")
+                or info.get("target_progress", {}).get("lost_checks")) and self.policy.best_image:
+            best = self.policy.best_image
+            ws.errors.append("auto_rollback: 约束或目标子条件退化，恢复统一排序的最佳候选")
+            self._restore(st, ws, best, "auto_rollback")
+        elif best is None and cov >= self.policy.best_coverage - 1e-9:
             self.policy.best_image = image
+        ws.ledger.record("candidate_selection", selection=ws.selection_notes)
+
+    def _restore(self, st, ws, image, reason):
+        info = self.on_verdict(image, reason, {})
+        if not info.get("verified") or info.get("image") != image:
+            raise HarnessError("恢复图片没有匹配的已验证判定", "restore_failed")
+        st.accept_image(image)
+        ws.final_image = image
+        ws.current_feedback = info
+        ws.accepted = info["accepted"]
+        self.policy.current_coverage = info["coverage"]
+        self.policy.blocking_count = len(info["blocking"])
+        self.policy.unlocalizable = info["unlocalizable"]
+        ws.ledger.record("image_restored", image=image, reason=reason, feedback=info)
 
     def _execute(self, tool, args, ws):
         """可重试错误自动重试，返回 (result, error)。"""
         attempt = 0
         while True:
+            started = time.perf_counter()
+            ws.ledger.record("tool_attempt_started", tool=tool.name, attempt=attempt + 1,
+                             arguments=args, remaining=self.policy.remaining_actions)
             try:
-                return tool.run(**args), None
+                tool.validate(args)
+                if tool.costly:
+                    self.policy.check_tool(tool, args)
+                    if tool.image_executor is None:
+                        result = self.policy.executor.call(tool.name, lambda: tool.run(**args),
+                                                           arguments=args)
+                    else:
+                        result = tool.run(**args)
+                else:
+                    result = tool.run(**args)
+                ws.ledger.record("tool_attempt_succeeded", tool=tool.name, attempt=attempt + 1,
+                                 duration_ms=round((time.perf_counter() - started) * 1000, 3))
+                return result, None
             except Exception as e:
                 err = classify(e, tool.name)
+                ws.ledger.record("tool_attempt_failed", tool=tool.name, attempt=attempt + 1,
+                                 duration_ms=round((time.perf_counter() - started) * 1000, 3),
+                                 error=err.to_dict(), remaining=self.policy.remaining_actions)
                 if err.retryable and attempt < MAX_TOOL_RETRY:
                     attempt += 1
                     time.sleep(RETRY_BACKOFF)
                     continue
                 ws.errors.append(str(err))
                 return None, err
+            finally:
+                # 仅展示派生值，预算权限以共享执行器/账本为准。
+                self.policy.actions = ws.ledger.exec - self._initial_exec
 
     def _ask_model(self, messages, ws=None):
         payload = {
             "可用工具": tool_declarations(self.tools),
             "当前状态": _status_text(self.policy, ws),
             "最近交互": messages[-6:],
+            "固定任务": {"prompt": ws.prompt,
+                         "constraints": [c.to_dict() for c in ws.constraints]} if ws else {},
+            "最新完整反馈": ws.current_feedback if ws else {},
+            "当前图片": ws.final_image if ws else "",
+            "目标路线": self.policy.route_options(),
+            "可用分支父图": ([{"round_no": r.round_no, "image": r.image,
+                              "blocking": r.blocking} for r in ws.rounds if r.verified]
+                            if ws else []),
+            "实际配额": {"generate": self.policy.generate_quota(),
+                         "remaining_image_attempts": self.policy.remaining_actions,
+                         "max_model_turns": self.policy.max_model_turns},
             "提醒": ("输出 JSON：{\"thinking\":\"...\",\"tool_calls\":[{\"name\":\"...\","
                      "\"arguments\":{...}}]}。不需要再修就返回空 tool_calls 数组。"),
         }
@@ -242,6 +406,7 @@ class AgentLoop:
         except Exception as e:
             if ws is not None:
                 ws.errors.append(str(classify(e, stage="model_decision")))
+                ws.ledger.record("decision_failed", error=classify(e, "model_decision").to_dict())
             return None
         if not isinstance(out, dict):
             return None
@@ -278,10 +443,7 @@ def _project(name, result):
     if not isinstance(result, dict):
         return result
     if name == "inspect":
-        return {"verdicts": [
-            {k: v for k, v in item.items() if k in ("constraint_id", "state", "score")}
-            for item in (result.get("verdicts") or [])
-        ]}
+        return result
     if name == "compare":
         return {k: result.get(k) for k in ("a", "b", "better")}
     return result

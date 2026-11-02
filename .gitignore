@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
+.test_tmp*/
 .env
 
 # regenerable from data/raw/geneval2_data.jsonl

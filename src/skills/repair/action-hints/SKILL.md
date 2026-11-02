@@ -22,7 +22,7 @@ description: 动作类约束的编辑指令写法。按动词给出模型能直�
 
 1. 写清**画面要变成什么样**，不要复述动词
 2. 一条指令只改**一个动作要素**（朝向 / 接触 / 离地 / 速度感）
-3. 提到"雕像感"时明确要求换成有生命感的身体
+3. 保留任务指定的材质与表现媒介，用可见姿态表达动作，不强行改成有生命材质
 
 ---
 
@@ -30,9 +30,9 @@ description: 动作类约束的编辑指令写法。按动词给出模型能直�
 
 ## play
 
-Change the pose of every subject so that they face each other with front limbs
-extended toward one another, leaning in as if mid-game, and place a small toy
-between them. Keep the same material and surface finish on every subject.
+Change the participants' poses and orientation to show reciprocal playful
+interaction appropriate to their existing structure. Use only objects required
+by the target. Keep the same material and surface finish on every subject.
 
 ## fight
 
@@ -95,7 +95,7 @@ the food touching the muzzle.
 
 Change the pose so that one subject leans forward mid-stride behind the other,
 with both facing the same direction and a clear gap between them, and add motion
-cues such as lifted paws or dust kicked up.
+using movement poses appropriate to each participant's existing structure.
 
 ## follow
 

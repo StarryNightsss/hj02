@@ -1,0 +1,396 @@
+"""Functional regression tests; shared setup lives in tests.support."""
+
+from copy import deepcopy
+import pytest
+from src.agent.auditor import apply_override
+from src.data.constraints import Constraint, Type
+from src.verifier.judge import build_prompt, parse_output
+from src.verifier.state import State, Verdict
+from src.verifier.vector import SatisfactionVector
+from tests.support import action_constraint, check_observation, count_constraint, count_observation, existence_constraint, parsed_verdict, raw_verdict, witness_observation
+from tests.support import grounded_count_observation, grounded_pursuit_observation
+
+
+@pytest.mark.parametrize("case,expected", [("valid", State.SAT), ("unknown", State.UNC),
+                                           ("opposite", State.VIO), ("geometry", State.UNC)])
+def test_explicit_facts_mode_derives_only_consistent_reported_facts(case, expected):
+    from src.verifier.judge import parse_output
+    c = action_constraint()
+    obs = grounded_pursuit_observation(c)
+    obs.pop("checks")
+    obs["decision_mode"] = "facts"
+    if case == "unknown":
+        obs["facts"]["subject_direction"] = "unclear"
+    elif case == "opposite":
+        obs["facts"]["object_direction"] = "right"
+    elif case == "geometry":
+        obs["facts"].update(subject_direction="right", object_direction="right")
+    raw = {"verdicts": [{"constraint_id": c.id, "observation": obs}]}
+    original = deepcopy(raw)
+    v = parse_output(raw, [c], require_grounding=True)[0]
+    assert v.state is expected and raw == original
+    if case == "geometry":
+        assert v.issues == ["pursuit_geometry_fact_conflict"]
+    else:
+        assert v.observation_status == "validated" and not v.issues
+        assert v.observation["decision_source"] == "program_from_reported_facts"
+
+
+def test_legacy_multiple_conflicts_are_preserved_and_not_fixed():
+    from src.verifier.observation import issue_category, protocol_blocked
+    c = action_constraint()
+    obs = grounded_pursuit_observation(c)
+    obs["facts"].update(subject_direction="right", object_direction="right")
+    obs["checks"][-1]["state"] = "contradicted"
+    v = parsed_verdict(c, obs)
+    assert set(v.issues) == {"pursuit_fact_check_conflict", "pursuit_geometry_fact_conflict"}
+    assert issue_category(v) == "evidence_conflict" and protocol_blocked([v])
+    obs["decision_mode"] = "facts"
+    assert "invalid_fact_decision_mode" in parsed_verdict(c, obs).issues
+
+
+@pytest.mark.parametrize("bad_reference", [False, True])
+def test_participants_link_to_same_entity_inventory(bad_reference):
+    c, a = count_constraint(), action_constraint()
+    # Both helper constraints use c1; assign the action a separate ID.
+    a = Constraint("c2", a.type, a.text, c.subject, {"action": "chase", "object": a.action_object})
+    obs = grounded_pursuit_observation(a)
+    obs["participants"]["subject"].update(count_source="c1", instance_ids=["missing" if bad_reference else "instance_0"])
+    out = parse_output({"verdicts": [raw_verdict(c, grounded_count_observation(c, 2)),
+                                     raw_verdict(a, obs)]}, [c, a], require_grounding=True)
+    assert ("invalid_participant_count_reference" in out[1].issues) == bad_reference
+
+
+def test_judge_keeps_raw_response_separate_from_normalized_and_redacts():
+    from src.verifier.judge import VLMJudge
+    c = count_constraint(n=2)
+    raw = {"api_key": "private", "verdicts": [raw_verdict(c, grounded_count_observation(c, 3))]}
+    class Chat:
+        def vision_json(self, text, image):
+            return raw
+    judge = VLMJudge(Chat())
+    verdict = judge.verify("https://example.com/image?signature=private", [c])[0]
+    trace = judge.traces[0]
+    assert trace["image"] == "https://example.com/image"
+    assert trace["attempts"][0]["response"]["api_key"] == "[REDACTED]"
+    assert trace["attempts"][0]["response"]["verdicts"][0]["state"] == "satisfied"
+    assert trace["verdicts"][0]["state"] == verdict.state.value == "violated"
+    assert "expected_count" not in raw["verdicts"][0]["observation"]
+
+
+def test_judge_failure_keeps_failed_attempt_without_stale_response():
+    from src.verifier.judge import VLMJudge
+    class Chat:
+        def vision_json(self, text, image):
+            raise RuntimeError("terminal")
+    judge = VLMJudge(Chat())
+    with pytest.raises(RuntimeError):
+        judge.verify("fake://image", [count_constraint()])
+    trace = judge.traces[0]
+    assert trace["status"] == "failed" and len(trace["attempts"]) == 1
+    assert "response" not in trace["attempts"][0]
+
+
+@pytest.mark.parametrize("label", ["person", "animal", "container", "geometric shape"])
+def test_count_does_not_copy_target(label):
+    v = parsed_verdict(count_constraint(label, 2), count_observation(3))
+    assert v.state is State.VIO and v.score == 0
+    assert "state_observation_conflict" in v.issues
+
+
+@pytest.mark.parametrize("defect", ["length", "duplicate_id", "duplicate_location", "unidentifiable", "ambiguous"])
+def test_contradictory_or_ambiguous_instances_cannot_pass(defect):
+    obs = count_observation(2)
+    if defect == "length":
+        obs["observed_count"] = 4
+    elif defect == "duplicate_id":
+        obs["instances"][1]["id"] = obs["instances"][0]["id"]
+    elif defect == "duplicate_location":
+        obs["instances"][1]["location"] = obs["instances"][0]["location"]
+    elif defect == "unidentifiable":
+        obs["instances"][1]["identifiable"] = False
+    else:
+        obs["ambiguous"] = True
+    v = parsed_verdict(count_constraint(), obs)
+    assert v.state is State.UNC and v.observation_status == "invalid"
+
+
+def test_existence_needs_one_clear_instance_not_exact_total():
+    c = Constraint("c1", Type.COUNT, "exists", "object", {"mode": "exist", "n": 1})
+    assert parsed_verdict(c, count_observation(1, ambiguous=True)).state is State.SAT
+    assert parsed_verdict(c, count_observation(0)).state is State.VIO
+
+
+@pytest.mark.parametrize("label", ["person", "animal", "vehicle", "abstract agent"])
+def test_optional_temporal_cue_is_not_required(label):
+    obs = check_observation(("supported",) * 3)
+    obs["checks"].append({"key": "distance_shrinking", "required": True,
+                          "state": "unclear", "evidence": "not visible in a still image"})
+    v = parsed_verdict(action_constraint(label), obs)
+    assert v.state is State.SAT and v.observation_status == "validated"
+    assert len(v.observation["checks"]) == 3
+
+
+@pytest.mark.parametrize("bad_key", ["roles", "pose", "relation"])
+def test_required_contradiction_is_not_hidden_as_optional(bad_key):
+    obs = check_observation(("supported",) * 3)
+    for check in obs["checks"]:
+        if check["key"] == bad_key:
+            check.update(state="contradicted", required=False)
+    assert parsed_verdict(action_constraint(), obs).state is State.VIO
+
+
+def test_required_unclear_and_missing_checks_are_uncertain():
+    assert parsed_verdict(action_constraint(), check_observation()).state is State.UNC
+    assert parsed_verdict(action_constraint(), {"checks": []}).state is State.UNC
+
+
+def test_spatial_and_attribute_evidence_protocol():
+    spatial = Constraint("c1", Type.SPATIAL, "left", "A", {"relation": "left_of", "reference": "B"})
+    obs = check_observation(("supported", "supported", "supported"))
+    obs["checks"] = [x for x in obs["checks"] if x["key"] != "pose"]
+    assert parsed_verdict(spatial, obs).state is State.SAT
+    attribute = Constraint("c1", Type.ATTRIBUTE, "color", "object", {"attr": "color", "value": "red"})
+    assert parsed_verdict(attribute, {"checks": [{"key": "property", "state": "supported",
+                                         "evidence": "surface is red"}]}).state is State.SAT
+
+
+@pytest.mark.parametrize("score", [-1, 4, float("nan"), float("inf"), "bad", True])
+def test_invalid_score_cannot_pass(score):
+    v = parsed_verdict(count_constraint(), count_observation(2), score=score)
+    assert v.state is State.UNC and "invalid_score" in v.issues
+
+
+def test_new_missing_observation_is_uncertain_legacy_loading_is_preserved():
+    raw = {"constraint_id": "c1", "state": "satisfied", "score": 1}
+    assert Verdict.from_dict(raw).state is State.SAT
+    assert parse_output({"verdicts": [raw]}, [count_constraint()])[0].state is State.UNC
+
+
+@pytest.mark.parametrize("out", [None, [], "invalid", {"verdicts": 4}, {"verdicts": []}])
+def test_malformed_output_is_not_accepted(out):
+    assert parse_output(out, [count_constraint()])[0].state is State.UNC
+
+
+def test_duplicate_verdict_and_auditor_cannot_bypass_invalid_observation():
+    v = parsed_verdict(count_constraint(), count_observation(2))
+    raw = v.to_dict()
+    duplicate = parse_output({"verdicts": [raw, raw]}, [count_constraint()])[0]
+    assert duplicate.state is State.UNC and "duplicate_verdict" in duplicate.issues
+    vector = apply_override(SatisfactionVector([duplicate]), ["c1"])
+    assert not vector.full()
+
+
+def test_observation_prompt_does_not_add_calls_or_sample_specific_rules():
+    prompt = build_prompt([action_constraint("abstract agent")])
+    assert "observation" in prompt and "observed_count" in prompt
+    assert "ge2_0616" not in prompt and "flamingo" not in prompt.lower()
+
+
+@pytest.mark.parametrize("label", ["person", "bird", "box", "abstract shape"])
+def test_single_witness_proves_existence_without_claiming_total(label):
+    c = existence_constraint(label=label)
+    v = parse_output({"verdicts": [raw_verdict(c, witness_observation())]}, [c])[0]
+    assert v.state is State.SAT and v.observation_status == "validated"
+    assert "observed_count" not in v.observation and "instances" not in v.observation
+
+
+def test_ambiguity_elsewhere_does_not_cancel_clear_existence_witness():
+    c = existence_constraint()
+    assert parse_output({"verdicts": [raw_verdict(c, witness_observation(ambiguous=True))]}, [c])[0].state is State.SAT
+
+
+@pytest.mark.parametrize("state", ["satisfied", "violated", "uncertain"])
+def test_empty_witness_cannot_prove_absence_or_presence(state):
+    c = existence_constraint()
+    v = parse_output({"verdicts": [raw_verdict(c, witness_observation(0), state)]}, [c])[0]
+    assert v.state is State.UNC and "empty_existence_witness" in v.issues
+
+
+@pytest.mark.parametrize("defect", ["observed_count", "instances", "unidentifiable", "duplicate", "no_location"])
+def test_bad_witness_is_not_accepted(defect):
+    c, obs = existence_constraint(), witness_observation()
+    if defect in ("observed_count", "instances"):
+        obs[defect] = 4 if defect == "observed_count" else []
+    elif defect == "unidentifiable":
+        obs["witnesses"][0]["identifiable"] = False
+    elif defect == "duplicate":
+        obs["witnesses"] *= 2
+    else:
+        obs["witnesses"][0].pop("location")
+    assert parse_output({"verdicts": [raw_verdict(c, obs)]}, [c])[0].state is State.UNC
+
+
+def test_witness_cannot_satisfy_exact_count():
+    assert parsed_verdict(count_constraint(), witness_observation()).state is State.UNC
+
+
+def test_complete_zero_can_establish_absence():
+    c = existence_constraint()
+    assert parsed_verdict(c, {**count_observation(0), "scope": "complete"}, "violated").state is State.VIO
+
+
+def test_legacy_partial_list_is_not_silently_reinterpreted():
+    c = existence_constraint()
+    legacy = {**count_observation(1), "observed_count": 4}
+    old = deepcopy(legacy)
+    v = parsed_verdict(c, legacy)
+    assert v.state is State.UNC and "count_instance_mismatch" in v.issues
+    assert legacy == old
+
+
+def test_shared_complete_observation_reused_with_no_extra_response():
+    exact = Constraint("exact", Type.COUNT, "count", "box", {"mode": "exact", "n": 2}, "e1")
+    exists = existence_constraint(label="box")
+    response = {"verdicts": [raw_verdict(exists, {"scope": "shared", "source_constraint_id": "exact"}),
+                             raw_verdict(exact, {**count_observation(2), "scope": "complete"})]}
+    old = deepcopy(response)
+    out = parse_output(response, [exists, exact])
+    assert all(v.state is State.SAT for v in out)
+    assert out[0].observation["shared_from"] == "exact" and out[0].observation["mode"] == "exist"
+    assert out[1].observation["mode"] == "exact" and response == old
+
+
+@pytest.mark.parametrize("defect", ["different_entity", "unknown", "cycle", "invalid_source", "duplicate_source"])
+def test_shared_invalid_references_never_promote(defect):
+    exact = Constraint("exact", Type.COUNT, "count", "object", {"mode": "exact", "n": 2}, "e1")
+    exists = existence_constraint(eid="e2" if defect == "different_entity" else "e1")
+    source = raw_verdict(exact, count_observation(2))
+    dest = raw_verdict(exists, {"scope": "shared", "source_constraint_id": "unknown" if defect == "unknown" else "exact"})
+    if defect == "cycle":
+        source["observation"] = {"scope": "shared", "source_constraint_id": "exists"}
+    elif defect == "invalid_source":
+        source["observation"]["observed_count"] = 3
+    rows = [source, dest] + ([deepcopy(source)] if defect == "duplicate_source" else [])
+    out = parse_output({"verdicts": rows}, [exact, exists])
+    assert out[1].state is State.UNC
+
+
+@pytest.mark.parametrize("second", ["complete", "witness"])
+def test_same_entity_conflicting_observations_are_downgraded(second):
+    a = Constraint("exact", Type.COUNT, "count", "object", {"mode": "exact", "n": 0}, "e1")
+    b = existence_constraint()
+    obs = witness_observation() if second == "witness" else count_observation(2)
+    out = parse_output({"verdicts": [raw_verdict(a, count_observation(0)), raw_verdict(b, obs)]}, [a, b])
+    assert all(v.state is State.UNC and "conflicting_entity_counts" in v.issues for v in out)
+
+
+def test_shared_wrong_exact_total_does_not_prevent_positive_existence():
+    c = Constraint("exact", Type.COUNT, "exact", "object", {"mode": "exact", "n": 4}, "e1")
+    ex = existence_constraint()
+    out = parse_output({"verdicts": [raw_verdict(c, count_observation(3), "violated"),
+                                     raw_verdict(ex, {"scope": "shared", "source_constraint_id": "exact"})]}, [c, ex])
+    assert out[0].state is State.VIO and out[1].state is State.SAT
+
+
+@pytest.mark.parametrize("defect", ["duplicate_box", "unknown_box", "nonfinite_box", "fused", "no_identity_evidence"])
+def test_grounded_count_requires_separable_visible_regions(defect):
+    c = count_constraint()
+    obs = grounded_count_observation(c, 2)
+    if defect == "duplicate_box":
+        obs["instances"][1]["bbox"] = obs["instances"][0]["bbox"]
+    elif defect == "unknown_box":
+        obs["instances"][0]["bbox"] = None
+    elif defect == "nonfinite_box":
+        obs["instances"][0]["bbox"][0] = float("nan")
+    elif defect == "fused":
+        obs["instances"][0]["integrity"] = "fused"
+    else:
+        obs["instances"][0]["visual_evidence"] = ""
+    assert parsed_verdict(c, obs).state is State.UNC
+
+
+def test_grounded_count_accepts_separate_similar_instances():
+    c = count_constraint()
+    obs = grounded_count_observation(c, 2)
+    out = parsed_verdict(c, obs)
+    assert out.state is State.SAT and out.observation["grounding_status"] == "validated"
+
+
+def test_grounded_zero_count_needs_scene_evidence_not_invented_boxes():
+    c = count_constraint()
+    obs = grounded_count_observation(c, 0)
+    assert parsed_verdict(c, obs, "violated").observation_status == "validated"
+    obs.pop("scene_evidence")
+    assert parsed_verdict(c, obs, "violated").state is State.UNC
+
+
+def test_grounded_shared_existence_preserves_entity_and_locations():
+    c = Constraint("exact", Type.COUNT, "count", "box", {"mode": "exact", "n": 2}, "e1")
+    ex = existence_constraint(label="box")
+    out = parse_output({"verdicts": [raw_verdict(c, grounded_count_observation(c, 2)),
+                                     raw_verdict(ex, {"scope": "shared", "source_constraint_id": "exact"})]}, [c, ex], require_grounding=True)
+    assert all(v.state is State.SAT for v in out)
+    assert out[1].observation["instances"] == out[0].observation["instances"]
+
+
+def test_live_judge_requires_grounding_without_extra_request():
+    from src.verifier.judge import VLMJudge
+    c = count_constraint()
+    class Chat:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            assert "grounded-v1" in text
+            return {"verdicts": [raw_verdict(c, count_observation(2))]}
+    chat = Chat()
+    out = VLMJudge(chat).verify("fake://image", [c])
+    assert out[0].state is State.UNC and "missing_or_unknown_grounding_protocol" in out[0].issues
+    assert chat.calls == 1
+
+
+@pytest.mark.parametrize("direction", ["left", "right", "up", "down"])
+def test_pursuit_direction_uses_travel_order_not_fixed_screen_side(direction):
+    c = action_constraint()
+    obs = grounded_pursuit_observation(c, direction)
+    # No dust, speed difference, look-back or temporal change is required.
+    assert parsed_verdict(c, obs).state is State.SAT
+
+
+@pytest.mark.parametrize("defect", ["role_swap", "temporal_basis", "background_basis", "reversed_geometry", "fact_check_conflict", "malformed_direction"])
+def test_pursuit_fact_and_basis_conflicts_cannot_be_accepted(defect):
+    c = action_constraint()
+    obs = grounded_pursuit_observation(c)
+    if defect == "role_swap":
+        obs["participants"]["subject"]["entity"] = c.action_object
+    elif defect.endswith("basis"):
+        obs["checks"][-1]["basis"] = ["temporal_change" if defect == "temporal_basis" else "background"]
+    elif defect == "reversed_geometry":
+        p = obs["participants"]
+        p["subject"]["bbox"], p["object"]["bbox"] = p["object"]["bbox"], p["subject"]["bbox"]
+    elif defect == "fact_check_conflict":
+        obs["checks"][-1]["state"] = "contradicted"
+        obs["checks"][-1]["evidence"] = "no speed difference and no look-back"
+    else:
+        obs["facts"]["subject_direction"] = []
+    assert parsed_verdict(c, obs).state is State.UNC
+
+
+def test_observed_opposite_direction_can_be_a_valid_violation():
+    c = action_constraint()
+    obs = grounded_pursuit_observation(c)
+    obs["facts"]["object_direction"] = "right"
+    obs["checks"][-1]["state"] = "contradicted"
+    assert parsed_verdict(c, obs, "violated").state is State.VIO
+
+
+def test_unknown_direction_does_not_become_definite_failure():
+    c = action_constraint()
+    obs = grounded_pursuit_observation(c)
+    obs["facts"]["subject_direction"] = "unclear"
+    obs["checks"][-1]["state"] = "unclear"
+    assert parsed_verdict(c, obs, "uncertain").observation_status == "validated"
+
+
+@pytest.mark.parametrize("kind", [Type.ATTRIBUTE, Type.SPATIAL])
+def test_grounded_attribute_and_spatial_observations_bind_current_roles(kind):
+    from tests.support import grounded_anchor
+    from src.verifier.grounding import PROTOCOL
+    c = Constraint("c1", kind, "visible", "object", {"relation": "left_of", "reference": "target"})
+    roles = {"subject": grounded_anchor("object", [.1, .2, .3, .6])}
+    checks = [{"key": "property", "state": "supported", "evidence": "visible property", "basis": ["visible_property"], "anchors": ["subject"]}]
+    if kind is Type.SPATIAL:
+        roles["reference"] = grounded_anchor("target", [.6, .2, .8, .6])
+        checks = [{"key": key, "state": "supported", "evidence": "visible roles and layout", "basis": [basis], "anchors": list(roles)}
+                  for key, basis in (("roles", "identity"), ("relation", "relative_layout"))]
+    assert parsed_verdict(c, {"protocol": PROTOCOL, "participants": roles, "checks": checks}).state is State.SAT

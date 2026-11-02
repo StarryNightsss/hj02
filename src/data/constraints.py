@@ -18,17 +18,53 @@ FAMILY_ORDER = [Type.COUNT, Type.SPATIAL, Type.ATTRIBUTE, Type.ACTION]
 FAMILY_RANK = {t: i for i, t in enumerate(FAMILY_ORDER)}
 
 
-@dataclass
+class FrozenDict(dict):
+    """JSON-compatible read-only mapping; nested values are frozen too."""
+    def _deny(self, *args, **kwargs):
+        raise TypeError("Frozen constraint parameters")
+
+    __setitem__ = __delitem__ = clear = pop = popitem = setdefault = update = __ior__ = _deny
+
+    def __deepcopy__(self, memo):
+        return self
+
+
+def freeze_value(value):
+    if isinstance(value, dict):
+        return FrozenDict({k: freeze_value(v) for k, v in value.items()})
+    if isinstance(value, (list, tuple)):
+        return tuple(freeze_value(v) for v in value)
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    raise TypeError("Constraint parameters must contain JSON values")
+
+
+def thaw_value(value):
+    if isinstance(value, dict):
+        return {k: thaw_value(v) for k, v in value.items()}
+    if isinstance(value, tuple):
+        return [thaw_value(v) for v in value]
+    return value
+
+
+@dataclass(frozen=True)
 class Constraint:
     id: str
     type: Type
     text: str
     subject: str = ""
     params: dict = field(default_factory=dict)
+    subject_id: str = ""
+    reference_id: str = ""
+    object_id: str = ""
+
+    def __post_init__(self):
+        object.__setattr__(self, "params", freeze_value(self.params))
 
     def to_dict(self):
         return {"id": self.id, "type": self.type.value, "text": self.text,
-                "subject": self.subject, "params": self.params}
+                "subject": self.subject, "params": thaw_value(self.params),
+                "subject_id": self.subject_id, "reference_id": self.reference_id, "object_id": self.object_id}
 
     @classmethod
     def from_dict(cls, d):
@@ -37,7 +73,8 @@ class Constraint:
             t = Type(raw)
         except ValueError:
             t = Type.ATTRIBUTE
-        return cls(d["id"], t, d.get("text", ""), d.get("subject", ""), d.get("params") or {})
+        return cls(d["id"], t, d.get("text", ""), d.get("subject", ""), d.get("params") or {},
+                   d.get("subject_id", ""), d.get("reference_id", ""), d.get("object_id", ""))
 
     # ---- 语义访问器：策略和诊断都靠这几个判断，避免到处 `.get("params")` ----
 

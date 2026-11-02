@@ -1,0 +1,21 @@
+Test directory layout / 2026-11-02
+No production logic changes or API calls.
+
+$ .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp=.test_tmp_directory_layout_final
+416 passed in 3.51s
+exit_code=0
+
+Test function body/decorator AST audit: 328 unchanged.
+Only one function renamed to avoid a duplicate name in merged ledger tests.
+Production-source/skill hashes: 109 unchanged.
+
+$ .venv/Scripts/python.exe -m pytest tests --collect-only -q -p no:cacheprovider
+416 cases, 328 functions
+{"agent": 107, "core": 39, "data": 50, "evaluation": 36, "integration": 76, "verifier": 108}
+exit_code=0
+
+$ .venv/Scripts/python.exe -m compileall -q tests
+exit_code=0
+
+$ git -c core.safecrlf=false diff --check
+exit_code=0

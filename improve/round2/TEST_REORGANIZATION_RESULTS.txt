@@ -1,0 +1,17 @@
+Offline test reorganization / 2026-11-02
+Production logic unchanged; no API calls.
+
+$ .venv/Scripts/python.exe -m pytest -q -p no:cacheprovider --basetemp=.test_tmp_reorganized_final
+416 passed in 3.87s
+exit_code=0
+
+Collection: 416 cases, 328 functions (before: 427 cases, 330 functions).
+Retained function AST audit: 328 matched, excluding helper/import renames and the one documented parameter-matrix change.
+Production-source/skill hash audit: 109 files unchanged.
+No imports from another tests.test_* module or tests.conftest remain.
+
+$ .venv/Scripts/python.exe -m compileall -q tests
+exit_code=0
+
+$ git -c core.safecrlf=false diff --check
+exit_code=0

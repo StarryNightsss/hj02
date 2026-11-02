@@ -72,6 +72,8 @@ def load_json(text):
 
 
 class Chat:
+    records_calls = True
+
     def __init__(self, base_url, api_key, model, temperature=0, ledger=None):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.key, self.model, self.temperature = api_key, model, temperature
@@ -79,16 +81,31 @@ class Chat:
 
     def _charge(self, usage):
         if self.ledger is not None:
-            self.ledger.add_llm(usage)
+            if not usage or any(type(usage.get(k)) is not int for k in ("prompt_tokens", "completion_tokens")):
+                self.ledger.token_usage_complete = False
+            for field, key in (("in_tokens", "prompt_tokens"), ("out_tokens", "completion_tokens")):
+                value = (usage or {}).get(key)
+                if type(value) is int and value >= 0:
+                    setattr(self.ledger, field, getattr(self.ledger, field) + value)
+                else:
+                    self.ledger.token_usage_complete = False
 
     def complete(self, messages, json_mode=False):
+        if self.ledger is not None:
+            self.ledger.add_call()
         body = {"model": self.model, "temperature": self.temperature, "messages": messages}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        r = requests.post(self.url, headers={"Authorization": f"Bearer {self.key}"}, json=body, timeout=180)
-        raise_for_status(r)
-        data = r.json()
-        return data["choices"][0]["message"]["content"], data.get("usage", {})
+        try:
+            r = requests.post(self.url, headers={"Authorization": f"Bearer {self.key}"}, json=body, timeout=180)
+            raise_for_status(r)
+            data = r.json()
+            return data["choices"][0]["message"]["content"], data.get("usage", {})
+        except Exception:
+            if self.ledger is not None:
+                self.ledger.token_usage_complete = False
+                self.ledger.record("llm_usage_unknown", reason="request_failed_without_usage")
+            raise
 
     def complete_json(self, system, user):
         content, usage = self.complete(

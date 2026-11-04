@@ -15,6 +15,45 @@ from tests.support import ScriptedChat, make_cfg, one_count_constraint_list
 from tests.support import count_constraint, count_observation, raw_verdict
 
 
+def test_missing_redundant_metadata_does_not_prevent_a_valid_action_repair(tmp_path):
+    from dataclasses import replace
+    from src.verifier.judge import VLMJudge
+    from tests.support import action_constraint, grounded_anchor, grounded_count_observation, grounded_pursuit_observation
+    count = count_constraint("subject", 1)
+    action = replace(action_constraint(), id="action")
+    spatial = Constraint("space", Type.SPATIAL, "left", "subject", {"relation": "left_of", "reference": "target"})
+    class Vision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            obs = grounded_pursuit_observation(action)
+            obs.pop("checks")
+            obs.pop("facts")
+            obs["decision_mode"] = "facts"
+            if self.calls == 1:
+                obs["participants"]["object"]["members"][0]["direction"] = "right"
+            count_obs = grounded_count_observation(count, 1)
+            count_obs["decision_mode"] = "observe"
+            return {"verdicts": [{"constraint_id": count.id, "observation": count_obs},
+                {"constraint_id": action.id, "observation": obs},
+                {"constraint_id": spatial.id, "observation": {"protocol": "grounded-v2", "participants": {
+                    "subject": grounded_anchor("subject", [.1, .2, .3, .6]),
+                    "reference": grounded_anchor("target", [.6, .2, .8, .6])}, "checks": [
+                        {"key": "relation", "state": "supported", "evidence": "subject left of reference",
+                         "basis": ["relative_layout"], "anchors": ["subject", "reference"]}]}}]}
+    vision, gen = Vision(), FakeGenerator()
+    chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
+        "image": "fake://img_1", "constraint_id": action.id, "strategy": "pose"}}]}])
+    ws = Harness(gen, VLMJudge(vision), FakeParser([count, action, spatial]), chat,
+                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "metadata")
+    assert ws.accepted and ws.stop_reason == "accepted" and gen.n == vision.calls == 2 and chat.calls == 1
+    assert ws.rounds[0].blocking == [action.id] and len(ws.transitions) == 1
+    first = ws.rounds[0].verdicts
+    assert not any(v["issues"] for v in first)
+    assert next(v for v in first if v["constraint_id"] == spatial.id)["state_provided"] is False
+    assert any(c.get("reason") == "unique_entity_inventory" for v in first for c in v["corrections"])
+
+
 def test_judge_trace_is_saved_and_reset_between_runs(tmp_path):
     from src.verifier.judge import VLMJudge
     from tests.support import grounded_count_observation
@@ -283,6 +322,7 @@ def test_later_invalid_protocol_restores_prior_candidate_and_stops(tmp_path):
             if self.calls == 1:
                 obs = grounded_pursuit_observation(c)
                 obs["facts"]["object_direction"] = "right"
+                obs["participants"]["object"]["members"][0]["direction"] = "right"
                 obs["checks"][-1]["state"] = "contradicted"
                 return {"verdicts": [raw_verdict(c, obs, "violated")]}
             return {"verdicts": [raw_verdict(c, count_observation(1))]}

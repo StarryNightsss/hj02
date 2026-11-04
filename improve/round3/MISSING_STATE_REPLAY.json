@@ -1,0 +1,271 @@
+{
+  "source": "outputs/runs/20261104-120416_round3_cleanup_ge2_0616/trajectories/ge2_0616.json",
+  "source_sha256": "9abb650e39628873eee1810f420297be12ab82e8a2be98a12048622f1bd9b7dd",
+  "mode": "offline_raw_response_replay_not_a_new_experiment",
+  "api_calls": 0,
+  "image_calls": 0,
+  "original_accepted": false,
+  "original_stop_reason": "observation_invalid",
+  "offline_acceptance": {
+    "complete": true,
+    "accepted": true,
+    "reason": "accepted"
+  },
+  "protocol_blocked": false,
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 4,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c1",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 1,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c3",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c5",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 4,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c5",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "checks.roles",
+          "before": null,
+          "after": {
+            "key": "roles",
+            "state": "supported",
+            "basis": [
+              "role_assignment"
+            ],
+            "anchors": [
+              "subject",
+              "reference"
+            ],
+            "evidence": "Reported entity IDs match frozen role bindings; not independent pixel confirmation."
+          },
+          "reason": "checked_entity_bindings"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c10",
+      "state": "satisfied",
+      "state_provided": false,
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "facts.subject_direction",
+          "before": null,
+          "after": "left",
+          "reason": "member_aggregation"
+        },
+        {
+          "kind": "normalization",
+          "field": "facts.subject_pose",
+          "before": null,
+          "after": "active",
+          "reason": "member_aggregation"
+        },
+        {
+          "kind": "normalization",
+          "field": "facts.subject_relative_position",
+          "before": null,
+          "after": "behind",
+          "reason": "member_aggregation"
+        },
+        {
+          "kind": "normalization",
+          "field": "facts.object_direction",
+          "before": null,
+          "after": "left",
+          "reason": "member_aggregation"
+        },
+        {
+          "reason": "program_from_reported_facts",
+          "before": null,
+          "after": "satisfied"
+        },
+        {
+          "kind": "normalization",
+          "field": "participants.subject.count_source",
+          "before": null,
+          "after": "c1",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "kind": "normalization",
+          "field": "participants.subject.instance_ids",
+          "before": null,
+          "after": [
+            "i1",
+            "i2",
+            "i3",
+            "i4"
+          ],
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "kind": "normalization",
+          "field": "participants.object.count_source",
+          "before": null,
+          "after": "c3",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "kind": "normalization",
+          "field": "participants.object.instance_ids",
+          "before": null,
+          "after": [
+            "i1"
+          ],
+          "reason": "unique_entity_inventory"
+        }
+      ]
+    }
+  ],
+  "limitation": "All ten checks accept the same reported observations after parser repair. No new image inspection, paid rejudgment or original trajectory rewrite; visual quality is not independently proven."
+}

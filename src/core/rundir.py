@@ -54,7 +54,8 @@ def write_meta(run_dir, cfg, experiment, extra=None, data_path=None, prompt_ids=
         "effective_config": (dict(cfg) if isinstance(cfg, dict) else
                              {k: dict(getattr(cfg, k)) for k in ("generator", "judge", "agent")}),
         "image_budget_unit": "request_attempt_including_failed_retry",
-        "implementation_round": "round2c_grounded_evidence_offline",
+        "implementation_round": "round3_observation_reuse_and_group_evidence",
+        "judge_observation_protocol": "grounded-v2",
         "provenance": collect_provenance(data_path, prompt_ids),
     }
     meta.update(extra or {})

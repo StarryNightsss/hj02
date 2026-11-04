@@ -1,0 +1,255 @@
+{
+  "source": "outputs/runs/20261102-175826_round2_judge_ge2_0616/trajectories/ge2_0616.json",
+  "input_kind": "saved_raw_structured_responses_with_check_keys_restored_from_same_round_normalized_observations",
+  "api_calls": 0,
+  "image_calls": 0,
+  "original_run_accepted": true,
+  "replays": [
+    {
+      "round": 0,
+      "mode": "historical_v1_compatibility",
+      "restored_check_keys": [
+        {
+          "constraint_id": "c7",
+          "key": "property",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        },
+        {
+          "constraint_id": "c8",
+          "key": "property",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        },
+        {
+          "constraint_id": "c9",
+          "key": "roles",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        },
+        {
+          "constraint_id": "c9",
+          "key": "relation",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        }
+      ],
+      "verdicts": [
+        {
+          "constraint_id": "c1",
+          "state": "violated",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": [
+            {
+              "reason": "state_observation_conflict",
+              "before": "satisfied",
+              "after": "violated"
+            }
+          ]
+        },
+        {
+          "constraint_id": "c2",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c3",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c4",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c5",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c6",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c7",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c8",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c9",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c10",
+          "state": "violated",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": [
+            {
+              "reason": "program_from_reported_facts",
+              "before": "uncertain",
+              "after": "violated"
+            }
+          ]
+        }
+      ],
+      "strict_v2_rejects_v1": true
+    },
+    {
+      "round": 1,
+      "mode": "historical_v1_compatibility",
+      "restored_check_keys": [
+        {
+          "constraint_id": "c7",
+          "key": "property",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        },
+        {
+          "constraint_id": "c8",
+          "key": "property",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        },
+        {
+          "constraint_id": "c9",
+          "key": "roles",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        },
+        {
+          "constraint_id": "c9",
+          "key": "relation",
+          "source": "saved_round_observation_with_matching_check_evidence"
+        }
+      ],
+      "verdicts": [
+        {
+          "constraint_id": "c1",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c2",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c3",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c4",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c5",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c6",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c7",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c8",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c9",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": []
+        },
+        {
+          "constraint_id": "c10",
+          "state": "satisfied",
+          "observation_status": "validated",
+          "usable": true,
+          "issues": [],
+          "corrections": [
+            {
+              "reason": "program_from_reported_facts",
+              "before": "uncertain",
+              "after": "satisfied"
+            }
+          ]
+        }
+      ],
+      "strict_v2_rejects_v1": true
+    }
+  ],
+  "count_target_progress": {
+    "improved": true,
+    "reason": "target_evidence_improved",
+    "regressed": false,
+    "comparable_checks": [],
+    "lost_checks": [],
+    "supported_delta": 0,
+    "distance_delta": 1
+  },
+  "limitation": "Old redactor hid semantic check keys. Restoration is explicitly listed; no pixel observations are invented. Old image truth is not re-evaluated and v2 visual acceptance remains pending."
+}

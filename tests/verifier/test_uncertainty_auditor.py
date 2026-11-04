@@ -138,6 +138,7 @@ def test_boolean_audit_cannot_override_grounded_uncertainty_or_trigger_extra_cal
     c = action_constraint()
     obs = grounded_pursuit_observation(c)
     obs["facts"]["subject_direction"] = "unclear"
+    obs["participants"]["subject"]["members"][0]["direction"] = "unclear"
     obs["checks"][-1]["state"] = "unclear"
     v = parsed_verdict(c, obs, "uncertain")
     assert not v.issues and v.observation_status == "validated"

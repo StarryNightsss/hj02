@@ -74,13 +74,17 @@ class RuleDiagnoser:
                 observed, expected = obs.get("observed_count"), obs.get("expected_count")
                 comparable = (v.get("observation_status") == "validated" and
                               type(observed) is int and type(expected) is int)
-                if (comparable and observed > expected and obs.get("mode") == "exact") or (not comparable and any(w in evidence for w in EXTRA_WORDS)):
+                if "ambiguous_instance_structure" in v.get("issues", []):
+                    failure, localizable = "ambiguous", True
+                elif (comparable and observed > expected and obs.get("mode") == "exact") or (not comparable and any(w in evidence for w in EXTRA_WORDS)):
                     failure, localizable = "wrong_count", False
                 elif (comparable and observed < expected) or (not comparable and any(w in evidence for w in MISSING_WORDS)):
                     failure, localizable = "missing_object", True
             out.append(Diagnosis(
                 v["constraint_id"], failure, localizable,
-                instructions.build(c, failure) if localizable else "",
+                (instructions.grounded_edit(c, list(cmap.values()), "layout", observation=v)
+                 if "ambiguous_instance_structure" in v.get("issues", []) and c else
+                 instructions.build(c, failure) if localizable else ""),
                 f"规则诊断：{ctype.value if ctype else '?'} 类，"
                 f"证据「{v.get('evidence', '')}」；修复难度是路线建议，并非不可修复结论", source="rule",
                 difficulty="high" if not localizable else "unknown" if not evidence else "moderate",

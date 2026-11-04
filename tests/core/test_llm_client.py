@@ -5,6 +5,19 @@ from src.core.ledger import Ledger
 from src.core.llm import ApiError, load_json, parse_error, raise_for_status
 
 
+def test_vision_payload_keeps_original_reference_without_extra_requests(monkeypatch):
+    from src.core.llm import Chat
+    seen = []
+    def complete(self, messages, json_mode=False):
+        seen.append(messages)
+        return '{"verdicts": []}', {}
+    monkeypatch.setattr(Chat, "complete", complete)
+    reference = "https://example.com/original.jpeg?signature=test"
+    assert Chat("https://example.com", "unused", "model").vision_json("inspect", reference) == {"verdicts": []}
+    assert len(seen) == 1
+    assert seen[0][0]["content"][1]["image_url"] == {"url": reference}
+
+
 class FakeResp:
     def __init__(self, status, body):
         self.status_code, self._body, self.url = status, body, "http://x"

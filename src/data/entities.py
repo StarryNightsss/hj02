@@ -37,13 +37,20 @@ class EntityTable:
             entity_id = str(obj.get("entity_id") or f"e{i}")
             if any(r["entity_id"] == entity_id for r in self.rows):
                 raise ValueError("duplicate_entity_id: " + entity_id)
+            aliases = obj.get("aliases", [])
+            if (not isinstance(aliases, list) or any(not isinstance(a, str) or not norm(a)
+                                                    or internal_id(a) for a in aliases)):
+                raise ValueError("invalid_entity_aliases: " + entity_id)
             self.rows.append({**obj, "entity_id": entity_id, "label": label,
                               "description": str(obj.get("description") or label),
-                              "kind": "group"})
+                              "aliases": list(dict.fromkeys(norm(a) for a in aliases)), "kind": "group"})
+        ids = {norm(r["entity_id"]) for r in self.rows}
+        if any(ids & set(r["aliases"]) for r in self.rows):
+            raise ValueError("invalid_entity_aliases: aliases cannot be entity IDs")
 
     def payload(self, prompt):
         return json.dumps({"prompt": prompt, "entities": self.rows,
-                           "binding_rule": "Put readable descriptions in subject/reference/object; put IDs in subject_id/reference_id/object_id. ID-only fields are allowed when names are omitted. Never create a new entity whose name is an internal ID. Same label can identify distinct groups; retain descriptions and roles. Never guess ambiguous identity."}, ensure_ascii=False)
+                           "binding_rule": "Copy the entity description exactly into readable fields; put IDs in subject_id/reference_id/object_id. ID-only fields are preferred when unsure about the name. Only declared unique aliases may replace descriptions; never invent variants or drop group qualifiers. Never create a new entity whose name is an internal ID. Same label can identify distinct groups; never guess ambiguous identity."}, ensure_ascii=False)
 
     def resolve(self, label, explicit=""):
         label = str(label or "").strip()
@@ -59,16 +66,22 @@ class EntityTable:
                 raise ValueError("unknown_entity_id: " + str(explicit))
             row = rows[0]
             if label and norm(label) not in (norm(row["label"]), norm(row["description"])):
-                raise EntityBindingError("entity_label_mismatch", explicit,
-                                         actual_label=label,
-                                         expected_label=row["label"],
-                                         expected_description=row["description"])
+                candidates = self._alias_candidates(label)
+                if norm(label) in row.get("aliases", []) and len(candidates) > 1:
+                    raise ValueError("ambiguous_entity_alias: " + label)
+                if not (norm(label) in row.get("aliases", []) and len(candidates) == 1 and candidates[0] is row):
+                    raise EntityBindingError("entity_label_mismatch", explicit,
+                                             actual_label=label,
+                                             expected_label=row["label"],
+                                             expected_description=row["description"])
             return row
         if not label or internal_id(label):
             raise ValueError("unknown_entity_id_or_empty_label: " + label)
         rows = [r for r in self.rows if norm(label) == norm(r["description"])]
         if not rows:
             rows = [r for r in self.rows if norm(label) == norm(r["label"])]
+        if not rows:
+            rows = self._alias_candidates(label)
         if len(rows) > 1:
             raise ValueError("ambiguous_entity: " + label)
         if rows:
@@ -82,6 +95,10 @@ class EntityTable:
                "kind": "referent", "count": None}
         self.rows.append(row)
         return row
+
+    def _alias_candidates(self, label):
+        return [r for r in self.rows if norm(label) in
+                {norm(r["label"]), norm(r["description"]), *r.get("aliases", [])}]
 
     def bind(self, constraints):
         for index, c in enumerate(constraints):

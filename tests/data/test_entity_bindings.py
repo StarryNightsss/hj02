@@ -11,6 +11,38 @@ from src.data.parser import Parser
 from tests.support import FakeChat, entity_table
 
 
+def test_declared_unique_aliases_bind_without_extra_entities_or_fuzzy_matching():
+    table = EntityTable([{"label": "robot", "description": "red robot", "aliases": ["red robots"]}])
+    assert table.resolve("  RED robots ", "e1")["description"] == "red robot"
+    assert table.resolve("red robots")["entity_id"] == "e1" and len(table.rows) == 1
+    with pytest.raises(ValueError, match="mismatch"):
+        table.resolve("blue robot", "e1")
+    with pytest.raises(ValueError, match="mismatch"):
+        table.resolve("red robotic agent", "e1")
+
+
+def test_ambiguous_or_conflicting_alias_cannot_override_groups_with_an_id():
+    table = EntityTable([{"label": "robot", "description": "red robot", "aliases": ["robots"]},
+                         {"label": "robot", "description": "blue robot", "aliases": ["robots"]}])
+    for explicit in ("", "e1", "e2"):
+        with pytest.raises(ValueError, match="ambiguous"):
+            table.resolve("robots", explicit)
+    assert table.resolve("red robot", "e1")["entity_id"] == "e1"
+    with pytest.raises(ValueError, match="mismatch"):
+        table.resolve("blue robot", "e1")
+
+
+@pytest.mark.parametrize("aliases", ["robots", [""], ["e9"]])
+def test_alias_declaration_must_be_nonempty_names(aliases):
+    with pytest.raises(ValueError, match="invalid_entity_aliases"):
+        EntityTable([{"label": "robot", "aliases": aliases}])
+
+
+def test_declared_alias_cannot_shadow_a_custom_entity_id():
+    with pytest.raises(ValueError, match="invalid_entity_aliases"):
+        EntityTable([{"entity_id": "first", "label": "robot"}, {"label": "cart", "aliases": ["first"]}])
+
+
 def test_same_class_distinct_groups_keep_attributes_and_relation_roles():
     chat = FakeChat(objects=[{"entity_id": "red", "label": "cat", "description": "red cat", "count": 1},
                              {"entity_id": "blue", "label": "cat", "description": "blue cat", "count": 1}],

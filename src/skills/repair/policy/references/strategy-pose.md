@@ -1,2 +1,2 @@
-Keep the current overall arrangement. Change the participants' orientation and
-pose, using their existing structure, to make the required action explicit.
+Keep the current overall arrangement. Make the frozen target requirement clearly
+visible using subject-appropriate structure; do not introduce an unrelated action.

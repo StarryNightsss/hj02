@@ -1,0 +1,47 @@
+{
+  "prompt_id": "ge2_0616",
+  "accepted": false,
+  "stop_reason": "observation_invalid",
+  "selected_round_id": "round_0",
+  "final_local": "images/ge2_0616_r0.jpeg",
+  "ledger": {
+    "exec": 1,
+    "calls": 5,
+    "in_tokens": 11741,
+    "out_tokens": 2633,
+    "secs": 95.29,
+    "token_usage_complete": true
+  },
+  "run": "20261104-120416_round3_cleanup_ge2_0616",
+  "samples": 1,
+  "pipeline_runs": 1,
+  "edits": 0,
+  "additional_reruns": 0,
+  "blocking": [
+    {
+      "constraint_id": "c7",
+      "state": "uncertain",
+      "issues": [
+        "state_observation_conflict"
+      ],
+      "raw_state_present": false
+    },
+    {
+      "constraint_id": "c8",
+      "state": "uncertain",
+      "issues": [
+        "state_observation_conflict"
+      ],
+      "raw_state_present": false
+    },
+    {
+      "constraint_id": "c9",
+      "state": "uncertain",
+      "issues": [
+        "state_observation_conflict"
+      ],
+      "raw_state_present": false
+    }
+  ],
+  "assistant_visual_observation": "Four identifiable bird subjects, one horse, four chairs; main head orientations leftward. Structure quality not independently verified; no accuracy improvement claim."
+}

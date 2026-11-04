@@ -117,7 +117,7 @@ def apply_override(vector, flipped):
     entries = []
     for v in vector:
         if (v.constraint_id in ids and v.state is State.UNC and not v.issues
-                and v.observation.get("protocol") != "grounded-v1"):
+                and v.observation.get("protocol") not in {"grounded-v1", "grounded-v2"}):
             entries.append(Verdict(v.constraint_id, State.SAT,
                                    v.evidence + "（复核通过）", max(v.score, 0.6), v.region,
                                    v.observation, v.observation_status, list(v.issues)))

@@ -1,0 +1,187 @@
+{
+  "source": "outputs/runs/20261104-112228_round3_ge2_0616/trajectories/ge2_0616.json",
+  "source_sha256": "412bf44b8f61fed344b44c3ca7d3165dc3b2b7eba126582eaf796b5c8c567ee0",
+  "kind": "offline_diagnostic_counterfactual_not_a_new_model_response_or_real_run",
+  "api_calls": 0,
+  "image_calls": 0,
+  "changes": [
+    {
+      "constraint_id": "c9",
+      "kind": "hypothetical_bound_role_check"
+    },
+    {
+      "constraint_id": "c10",
+      "role": "subject",
+      "kind": "hypothetical_unique_inventory_link",
+      "source": "c1"
+    },
+    {
+      "constraint_id": "c10",
+      "role": "object",
+      "kind": "hypothetical_unique_inventory_link",
+      "source": "c3"
+    }
+  ],
+  "original": {
+    "protocol_blocked": true,
+    "verdicts": [
+      {
+        "constraint_id": "c1",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c2",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c3",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c4",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c5",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c6",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c7",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c8",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c9",
+        "state": "uncertain",
+        "issues": [
+          "incomplete_checks"
+        ]
+      },
+      {
+        "constraint_id": "c10",
+        "state": "uncertain",
+        "issues": [
+          "missing_participant_count_reference"
+        ]
+      }
+    ]
+  },
+  "hypothetical_metadata_completion": {
+    "protocol_blocked": false,
+    "verdicts": [
+      {
+        "constraint_id": "c1",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c2",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c3",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c4",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c5",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c6",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c7",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c8",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c9",
+        "state": "satisfied",
+        "issues": []
+      },
+      {
+        "constraint_id": "c10",
+        "state": "violated",
+        "issues": []
+      }
+    ]
+  },
+  "visual_facts_unchanged": {
+    "reported_count": 4,
+    "reported_structure": "coherent",
+    "reported_action_facts": {
+      "subject_direction": "right",
+      "object_direction": "left",
+      "subject_relative_position": "ahead",
+      "subject_pose": "static"
+    }
+  },
+  "count_box_pair_ious": [
+    {
+      "a": "i1",
+      "b": "i2",
+      "iou": 0.1443
+    },
+    {
+      "a": "i1",
+      "b": "i3",
+      "iou": 0.0
+    },
+    {
+      "a": "i1",
+      "b": "i4",
+      "iou": 0.0
+    },
+    {
+      "a": "i2",
+      "b": "i3",
+      "iou": 0.152
+    },
+    {
+      "a": "i2",
+      "b": "i4",
+      "iou": 0.0
+    },
+    {
+      "a": "i3",
+      "b": "i4",
+      "iou": 0.2857
+    }
+  ],
+  "assembled_prompt_characters": 12177,
+  "limitations": [
+    "No production change or paid rejudgment. Added role check reflects reported identity binding only, not new pixel evidence.",
+    "Removing report omissions permits a blocking action violation, but incorrect count/structure/direction reports remain unchanged.",
+    "This diagnostic is not a proposal to ignore explicit conflicting roles/references or ambiguous sources."
+  ]
+}

@@ -14,6 +14,44 @@ from tests.support import carrying_constraint, chase_constraint, make_cfg
 from tests.support import count_constraint, grounded_count_observation, parsed_verdict
 
 
+@pytest.mark.parametrize("strategy", ["pose", "layout", "emphasize"])
+def test_count_strategy_does_not_inject_travel_or_pose_details(strategy):
+    c = count_constraint()
+    command = grounded_edit(c, [c], strategy, details={"pose": "dynamic", "orientation": "target"})
+    assert "travel direction" not in command and "followers behind" not in command
+    assert "clearly readable action pose" not in command and "Align orientation" not in command
+    assert '"n": 2' in command and "separately" in command
+
+
+def test_structure_ambiguity_requests_correspondence_repair_not_missing_object():
+    from src.agent.diagnosis import RuleDiagnoser
+    c = count_constraint()
+    obs = grounded_count_observation(c, 2)
+    obs["structure"] = {"state": "incoherent", "evidence": "extra disconnected parts"}
+    verdict = parsed_verdict(c, obs).to_dict()
+    command = grounded_edit(c, [c], "layout", observation=verdict)
+    assert "Do not add isolated" in command and "Add more" not in command
+    diagnosis = RuleDiagnoser().diagnose([verdict], [c])[0]
+    assert diagnosis.failure_type == "ambiguous" and "Do not add isolated" in diagnosis.edit_instruction
+
+
+def test_valid_excess_count_uses_removal_and_keeps_frozen_action():
+    c = count_constraint()
+    verdict = parsed_verdict(c, grounded_count_observation(c, 3)).to_dict()
+    action = chase_constraint()
+    from dataclasses import replace
+    action = replace(action, id="action")
+    command = grounded_edit(c, [c, action], "layout", observation=verdict)
+    assert "Remove only the extra" in command and "Add more" not in command
+    assert action.id in command and action.action_verb in command
+
+
+def test_action_specific_strategy_retains_required_interaction_guidance():
+    c = chase_constraint()
+    command = grounded_edit(c, [c], "layout")
+    assert "coherent travel direction" in command and "followers behind" in command
+
+
 def test_template_not_model_suggestion_reaches_backend():
     class RecordingGen(FakeGenerator):
         def edit(self, image_ref, instruction):

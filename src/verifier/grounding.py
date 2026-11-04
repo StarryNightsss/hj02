@@ -1,7 +1,10 @@
 """Check reported visual anchors and facts, never infer pixels or add requests."""
 import math
+from .evidence import usable_observation
 
-PROTOCOL = "grounded-v1"
+PROTOCOL = "grounded-v2"
+LEGACY_PROTOCOL = "grounded-v1"
+PROTOCOLS = {PROTOCOL, LEGACY_PROTOCOL}
 PURSUIT = {"chase", "chasing", "follow", "following", "run after", "running after"}
 BASIS = {
     "roles": {"identity", "role_assignment"},
@@ -45,10 +48,18 @@ def validate_grounding(obs, constraint, required=False):
     """Return issues. Legacy loading is explicit; live judge requires protocol."""
     if not obs.get("protocol") and not required:
         return []
-    if obs.get("protocol") != PROTOCOL:
+    if obs.get("protocol") not in PROTOCOLS or (required and obs.get("protocol") != PROTOCOL):
         return ["missing_or_unknown_grounding_protocol"]
     c = constraint
     if c.type.value == "count":
+        if obs.get("protocol") == PROTOCOL:
+            structure = obs.get("structure")
+            if (not isinstance(structure, dict) or not _norm(structure.get("evidence"))
+                    or not isinstance(structure.get("state"), str)
+                    or structure.get("state") not in {"coherent", "ambiguous", "incoherent"}):
+                return ["missing_or_invalid_structure_observation"]
+            if structure["state"] != "coherent":
+                return ["ambiguous_instance_structure"]
         if not _entity_matches(obs.get("entity"), c.subject, c.subject_id):
             return ["count_entity_mismatch"]
         rows = obs.get("witnesses") if obs.get("scope") == "witness" else obs.get("instances", [])
@@ -97,23 +108,25 @@ def validate_grounding(obs, constraint, required=False):
 def pursuit_expectation(obs):
     """Derive layout checks from reported facts, never infer image pixels."""
     facts = obs.get("facts")
-    directions = {"left", "right", "up", "down", "unclear"}
+    directions = {"left", "right", "up", "down", "unclear", "mixed"}
     if (not isinstance(facts, dict) or not all(isinstance(facts.get(k), str) for k in
             ("subject_direction", "object_direction", "subject_relative_position", "subject_pose"))
             or facts.get("subject_direction") not in directions
             or facts.get("object_direction") not in directions
-            or facts.get("subject_relative_position") not in {"behind", "ahead", "side_by_side", "unclear"}
-            or facts.get("subject_pose") not in {"active", "static", "unclear"}):
+            or facts.get("subject_relative_position") not in {"behind", "ahead", "side_by_side", "unclear", "mixed"}
+            or facts.get("subject_pose") not in {"active", "static", "unclear", "mixed"}):
         return {}, ["missing_or_invalid_pursuit_facts"]
     a, b, pos = facts["subject_direction"], facts["object_direction"], facts["subject_relative_position"]
     opposite = {("left", "right"), ("right", "left"), ("up", "down"), ("down", "up")}
     relation = ("contradicted" if (a, b) in opposite or pos in ("ahead", "side_by_side") else
-                "supported" if a == b != "unclear" and pos == "behind" else "unclear")
-    pose = {"active": "supported", "static": "contradicted", "unclear": "unclear"}[facts["subject_pose"]]
+                "supported" if a == b and a not in {"unclear", "mixed"} and pos == "behind" else "unclear")
+    pose = {"active": "supported", "static": "contradicted", "unclear": "unclear", "mixed": "unclear"}[facts["subject_pose"]]
     expected = {"roles": "supported", "pose": pose, "relation": relation}
     issues = []
+    if obs.get("protocol") == PROTOCOL:
+        issues.extend(_member_issues(obs))
     # 'behind' is travel order in the reported screen direction, not scene depth.
-    if a == b != "unclear" and pos in ("behind", "ahead"):
+    if a == b and a not in {"unclear", "mixed"} and pos in ("behind", "ahead"):
         s, o = obs["participants"]["subject"]["bbox"], obs["participants"]["object"]["bbox"]
         axis = 0 if a in ("left", "right") else 1
         delta = (s[axis] + s[axis + 2] - o[axis] - o[axis + 2]) / 2
@@ -126,6 +139,45 @@ def pursuit_expectation(obs):
     return expected, issues
 
 
+def member_summary(participants):
+    """Single definition of group summaries; explicit conflicting summaries stay errors."""
+    summary = {}
+    for role, participant in participants.items():
+        members = participant.get("members")
+        if not isinstance(members, list) or not members:
+            return {}, ["missing_or_invalid_member_observations"]
+        keys = {"direction": {"left", "right", "up", "down", "unclear"}}
+        if role == "subject":
+            keys.update(pose={"active", "static", "unclear"},
+                        relative_position={"behind", "ahead", "side_by_side", "unclear"})
+        ids = []
+        for member in members:
+            if (not isinstance(member, dict) or not isinstance(member.get("instance_id"), str)
+                    or not member["instance_id"].strip() or not _norm(member.get("evidence"))
+                    or any(not isinstance(member.get(k), str) or member[k] not in allowed for k, allowed in keys.items())):
+                return {}, ["missing_or_invalid_member_observations"]
+            ids.append(member["instance_id"])
+        if len(set(ids)) != len(ids):
+            return {}, ["duplicate_member_observations"]
+        for key in keys:
+            values = {row[key] for row in members}
+            aggregate = "unclear" if "unclear" in values else next(iter(values)) if len(values) == 1 else "mixed"
+            summary[f"{role}_{key}"] = aggregate
+        if "instance_ids" in participant:
+            expected = participant["instance_ids"]
+            if (not isinstance(expected, list) or not all(isinstance(x, str) for x in expected)
+                    or len(expected) != len(set(expected)) or set(ids) != set(expected)):
+                return {}, ["incomplete_member_coverage"]
+    return summary, []
+
+
+def _member_issues(obs):
+    summary, issues = member_summary(obs["participants"])
+    if issues:
+        return issues
+    return ["group_member_fact_conflict"] if any(obs["facts"].get(k) != v for k, v in summary.items()) else []
+
+
 def _pursuit_issues(obs):
     expected, issues = pursuit_expectation(obs)
     if expected and any(check["state"] != expected[check["key"]] for check in obs["checks"]):
@@ -135,7 +187,7 @@ def _pursuit_issues(obs):
 
 def derive_pursuit_checks(obs, constraint):
     """Explicit facts mode only; contradictory legacy verdicts are never repaired."""
-    if (obs.get("protocol") != PROTOCOL or constraint.type.value != "action"
+    if (obs.get("protocol") not in PROTOCOLS or constraint.type.value != "action"
             or _norm(constraint.action_verb) not in PURSUIT or not constraint.action_object
             or "checks" in obs):
         return ["invalid_fact_decision_mode"]
@@ -163,11 +215,10 @@ def derive_pursuit_checks(obs, constraint):
 
 def repair_focus(verdict, constraint):
     """Only validated model-reported regions; no free instructions or new masks."""
-    if (not verdict or verdict.get("constraint_id") != constraint.id or verdict.get("issues")
-            or verdict.get("observation_status") != "validated"):
+    if not usable_observation(verdict) or verdict.get("constraint_id") != constraint.id:
         return None
     obs = verdict.get("observation", {})
-    if obs.get("protocol") != PROTOCOL or validate_grounding(obs, constraint, required=True):
+    if obs.get("protocol") not in PROTOCOLS or validate_grounding(obs, constraint, required=False):
         return None
     if constraint.type.value == "count":
         rows = obs.get("witnesses") if obs.get("scope") == "witness" else obs.get("instances", [])

@@ -66,8 +66,23 @@ def grounded_edit(target, constraints, strategy="pose", details=None, observatio
             hint = skill.ref("chase-edit.md")
     else:
         hint = _build_raw(target)
+    if target.type is Type.COUNT and observation:
+        from ..verifier.evidence import usable_observation
+        if "ambiguous_instance_structure" in observation.get("issues", []):
+            hint = skill.ref("structure-edit.md")
+        elif usable_observation(observation) and observation.get("observation", {}).get("mode") == "exact":
+            n = observation["observation"].get("observed_count")
+            if type(n) is int and n > target.target_n:
+                hint = remove_object(target)
     strategy_hint = skill.ref(f"strategy-{strategy}.md")
-    extra = " ".join(DETAILS[k][v] for k, v in sorted(details.items()))
+    if target.type is Type.ACTION:
+        strategy_hint += "\n" + skill.ref(f"strategy-{strategy}-action.md")
+    allowed_details = {"identity", "spacing"}
+    if target.type in (Type.ACTION, Type.SPATIAL):
+        allowed_details.add("orientation")
+    if target.type is Type.ACTION or (target.type is Type.ATTRIBUTE and target.attr_kind in ("pose", "state")):
+        allowed_details.add("pose")
+    extra = " ".join(DETAILS[k][v] for k, v in sorted(details.items()) if k in allowed_details)
     participants = {"subject": target.subject, "action_object": target.action_object,
                     "spatial_reference": target.reference}
     from ..verifier.grounding import repair_focus

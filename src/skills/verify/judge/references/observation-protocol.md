@@ -1,84 +1,47 @@
-# 观察优先协议（必需）
+# grounded-v2：最小观察协议
 
-一次请求内先列观察事实，再匹配约束，不新增单独观察调用。
-数量不能照抄目标值。不可辨认或融合的实例不能用“可能被挡住”补足。
-所有verdict增加observation字段，旧的state/score/evidence仍保留。
+每个非shared observation使用protocol=grounded-v2。历史v1仅离线兼容。原始观察由模型填写；默认汇总、唯一引用及固定结论由程序计算，并保留生成记录。不要填写issues/corrections。
 
-## 当前在线协议：grounded-v1
+## 锚点
 
-每个非shared observation必须含"protocol":"grounded-v1"。在线入口会拒绝缺失版本的旧形态；
-历史轨迹读取不重判、不回填。所有区域均为模型观察，不是人工真值，不得为了凑数量编框。
+entity为冻结实体ID，无ID时使用可读名称。bbox为归一化[x1,y1,x2,y2]，左上[0,0]、右下[1,1]，有限且非空；visual_evidence写具体可见身份依据；integrity在独立可辨时写distinct，否则unclear。坐标不是独立视觉真值。
 
-框bbox为归一化[x1,y1,x2,y2]，左上为[0,0]、右下为[1,1]，坐标有限且区域非空。
-实例/参与者锚点必须有visual_evidence（具体可见身份依据）、integrity="distinct"。
-融合、无法辨别的部件或无法可靠定位时写unclear并让结论uncertain；不能把它改名为distinct通过校验。
-两个几乎相同的框不能凭不同ID算两个实例。相似外观但位置分离的实例可分别计数。
-ID使用冻结实体ID；无ID的旧约束使用输入中的可读名称。
-
-## count
+## 数量
 
 ```json
-{"protocol":"grounded-v1","entity":"e1","scope":"complete","observed_count":2,"instances":[{"id":"i1","location":"左侧","identifiable":true,"bbox":[0.1,0.2,0.3,0.6],"visual_evidence":"一个独立可辨的主体","integrity":"distinct"},{"id":"i2","location":"右侧","identifiable":true,"bbox":[0.6,0.2,0.8,0.6],"visual_evidence":"另一处独立可辨的主体","integrity":"distinct"}],"ambiguous":false}
+{"protocol":"grounded-v2","decision_mode":"observe","entity":"e1","scope":"complete","instances":[{"id":"i1","location":"左侧","identifiable":true,"bbox":[0.1,0.2,0.3,0.6],"visual_evidence":"一处可辨主体，核心与部件对应明确","integrity":"distinct"}],"ambiguous":false,"structure":{"state":"coherent","evidence":"未见无法对应的部件；主体身份明确"}}
 ```
 
-observed_count只包含可区分的实例，必须与instances长度一致。每个实例有独立ID和
-具体位置；头/身体/部件对应不清、融合或严重遮挡时ambiguous=true，不猜总数。
-exact/at_least使用complete完整枚举。exist只需要至少一个明确实例，使用见证：
+不用报告目标数量、state或score。observed_count可省略，由instances长度计算；若提供必须与列表一致。id/location唯一，实例严重不清时ambiguous=true。structure必填，state=coherent/ambiguous/incoherent，并给证据；额外部件或融合不能写coherent。
+
+存在性用scope=witness、witnesses列表（其他锚点及structure同上），不提供instances或observed_count。空见证不证明不存在；明确不存在用complete空instances、ambiguous=false及scene_evidence说明检查范围。
+
+同实体已有完整清单时可直接：
+`{"scope":"shared","decision_mode":"observe"}`。
+唯一有效来源由程序选定；source_constraint_id可省略，但如填写必须正确。来源计数不满足目标仍可证明存在，来源观察冲突则不可共享。
+
+## 追随类成员观察
+
+有object的chase/chasing、follow/following、run after/running after使用：
 
 ```json
-{"protocol":"grounded-v1","entity":"e1","scope":"witness","witnesses":[{"id":"i1","location":"左侧","identifiable":true,"bbox":[0.1,0.2,0.3,0.6],"visual_evidence":"一个明确可辨的主体","integrity":"distinct"}],"ambiguous":false}
+{"protocol":"grounded-v2","decision_mode":"facts","participants":{"subject":{"entity":"e1","bbox":[0.6,0.2,0.8,0.7],"visual_evidence":"主体身份明确","integrity":"distinct","members":[{"instance_id":"i1","direction":"left","pose":"active","relative_position":"behind","evidence":"可辨朝向左，呈动态姿态，在目标右侧"}]},"object":{"entity":"e2","bbox":[0.2,0.2,0.4,0.7],"visual_evidence":"目标身份明确","integrity":"distinct","members":[{"instance_id":"i1","direction":"left","evidence":"可见面朝结构指向左侧"}]}}}
 ```
 
-witness不能包含observed_count或instances，不声称列出总体数量；空见证不证明不存在。
-如要判断完全不存在，用complete、observed_count=0、instances=[]且ambiguous=false。
-同时填写scene_evidence，说明检查的画面范围与未找到主体的可见依据。
-同一实体已有完整count观察时，exist可复用它，不另编实例：
+不要再输出facts汇总、checks、state或score。subject成员含instance_id、direction、pose、relative_position、evidence；object成员含instance_id、direction、evidence。方向=left/right/up/down/unclear；姿态=active/static/unclear；相对位置=behind/ahead/side_by_side/unclear。
+
+有完整count清单时成员ID与之对应，必须覆盖整个冻结实体组，不能只选同向成员。没有清单时用角色局部ID；不同entity的i1不表示同一主体。count_source/instance_ids无需重复填写，程序仅在实体、完整成员集合唯一对应有效来源时生成；显式错误仍拒绝。多来源无法确定时不得猜。
+
+程序生成facts：成员全明确且一致用该值；有unclear用unclear；全明确但不同用mixed。旧回答若仍提供facts，必须与成员一致；不会用程序生成的正确汇总覆盖显式相反报告。
+
+## 属性、空间及其他动作
+
+participants键：总有subject；空间增加reference；二元动作增加object。每项check含key、state、evidence、basis、anchors。check.state为supported/contradicted/unclear。顶层state/score可省略，仅在全部必要观察、锚点及检查有效时由程序派生；漏填与显式uncertain/violated、非法状态不同，后者不能当漏填覆盖。属性必需property，空间必需relation，其他动作必需pose和relation。
 
 ```json
-{"scope":"shared","source_constraint_id":"c1"}
+{"protocol":"grounded-v2","participants":{"subject":{"entity":"e1","bbox":[0.1,0.2,0.3,0.6],"visual_evidence":"可辨主体","integrity":"distinct"}},"checks":[{"key":"property","state":"supported","evidence":"主体表面明确为目标颜色","basis":["visible_property"],"anchors":["subject"]}]}
 ```
 
-shared只能引用同一实体的有效complete数量观察，不跨实体、不循环引用。存在一个明确见证
-不代表exact数量正确。不要凭局部结构异常自动
-修改目标数量，也不要把一种物体的部件当成额外完整实例。
+缺失的roles绑定检查在角色锚点合法且ID匹配时由程序生成，只核对已报告的绑定，不证明像素身份正确；显式角色反转/contradicted不被覆盖。其余必需检查不得省略。anchors引用当前角色且包含subject，关系包括全部参与者。basis：property用visible_property；pose用visible_pose/contact/support_surface；relation用relative_layout/orientation/contact/support_surface/attention；可选roles用identity/role_assignment。
 
-## action / spatial / attribute
-
-### 追随类优先使用事实模式
-
-仅适用于有object的chase/chasing、follow/following、run after/running after：
-
-```json
-{"constraint_id":"c10","evidence":"两者朝左，主体处于目标右侧，主体呈动态姿态","observation":{"protocol":"grounded-v1","decision_mode":"facts","participants":{"subject":{"entity":"e1","bbox":[0.6,0.2,0.8,0.7],"visual_evidence":"可辨认的追随主体","integrity":"distinct"},"object":{"entity":"e2","bbox":[0.2,0.2,0.4,0.7],"visual_evidence":"可辨认的目标","integrity":"distinct"}},"facts":{"subject_direction":"left","object_direction":"left","subject_relative_position":"behind","subject_pose":"active"}}}
-```
-
-此模式不输出checks，顶层state/score可省略；程序仅按报告事实推导，不代表程序识别了像素。方向未知用unclear。方向、前后关系与框中心矛盾仍拒绝，不自动改方向或交换角色。不要把事实模式混入其他动作。
-
-同次回答中存在该实体的有效完整count清单时，participants锚点附加count_source（该count约束ID）和instance_ids（参与本动作/属性/空间关系的清单实例ID）。保留bbox及可见证据；引用不替代真实观察。不得引用别的实体、未列出的实例或有歧义的清单。无count清单时不编引用。旧回答无引用仍兼容。
-
-### 其他类型及兼容检查模式
-
-```json
-{"protocol":"grounded-v1","participants":{"subject":{"entity":"e1","bbox":[0.6,0.2,0.8,0.7],"visual_evidence":"可辨认的施动主体","integrity":"distinct"},"object":{"entity":"e2","bbox":[0.2,0.2,0.4,0.7],"visual_evidence":"可辨认的动作对象","integrity":"distinct"}},"facts":{"subject_direction":"left","object_direction":"left","subject_relative_position":"behind","subject_pose":"active"},"checks":[{"key":"roles","state":"supported","evidence":"角色与输入绑定一致","basis":["identity"],"anchors":["subject","object"]},{"key":"pose","state":"supported","evidence":"主体有明确动作姿态","basis":["visible_pose"],"anchors":["subject"]},{"key":"relation","state":"supported","evidence":"同向且主体在沿旅行方向的后方","basis":["relative_layout","orientation"],"anchors":["subject","object"]}]}
-```
-
-check状态仅为supported / contradicted / unclear，每项必须有可见证据。
-action必须提供roles、pose、relation三项；单主体动作的relation描述与支撑面或
-环境的关系，不强行增加另一个主体。spatial提供roles、relation；attribute提供property。
-roles核对谁执行、谁接受；pose核对可见姿态；relation核对动作所需互动/相对布局。
-依据对象的可见部件解释，不对不同对象规定统一肢体数。
-
-participants键严格对应当前约束：总有subject；二元动作增加object；空间增加reference；
-属性与单主体动作不要增加无关角色。每项check的anchors引用这些键并包含subject，
-roles/relation须包含所有当前参与者。basis按检查选择：roles用identity/role_assignment；
-pose用visible_pose/contact/support_surface；relation用relative_layout/orientation/contact/support_surface/attention；
-property用visible_property。仅temporal_change、optional_effect、background不能支撑必需检查。
-追随类facts按action细则填写；其它动作不强加追随事实。属性只提供property检查。
-
-必需项全部supported且证据足够才能satisfied；出现contradicted则violated；
-关键项不清则uncertain。扬尘、模糊、道具、回头、夸张表情等只是可选线索，
-不能无条件成为必要条件。单张图片不必证明距离正在缩小、加速度或速度差。
-没有这些时间证据不等于动作失败，也不应把缺少可选线索伪装成pose/relation矛盾。
-
-观察事实与原文不符时应如实报告。score必须为有限的[0,1]数值；不要通过增加
-背景锐度或饱和度提高某项约束分数。独立画质不在本协议中冒充任务满足度。
+显式填写引用时仍检查同实体、有效来源和成员覆盖。未知/相反报告不能被缺省处理吞掉。单独temporal_change/optional_effect/background不能支持必需检查，不以颜色锐度变化代替任务满足度。

@@ -1,7 +1,9 @@
 """只校验模型提供的可观察证据，不声称识别了图片，也不新增模型请求。"""
 
 from .state import State
-from .grounding import PROTOCOL, validate_grounding, derive_pursuit_checks
+from .evidence import usable_observation
+from .grounding import PROTOCOL, PROTOCOLS, validate_grounding, derive_pursuit_checks
+from .normalization import normalize_local
 
 CHECKS = {"action": ("roles", "pose", "relation"),
           "spatial": ("roles", "relation"), "attribute": ("property",)}
@@ -10,10 +12,10 @@ CHECKS = {"action": ("roles", "pose", "relation"),
 def issue_category(verdict):
     field = lambda key: verdict.get(key) if isinstance(verdict, dict) else getattr(verdict, key)
     issues = set(field("issues") or [])
-    if field("observation_status") == "validated" or (field("observation_status") == "legacy" and not issues):
+    if usable_observation(verdict) or (field("observation_status") == "legacy" and not issues):
         return "usable_observation"
-    if issues & {"ambiguous_instances", "ambiguous_anchor_integrity", "unidentifiable_instance"} and not issues - {
-            "ambiguous_instances", "ambiguous_anchor_integrity", "unidentifiable_instance"}:
+    visual = {"ambiguous_instances", "ambiguous_anchor_integrity", "unidentifiable_instance", "ambiguous_instance_structure"}
+    if issues & visual and not issues - visual:
         return "visual_uncertainty"
     if any("conflict" in code or code == "indistinguishable_instance_regions" for code in issues):
         return "evidence_conflict"
@@ -34,13 +36,16 @@ def validate_observation(verdict, constraint, require_grounding=False):
     if not obs:
         v.issues.append("missing_observation")
         return _uncertain(v)
-    derived = obs.get("decision_mode") == "facts"
-    if derived:
+    normalize_local(v, c)
+    fact_mode = obs.get("decision_mode") == "facts"
+    count_mode = obs.get("decision_mode") == "observe" and c.type.value == "count"
+    derived = fact_mode or count_mode
+    if fact_mode:
         issues = derive_pursuit_checks(obs, c)
         if issues:
             v.issues.extend(issues)
             return _uncertain(v)
-    elif "decision_mode" in obs:
+    elif "decision_mode" in obs and not count_mode:
         v.issues.append("invalid_fact_decision_mode")
         return _uncertain(v)
     if c.type.value == "count":
@@ -108,19 +113,33 @@ def validate_observation(verdict, constraint, require_grounding=False):
     if issues:
         v.issues.extend(issues)
         return _uncertain(v)
-    if obs.get("protocol") == PROTOCOL:
+    if obs.get("protocol") in PROTOCOLS:
         obs["grounding_status"] = "validated"
-    if "invalid_score" in v.issues:
+    if v.issues:
         return _uncertain(v)
     if derived:
+        if v.state is not expected or not v.state_provided:
+            v.corrections.append({"reason": "program_from_enumeration" if count_mode else "program_from_reported_facts",
+                                  "before": v.state.value if v.state_provided else None,
+                                  "after": expected.value})
         v.state = expected
         v.score = {State.SAT: 1.0, State.VIO: 0.0, State.UNC: 0.5}[expected]
+        obs["decision_source"] = "program_from_enumeration" if count_mode else "program_from_reported_facts"
+    elif not v.state_provided and obs.get("protocol") == PROTOCOL:
+        v.corrections.append({"reason": "missing_state_from_validated_checks", "before": None,
+                              "after": expected.value})
+        v.state, v.score = expected, {State.SAT: 1.0, State.VIO: 0.0, State.UNC: 0.5}[expected]
+        obs["decision_source"] = "program_from_validated_checks"
     if v.state is not expected:
-        v.issues.append("state_observation_conflict")
         if expected is State.VIO:
+            v.corrections.append({"reason": "state_observation_conflict", "before": v.state.value,
+                                  "after": State.VIO.value})
             v.state, v.score = State.VIO, 0.0
         else:
+            v.issues.append("state_observation_conflict")
             return _uncertain(v)  # 不自动将模型否定结论升级为满足。
+    if v.issues:
+        return _uncertain(v)
     v.observation_status = "validated"
     return v
 
@@ -132,7 +151,7 @@ def _uncertain(v):
 
 def supported_checks(verdict):
     """只有经解析端验证的必需证据可作为进展依据；旧字段缺失表示未知。"""
-    if verdict.get("observation_status") != "validated" or verdict.get("issues"):
+    if not usable_observation(verdict):
         return {}
     return {c["key"]: c["state"] for c in verdict.get("observation", {}).get("checks", [])
             if c.get("required") is True and c.get("state") in ("supported", "contradicted", "unclear")}
@@ -140,7 +159,7 @@ def supported_checks(verdict):
 
 def target_evidence(verdict):
     """Comparable target facts only; ignore prose, score, URL and image aesthetics."""
-    if not verdict or verdict.get("observation_status") != "validated" or verdict.get("issues"):
+    if not usable_observation(verdict):
         return None
     obs = verdict.get("observation", {})
     n, expected = obs.get("observed_count"), obs.get("expected_count")

@@ -5,6 +5,7 @@ import math
 from .acceptance import assess
 from .observation import supported_checks
 from .quality import quality_key
+from .evidence import usable_observation
 
 
 def choose_candidate(rounds, constraints):
@@ -23,12 +24,12 @@ def choose_candidate(rounds, constraints):
         values = {}
         for v in r.verdicts:
             obs = v.get("observation", {})
-            if (v.get("observation_status") == "validated" and obs.get("mode") == "exact"
+            if (usable_observation(v) and obs.get("mode") == "exact"
                     and type(obs.get("observed_count")) is int and type(obs.get("expected_count")) is int):
                 values[(v["constraint_id"], obs["expected_count"])] = abs(obs["observed_count"] - obs["expected_count"])
         counts.append(values)
     common_counts = set.intersection(*(set(c) for c in counts))
-    evidence_mode = any(v.get("observation_status") == "validated" for r in eligible for v in r.verdicts)
+    evidence_mode = any(usable_observation(v) for r in eligible for v in r.verdicts)
     # Quality only breaks otherwise comparable task outcomes when every member
     # of that cohort has a valid assessment under the same protocol.
     def cohort(r):

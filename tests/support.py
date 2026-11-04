@@ -20,6 +20,7 @@ def grounded_anchor(entity, box):
 def grounded_count_observation(c, n):
     obs = count_observation(n)
     obs.update(protocol=PROTOCOL, entity=c.subject_id or c.subject, scope="complete")
+    obs["structure"] = {"state": "coherent", "evidence": "distinct subjects; no unresolved part correspondence"}
     for i, row in enumerate(obs["instances"]):
         row.update(grounded_anchor(c.subject_id or c.subject,
                                   [(i + .1) / (n + 1), .2, (i + .7) / (n + 1), .7]))
@@ -43,6 +44,10 @@ def grounded_pursuit_observation(c, direction="left"):
     for row in obs["checks"]:
         row["basis"] = [{"roles": "identity", "pose": "visible_pose", "relation": "relative_layout"}[row["key"]]]
         row["anchors"] = ["subject"] if row["key"] == "pose" else ["subject", "object"]
+    obs["participants"]["subject"]["members"] = [{"instance_id": "instance_0", "direction": direction,
+        "pose": "active", "relative_position": "behind", "evidence": "visible participant pose and direction"}]
+    obs["participants"]["object"]["members"] = [{"instance_id": "instance_0", "direction": direction,
+                                                "evidence": "visible target direction"}]
     return obs
 
 

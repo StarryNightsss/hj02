@@ -1,3 +1,3 @@
-Adjust participant spacing and placement to make their roles unambiguous.
-Use one coherent travel direction, with followers behind in that direction.
+Adjust only the target instances' spacing and placement needed for the frozen requirement.
+Keep each required instance separately identifiable, without adding disconnected parts.
 Preserve all explicitly required spatial relations to other objects.

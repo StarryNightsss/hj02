@@ -1,0 +1,38 @@
+{
+  "prompt_id": "ge2_0616",
+  "accepted": false,
+  "stop_reason": "observation_invalid",
+  "selected_round_id": "round_0",
+  "ledger": {
+    "exec": 1,
+    "calls": 5,
+    "in_tokens": 13596,
+    "out_tokens": 3367,
+    "secs": 113.23,
+    "token_usage_complete": true
+  },
+  "final_local": "images/ge2_0616_r0.jpeg",
+  "run": "20261104-112228_round3_ge2_0616",
+  "samples": 1,
+  "pipeline_runs": 1,
+  "rounds": 1,
+  "edits": 0,
+  "additional_reruns": 0,
+  "issues": [
+    {
+      "constraint_id": "c9",
+      "state": "uncertain",
+      "issues": [
+        "incomplete_checks"
+      ]
+    },
+    {
+      "constraint_id": "c10",
+      "state": "uncertain",
+      "issues": [
+        "missing_participant_count_reference"
+      ]
+    }
+  ],
+  "assistant_visual_observation": "Three identifiable bird head/neck-body groups; no fourth independently identifiable subject. This is assistant inspection, not a paid rejudgment or formal annotation."
+}

@@ -3,10 +3,32 @@ import json
 from ..skills.registry import registry
 from .state import State, Verdict
 from .observation import validate_observation, issue_category
+from .evidence import usable_observation
+from .grounding import PROTOCOL, PURSUIT
+from .normalization import record_normalization
 from ..core.provenance import redact
 from copy import deepcopy
 
 VERIFY_SKILL = ("verify", "judge")
+
+
+def redact_response(value):
+    """Keep only known observation check names; auth/config keys stay redacted."""
+    clean = redact(deepcopy(value))
+    original_rows = value.get("verdicts", []) if isinstance(value, dict) else value
+    clean_rows = clean.get("verdicts", []) if isinstance(clean, dict) else clean
+    if not isinstance(original_rows, list) or not isinstance(clean_rows, list):
+        return clean
+    for original, sanitized in zip(original_rows, clean_rows):
+        if not isinstance(original, dict) or not isinstance(sanitized, dict):
+            continue
+        obs, safe_obs = original.get("observation"), sanitized.get("observation")
+        if not isinstance(obs, dict) or not isinstance(safe_obs, dict) or not isinstance(obs.get("checks"), list):
+            continue
+        for row, safe_row in zip(obs["checks"], safe_obs["checks"]):
+            if isinstance(row, dict) and row.get("key") in ("roles", "pose", "relation", "property"):
+                safe_row["key"] = row["key"]
+    return clean
 
 REF_BY_TYPE = {
     "count": "count.md",
@@ -32,8 +54,15 @@ def build_prompt(constraints):
                 refs.append(f"\n## {t} 判定细则\n{body}")
     text = skill.body + "\n".join(refs)
     text += "\n\n" + skill.ref("observation-protocol.md")
-    return text + "\n\n约束列表：\n" + json.dumps(
-        [c.to_dict() for c in constraints], ensure_ascii=False)
+    requests = []
+    for c in constraints:
+        if c.type.value == "count":
+            requests.append({"id": c.id, "type": "count", "subject": c.subject, "subject_id": c.subject_id,
+                             "observation_scope": "witness_or_shared" if c.is_existence else "complete",
+                             "decision_mode": "observe"})
+        else:
+            requests.append(c.to_dict())
+    return text + "\n\n检查清单（数量目标留在程序内，只枚举实际可辨主体）：\n" + json.dumps(requests, ensure_ascii=False)
 
 
 def _index(constraints):
@@ -48,7 +77,8 @@ def parse_output(out, constraints, require_grounding=False):
     for item in (items if isinstance(items, list) else []):
         if not isinstance(item, dict):
             continue
-        v = Verdict.from_dict(item)
+        # Model-supplied provenance cannot pretend an explicit state was absent.
+        v = Verdict.from_dict({**item, "state_provided": "state" in item})
         if v.constraint_id in seen:
             prior = next(x for x in verdicts if x.constraint_id == v.constraint_id)
             prior.state, prior.score, prior.observation_status = State.UNC, 0.5, "invalid"
@@ -61,21 +91,36 @@ def parse_output(out, constraints, require_grounding=False):
             verdicts.append(v)
         else:
             verdicts.append(validate_observation(v, known[v.constraint_id], require_grounding))
+    _count_consistency(verdicts, known)
+    by_id = {v.constraint_id: v for v in verdicts}
     for v in verdicts:
         if v.observation.get("scope") != "shared" or v.issues:
             continue
         c = known[v.constraint_id]
-        source = next((x for x in verdicts if x.constraint_id == v.observation.get("source_constraint_id")), None)
+        source_id = v.observation.get("source_constraint_id")
+        if "source_constraint_id" not in v.observation and c.is_existence:
+            candidates = [x for x in verdicts if known[x.constraint_id].type.value == "count"
+                          and not known[x.constraint_id].is_existence
+                          and (known[x.constraint_id].subject_id or known[x.constraint_id].subject) == (c.subject_id or c.subject)
+                          and usable_observation(x) and x.observation.get("scope") == "complete"]
+            if len(candidates) == 1:
+                source_id = candidates[0].constraint_id
+                v.observation["source_constraint_id"] = source_id
+                record_normalization(v, "source_constraint_id", None, source_id, "unique_entity_inventory")
+        source = by_id.get(source_id) if isinstance(source_id, str) else None
         source_c = known.get(source.constraint_id) if source else None
         entity = lambda row: ("id", row.subject_id) if row.subject_id else ("name", row.subject.strip().lower())
         if (not c.is_existence or not source or not source_c or source_c.type.value != "count"
                 or not c.subject or entity(c) != entity(source_c)
-                or source.observation_status != "validated" or source.issues
+                or not usable_observation(source)
                 or source.observation.get("scope") != "complete"):
             v.observation_status, v.state, v.score = "invalid", State.UNC, 0.5
             v.issues.append("invalid_shared_observation")
             continue
+        count_mode = v.observation.get("decision_mode") == "observe"
         v.observation = deepcopy(source.observation)
+        if count_mode:
+            v.observation["decision_mode"] = "observe"
         v.observation["shared_from"] = source.constraint_id
         validate_observation(v, c, require_grounding)
     for c in constraints:
@@ -84,6 +129,11 @@ def parse_output(out, constraints, require_grounding=False):
                                     observation_status="invalid", issues=["missing_verdict"]))
     order = {c.id: i for i, c in enumerate(constraints)}
     _count_consistency(verdicts, known)
+    for v in verdicts:
+        source_id = v.observation.get("shared_from")
+        if source_id and not usable_observation(by_id.get(source_id)):
+            v.state, v.score, v.observation_status = State.UNC, 0.5, "invalid"
+            v.issues.append("invalid_shared_observation")
     _participant_consistency(verdicts, known)
     return sorted(verdicts, key=lambda v: order[v.constraint_id])
 
@@ -91,18 +141,44 @@ def parse_output(out, constraints, require_grounding=False):
 def _participant_consistency(verdicts, known):
     """Validate explicit inventory links; never claim a box proves pixel truth."""
     by_id = {v.constraint_id: v for v in verdicts}
+    inventories = {}
     for v in verdicts:
-        if v.observation_status != "validated":
+        c = known[v.constraint_id]
+        if c.type.value == "count" and not c.is_existence and usable_observation(v) and v.observation.get("scope") == "complete":
+            inventories.setdefault(c.subject_id or c.subject, []).append(v)
+    for v in verdicts:
+        if not usable_observation(v):
             continue
-        for participant in v.observation.get("participants", {}).values():
+        for role, participant in v.observation.get("participants", {}).items():
+            strict_group = (v.observation.get("protocol") == PROTOCOL and known[v.constraint_id].type.value == "action"
+                            and known[v.constraint_id].action_verb.strip().lower() in PURSUIT)
+            inventory_exists = any(c.type.value == "count" and not c.is_existence
+                                   and (c.subject_id or c.subject) == participant.get("entity") for c in known.values())
+            members = participant.get("members")
+            if strict_group and isinstance(members, list) and members:
+                member_ids = [row["instance_id"] for row in members]
+                candidates = inventories.get(participant.get("entity"), [])
+                if "count_source" in participant:
+                    candidates = [source for source in candidates if source.constraint_id == participant["count_source"]]
+                candidates = [source for source in candidates
+                              if {row["id"] for row in source.observation["instances"]} == set(member_ids)]
+                if len(candidates) == 1:
+                    for key, value in (("count_source", candidates[0].constraint_id), ("instance_ids", member_ids)):
+                        if key not in participant:
+                            participant[key] = value
+                            record_normalization(v, f"participants.{role}.{key}", None, value, "unique_entity_inventory")
             if "count_source" not in participant and "instance_ids" not in participant:
+                if strict_group and inventory_exists:
+                    v.issues.append("missing_participant_count_reference")
+                    v.state, v.score, v.observation_status = State.UNC, 0.5, "invalid"
+                    break
                 continue
             source_id = participant.get("count_source")
             source = by_id.get(source_id) if isinstance(source_id, str) else None
             source_c = known.get(source.constraint_id) if source else None
             ids = participant.get("instance_ids")
             if (not source or not source_c or source_c.type.value != "count"
-                    or source.observation_status != "validated" or source.issues
+                    or not usable_observation(source)
                     or source.observation.get("scope") != "complete"
                     or participant.get("entity") != (source_c.subject_id or source_c.subject)
                     or not isinstance(ids, list) or not ids or not all(isinstance(i, str) for i in ids)
@@ -111,13 +187,17 @@ def _participant_consistency(verdicts, known):
                 v.issues.append("invalid_participant_count_reference")
                 v.state, v.score, v.observation_status = State.UNC, 0.5, "invalid"
                 break
+            if strict_group and set(ids) != {row["id"] for row in source.observation["instances"]}:
+                v.issues.append("incomplete_member_coverage")
+                v.state, v.score, v.observation_status = State.UNC, 0.5, "invalid"
+                break
 
 
 def _count_consistency(verdicts, known):
     groups = {}
     for v in verdicts:
         c = known[v.constraint_id]
-        if c.type.value == "count" and c.subject and v.observation_status == "validated" and not v.issues:
+        if c.type.value == "count" and c.subject and usable_observation(v):
             key = ("id", c.subject_id) if c.subject_id else ("name", c.subject.strip().lower())
             groups.setdefault(key, []).append(v)
     for rows in groups.values():
@@ -169,13 +249,14 @@ class VLMJudge:
             except Exception as exc:
                 attempt.update(status="failed", error_type=type(exc).__name__)
                 raise
-            attempt.update(status="completed", response=redact(deepcopy(out)))
+            attempt.update(status="completed", response=redact_response(out))
             return out
         try:
             verdicts = parse_output(_retry(request), constraints, require_grounding=True)
-            trace.update(status="completed", verdicts=redact([v.to_dict() for v in verdicts]),
+            trace.update(status="completed", verdicts=redact_response([v.to_dict() for v in verdicts]),
                          validation=[{"constraint_id": v.constraint_id, "category": issue_category(v),
                                       "issues": list(v.issues),
+                                      "corrections": deepcopy(v.corrections),
                                       "decision_source": v.observation.get("decision_source", "model_checks")}
                                      for v in verdicts])
             return verdicts

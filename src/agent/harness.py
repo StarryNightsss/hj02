@@ -445,7 +445,7 @@ class Harness:
         if any(v.issues for v in vector.blocking()):
             ws.ledger.record("audit_skipped", reason="invalid_or_conflicting_observation")
             return vector
-        if any(v.observation.get("protocol") == "grounded-v1" for v in vector.blocking()):
+        if any(v.observation.get("protocol") in {"grounded-v1", "grounded-v2"} for v in vector.blocking()):
             ws.ledger.record("audit_skipped", reason="grounded_uncertainty_requires_observation_not_boolean_override")
             return vector
         try:

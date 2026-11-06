@@ -1,0 +1,245 @@
+{
+  "source": "outputs/runs/20261106-002420_round3_ge2_0562_single/trajectories/ge2_0562.json",
+  "source_sha256": "73630a1feb3bf19254413898b247120c187392d753fef70d1d5f7c8fbf87fa72",
+  "mode": "offline_original_response_replay",
+  "api_calls": 0,
+  "image_calls": 0,
+  "original_accepted": false,
+  "original_stop_reason": "too_many_rejects",
+  "counts": {
+    "satisfied": 10,
+    "violated": 1
+  },
+  "protocol_blocked": false,
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 1,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c1",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 1,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c3",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c5",
+      "state": "violated",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 7,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "violated"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c5",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "checks.key",
+          "before": "pose",
+          "after": "property",
+          "reason": "pose_attribute_check_alias"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c10",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "checks.roles",
+          "before": null,
+          "after": {
+            "key": "roles",
+            "state": "supported",
+            "basis": [
+              "role_assignment"
+            ],
+            "anchors": [
+              "subject",
+              "reference"
+            ],
+            "evidence": "Reported entity IDs match frozen role bindings; not independent pixel confirmation."
+          },
+          "reason": "checked_entity_bindings"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    },
+    {
+      "constraint_id": "c11",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "checks.roles",
+          "before": null,
+          "after": {
+            "key": "roles",
+            "state": "supported",
+            "basis": [
+              "role_assignment"
+            ],
+            "anchors": [
+              "subject",
+              "object"
+            ],
+            "evidence": "Reported entity IDs match frozen role bindings; not independent pixel confirmation."
+          },
+          "reason": "checked_entity_bindings"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ]
+    }
+  ],
+  "limitation": "Parser replay only. No agent rerun or edit quality validation. The valid excess-count failure remains."
+}

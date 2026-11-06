@@ -40,6 +40,16 @@ def normalize_local(verdict, constraint):
                     facts[key] = value
                     record_normalization(verdict, "facts." + key, None, value, "member_aggregation")
     checks = obs.get("checks")
+    if (constraint.type.value == "attribute" and constraint.params.get("attr") == "pose"
+            and isinstance(checks, list) and all(isinstance(row, dict) for row in checks)):
+        poses = [row for row in checks if row.get("key") == "pose"]
+        properties = [row for row in checks if row.get("key") == "property"]
+        if poses and properties:
+            # Two explicit judgments must not be collapsed or silently discarded.
+            verdict.issues.append("ambiguous_pose_property_checks")
+        elif len(poses) == 1:
+            poses[0]["key"] = "property"
+            record_normalization(verdict, "checks.key", "pose", "property", "pose_attribute_check_alias")
     if (constraint.type.value in {"spatial", "action"} and obs.get("decision_mode") != "facts"
             and isinstance(checks, list) and all(isinstance(row, dict) for row in checks)
             and not any(row.get("key") == "roles" for row in checks)):

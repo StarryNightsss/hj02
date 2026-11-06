@@ -1,0 +1,41 @@
+{
+  "mode": "offline_saved_normalized_verdicts_not_raw_response_reparse",
+  "source": "outputs/runs/20261106-002420_round3_ge2_0562_single/trajectories/ge2_0562.json",
+  "source_sha256": "73630a1feb3bf19254413898b247120c187392d753fef70d1d5f7c8fbf87fa72",
+  "api_calls": 0,
+  "image_calls": 0,
+  "feedback": {
+    "repairable": [
+      "c5"
+    ],
+    "report_errors": [
+      {
+        "constraint_id": "c9",
+        "category": "report_error",
+        "issues": [
+          "incomplete_checks"
+        ]
+      }
+    ]
+  },
+  "rule_diagnoses": [
+    {
+      "constraint_id": "c5",
+      "failure_type": "wrong_count",
+      "localizable": false,
+      "edit_instruction": "",
+      "reason": "规则诊断：count 类，证据「」；修复难度是路线建议，并非不可修复结论",
+      "source": "rule",
+      "difficulty": "high",
+      "confidence": 0.0,
+      "recommendation": "consider_alternative",
+      "evidence": ""
+    }
+  ],
+  "fake_llm_received_ids": [
+    "c5"
+  ],
+  "original_accepted": false,
+  "original_stop_reason": "too_many_rejects",
+  "limitation": "Intentionally retains historical invalid c9 to test mixed evidence handling. H now fixes this particular format, but other report errors must remain excluded. No new image, real LLM diagnosis or repair-quality claim."
+}

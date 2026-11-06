@@ -9,6 +9,7 @@ satisfaction vector, and provides root-cause diagnosis for failed constraints.
 """
 
 from ...verifier.vector import SatisfactionVector
+from ...verifier.observation import repair_target
 
 
 class VerifyDiagnoseModule:
@@ -27,11 +28,11 @@ class VerifyDiagnoseModule:
     def diagnose(self, vector, constraints, history=()):
         """只对失败分量做根因诊断；全满足时返回空。
 
-        传给诊断器的是阻塞分量的判定，诊断器不应再自行过滤。
+        仅将可修复证据对应的阻塞分量传入诊断器，报告错误保留在原向量。
         """
         if not self.enabled:
             return []
-        blocking = vector.blocking()
+        blocking = [v for v in vector.blocking() if repair_target(v)]
         if not blocking:
             return []
         blocked = [v.to_dict() for v in blocking]

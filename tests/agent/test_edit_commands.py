@@ -14,6 +14,45 @@ from tests.support import carrying_constraint, chase_constraint, make_cfg
 from tests.support import count_constraint, grounded_count_observation, parsed_verdict
 
 
+@pytest.mark.parametrize("observed,operation", [(3, "remove"), (1, "add"), (0, "add")])
+def test_count_inventory_drives_diagnosis_and_bounded_command(observed, operation):
+    from src.agent.diagnosis import RuleDiagnoser
+    from src.verifier.grounding import count_repair_plan
+    c = count_constraint()
+    v = parsed_verdict(c, grounded_count_observation(c, observed)).to_dict()
+    plan = count_repair_plan(v, c)
+    assert plan["operation"] == operation and plan["difference"] == abs(observed - 2)
+    d = RuleDiagnoser().diagnose([v], [c])[0]
+    assert d.localizable and d.confidence > 0 and f"Observed {observed}" in d.evidence
+    command = grounded_edit(c, [c], observation=v)
+    assert '"operation": "' + operation + '"' in command
+    assert "not a command to remove all" in command and "Preserve all non-target" in command
+
+
+@pytest.mark.parametrize("defect", ["invalid", "witness", "wrong_target", "structure", "overlap"])
+def test_count_route_rejects_untrusted_or_unlocalizable_inventory(defect):
+    from src.verifier.grounding import count_repair_plan
+    c = count_constraint()
+    v = parsed_verdict(c, grounded_count_observation(c, 3)).to_dict()
+    obs = v["observation"]
+    if defect == "invalid":
+        v["observation_status"] = "invalid"
+    elif defect == "witness":
+        obs["scope"] = "witness"
+    elif defect == "wrong_target":
+        obs["expected_count"] = 99
+    elif defect == "structure":
+        obs["structure"]["state"] = "ambiguous"
+    else:
+        for i, row in enumerate(obs["instances"]):
+            row["bbox"] = [.1 + i * .05, .2, .6 + i * .05, .8]
+    plan = count_repair_plan(v, c)
+    if defect == "overlap":
+        assert plan is not None and plan["localizable"] is False and not plan["candidates"]
+    else:
+        assert plan is None
+
+
 @pytest.mark.parametrize("strategy", ["pose", "layout", "emphasize"])
 def test_count_strategy_does_not_inject_travel_or_pose_details(strategy):
     c = count_constraint()

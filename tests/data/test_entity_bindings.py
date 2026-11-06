@@ -11,6 +11,55 @@ from src.data.parser import Parser
 from tests.support import FakeChat, entity_table
 
 
+@pytest.mark.parametrize("canonical,variant", [("elephant", "elephants"), ("elephants", "elephant"),
+    ("red cat", "red cats"), ("mouse", "mice"), ("mice", "mouse"), ("person", "people"),
+    ("blue butterfly", "blue butterflies"), ("box", "boxes"), ("glass", "glasses"), ("toy", "toys"),
+    ("sheep", "sheep")])
+def test_unique_number_variants_resolve_to_table_canonical_name(canonical, variant):
+    table = EntityTable([{"label": canonical, "count": 3}])
+    assert table.resolve(variant, "e1")["description"] == canonical
+    assert table.resolve(variant)["entity_id"] == "e1" and len(table.rows) == 1
+    rows = [{"type": "action", "subject": variant, "subject_id": "e1", "params": {"action": "jump"}}]
+    table.bind(rows)
+    assert rows[0]["subject"] == canonical
+    if canonical != variant:
+        assert table.normalizations[0]["before"] == variant
+        assert table.normalizations[0]["after"] == canonical
+
+
+@pytest.mark.parametrize("canonical,wrong", [("glass", "glas"), ("news", "new"), ("sheep", "sheeps"),
+    ("mouse", "mouses"), ("red cat", "blue cats"), ("red cat", "red robotic cats"), ("elephant", "monkeys")])
+def test_number_normalization_never_guesses_unknown_or_conflicting_names(canonical, wrong):
+    table = EntityTable([{"label": canonical}])
+    with pytest.raises(ValueError, match="mismatch"):
+        table.resolve(wrong, "e1")
+
+
+@pytest.mark.parametrize("explicit", ["", "red", "blue"])
+def test_plural_bare_name_cannot_collapse_distinct_groups(explicit):
+    table = EntityTable([{"entity_id": "red", "label": "cat", "description": "red cat"},
+                         {"entity_id": "blue", "label": "cat", "description": "blue cat"}])
+    with pytest.raises(ValueError, match="ambiguous"):
+        table.resolve("cats", explicit)
+    assert table.resolve("red cats", "red")["description"] == "red cat"
+    with pytest.raises(ValueError, match="mismatch"):
+        table.resolve("red cats", "blue")
+
+
+def test_parser_number_variant_keeps_original_trace_and_canonicalizes_roles():
+    chat = FakeChat(objects=[{"label": "elephant", "count": 3}, {"label": "monkey", "count": 1}],
+                    action=[{"type": "action", "subject": "elephants", "subject_id": "e1",
+                             "object_id": "e2", "params": {"action": "jump", "object": "monkeys"}}])
+    parser = Parser(chat)
+    cs = parser.parse("three elephants jumping over a monkey")
+    action = next(c for c in cs if c.type is Type.ACTION)
+    assert (action.subject, action.action_object, action.subject_id, action.object_id) == ("elephant", "monkey", "e1", "e2")
+    assert len(chat.calls) == 4 and len(parser.last_entities) == 2
+    assert parser.last_trace["unbound_constraints"][-1]["subject"] == "elephants"
+    changes = parser.last_trace["binding_normalizations"]
+    assert {x["field"] for x in changes} == {"subject", "params.object"}
+
+
 def test_declared_unique_aliases_bind_without_extra_entities_or_fuzzy_matching():
     table = EntityTable([{"label": "robot", "description": "red robot", "aliases": ["red robots"]}])
     assert table.resolve("  RED robots ", "e1")["description"] == "red robot"
@@ -132,7 +181,7 @@ def test_parser_id_only_attributes_and_spatial_are_not_dropped():
     chat = FakeChat([{"label": "person", "count": 1}, {"label": "robot", "count": 1}],
                     attributes=[{"type": "attribute", "subject_id": "e1", "params": {"attr": "color", "value": "red"}}],
                     relations=[{"subject_id": "e1", "reference_id": "e2", "relation": "left of"}])
-    cs = Parser(chat).parse("task")
+    cs = Parser(chat).parse("a red person left of a robot")
     attr = next(c for c in cs if c.type is Type.ATTRIBUTE)
     spatial = next(c for c in cs if c.type is Type.SPATIAL)
     assert attr.subject == spatial.subject == "person"

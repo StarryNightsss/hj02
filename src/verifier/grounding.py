@@ -92,8 +92,12 @@ def validate_grounding(obs, constraint, required=False):
             return ["participant_role_entity_mismatch"]
     for check in obs.get("checks", []):
         basis, anchors = check.get("basis"), check.get("anchors")
+        allowed_basis = BASIS.get(check["key"], set())
+        if (obs.get("protocol") == PROTOCOL and c.type.value == "attribute"
+                and c.params.get("attr") == "pose" and check["key"] == "property"):
+            allowed_basis = allowed_basis | BASIS["pose"]
         if (not isinstance(basis, list) or not basis or not all(isinstance(x, str) for x in basis)
-                or not set(basis) & BASIS.get(check["key"], set())):
+                or not set(basis) & allowed_basis):
             return ["unsupported_check_basis"]
         if (not isinstance(anchors, list) or not anchors or not all(isinstance(x, str) for x in anchors)
                 or not set(anchors) <= set(participants) or "subject" not in anchors):
@@ -211,6 +215,38 @@ def derive_pursuit_checks(obs, constraint):
                                         ("relation", "relative_layout"))]
     obs["decision_source"] = "program_from_reported_facts"
     return []
+
+
+def count_repair_plan(verdict, constraint):
+    """Bounded count route from a checked inventory, never independent detection."""
+    if constraint.type.value != "count" or not usable_observation(verdict):
+        return None
+    obs = verdict.get("observation", {})
+    rows, n = obs.get("instances", []), obs.get("observed_count")
+    if (obs.get("protocol") != PROTOCOL or obs.get("scope") != "complete"
+            or obs.get("mode") != "exact" or obs.get("ambiguous") is not False
+            or not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows)
+            or type(n) is not int or n != len(rows)
+            or obs.get("expected_count") != constraint.target_n
+            or validate_grounding(obs, constraint, required=True)):
+        return None
+    ids = [row.get("id") for row in rows]
+    if any(not isinstance(i, str) or not i for i in ids) or len(set(ids)) != len(ids):
+        return None
+    delta = n - constraint.target_n
+    if not delta:
+        return None
+    def contains_center(a, b):
+        x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        return a[0] <= x <= a[2] and a[1] <= y <= a[3]
+    candidates = [row for row in rows if all(
+        other is row or not (contains_center(row["bbox"], other["bbox"])
+                             or contains_center(other["bbox"], row["bbox"])) for other in rows)]
+    return {"observed": n, "target": constraint.target_n, "difference": abs(delta),
+            "operation": "remove" if delta > 0 else "add",
+            "localizable": delta < 0 or len(candidates) >= delta,
+            "candidates": [{"id": row["id"], "reported_box": row["bbox"]} for row in candidates] if delta > 0 else [],
+            "basis": "validated_model_inventory_not_independent_detection"}
 
 
 def repair_focus(verdict, constraint):

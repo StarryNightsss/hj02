@@ -1,0 +1,93 @@
+{
+  "source": "outputs/runs/20261106-002420_round3_ge2_0562_single/trajectories/ge2_0562.json",
+  "prompt_id": "ge2_0562",
+  "prompt": "a checkered suitcase to the right of a white lion jumping over six sheeps",
+  "accepted": false,
+  "stop_reason": "too_many_rejects",
+  "ledger": {
+    "exec": 1,
+    "calls": 13,
+    "in_tokens": 100967,
+    "out_tokens": 5995,
+    "secs": 154.65,
+    "token_usage_complete": true
+  },
+  "round_count": 1,
+  "decision_count": 8,
+  "rejected_edits": 8,
+  "verdict_counts": {
+    "satisfied": 9,
+    "violated": 1,
+    "uncertain": 1
+  },
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c5",
+      "state": "violated",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c9",
+      "state": "uncertain",
+      "observation_status": "invalid",
+      "issues": [
+        "incomplete_checks"
+      ]
+    },
+    {
+      "constraint_id": "c10",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c11",
+      "state": "satisfied",
+      "observation_status": "validated",
+      "issues": []
+    }
+  ]
+}

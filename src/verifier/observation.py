@@ -1,7 +1,7 @@
 """只校验模型提供的可观察证据，不声称识别了图片，也不新增模型请求。"""
 
 from .state import State
-from .evidence import usable_observation
+from .evidence import usable_observation, field as evidence_field
 from .grounding import PROTOCOL, PROTOCOLS, validate_grounding, derive_pursuit_checks
 from .normalization import normalize_local
 
@@ -10,7 +10,7 @@ CHECKS = {"action": ("roles", "pose", "relation"),
 
 
 def issue_category(verdict):
-    field = lambda key: verdict.get(key) if isinstance(verdict, dict) else getattr(verdict, key)
+    field = lambda key: evidence_field(verdict, key, "legacy" if key == "observation_status" else None)
     issues = set(field("issues") or [])
     if usable_observation(verdict) or (field("observation_status") == "legacy" and not issues):
         return "usable_observation"
@@ -27,6 +27,21 @@ def protocol_blocked(verdicts):
     field = lambda v, key: v.get(key) if isinstance(v, dict) else getattr(v, key)
     blockers = [v for v in verdicts if getattr(field(v, "state"), "value", field(v, "state")) != "satisfied"]
     return bool(blockers) and all(issue_category(v) in {"evidence_conflict", "report_error"} for v in blockers)
+
+
+def repair_target(verdict):
+    """Same evidence boundary for diagnosis, target lists and execution."""
+    state = evidence_field(verdict, "state")
+    return (getattr(state, "value", state) in {"violated", "uncertain"}
+            and issue_category(verdict) in {"usable_observation", "visual_uncertainty"})
+
+
+def repair_feedback(verdicts):
+    rows = [v.to_dict() if hasattr(v, "to_dict") else v for v in verdicts]
+    return {"repairable": [v["constraint_id"] for v in rows if repair_target(v)],
+            "report_errors": [{"constraint_id": v["constraint_id"], "category": issue_category(v),
+                               "issues": v.get("issues", [])}
+                              for v in rows if v["state"] != "satisfied" and not repair_target(v)]}
 
 
 def validate_observation(verdict, constraint, require_grounding=False):
@@ -69,7 +84,8 @@ def validate_observation(verdict, constraint, require_grounding=False):
             ids.append(item.get("id"))
             locations.append(item.get("location"))
         if (any(not isinstance(x, str) or not x.strip() for x in ids + locations)
-                or len(set(ids)) != len(ids) or len(set(locations)) != len(locations) or n != len(ids)):
+                or len(set(ids)) != len(ids)
+                or (obs.get("protocol") != PROTOCOL and len(set(locations)) != len(locations)) or n != len(ids)):
             v.issues.append("count_instance_mismatch")
             return _uncertain(v)
         if witness and not n:

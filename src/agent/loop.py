@@ -11,13 +11,14 @@
 """
 
 import json
+import hashlib
 import time
 from dataclasses import dataclass, field
 
 from ..core.errors import BudgetExceeded, HarnessError, classify
 from ..core.execution import ImageExecutor
 from ..skills.registry import registry
-from ..verifier.observation import target_change, protocol_blocked
+from ..verifier.observation import target_change, repair_target, repair_feedback
 from .loop_policy import LoopPolicy, clamp_context
 
 MAX_TOOL_RETRY = 1
@@ -77,6 +78,7 @@ class LoopState:
     known_images: set = field(default_factory=set)
     current_image: str = ""
     rejects: int = 0
+    rejected_requests: set = field(default_factory=set)
 
     def accept_image(self, image):
         self.current_image = image
@@ -160,11 +162,13 @@ class AgentLoop:
 
         reject = self._precheck(st, name, args)
         if reject:
+            stop = self._remember_rejection(st, ws, name, args, reject)
             st.messages.append(_tool_msg(reject))
             st.history.append({"tool": name, "arguments": args,
                                "result": {"error": reject["code"]}})
             ws.ledger.record("tool_rejected", tool=name, arguments=args, reason=reject["code"])
-            return self._count_reject(st)
+            counted = self._count_reject(st)
+            return stop or counted
 
         source_image = args.get("image", st.current_image)
         result, err = self._execute(tool, args, ws)
@@ -192,6 +196,27 @@ class AgentLoop:
             return "budget_exhausted"
         return None
 
+    def _remember_rejection(self, st, ws, name, args, reject):
+        """One correction opportunity per unchanged rejected request/evidence."""
+        source = next((r for r in reversed(ws.rounds)
+                       if r.verified and r.image == args.get("image", st.current_image)), None)
+        evidence = source.verdicts if source else ws.current_feedback.get("verdicts", [])
+        snapshot = {"name": name, "args": args, "reason": reject["code"],
+                    "evidence": evidence, "actions": self.policy.actions,
+                    "generates": self.policy.generates}
+        fingerprint = hashlib.sha256(json.dumps(snapshot, sort_keys=True, default=str).encode()).hexdigest()
+        repeated = fingerprint in st.rejected_requests
+        st.rejected_requests.add(fingerprint)
+        reject.update(repair_feedback(evidence))
+        reject["next_step"] = ("Use another repairable target or correct arguments; unchanged rejected requests stop on repetition. "
+                               "Report errors cannot be fixed by editing pixels.")
+        reason = "repeated_rejection" if repeated else None
+        if reject["code"] == "unreliable_target_feedback" and evidence and not reject["repairable"]:
+            reason = "no_repair_targets"
+        ws.ledger.record("rejection_route", reason=reject["code"], repeated=repeated,
+                         repairable=reject["repairable"], stop_reason=reason)
+        return reason
+
     def _precheck(self, st, name, args):
         """执行前的检查，返回拒绝载荷或 None。"""
         bad = _unknown_image(args, st.known_images)
@@ -215,7 +240,7 @@ class AgentLoop:
                     if source is None:
                         return _reject_payload("unverified_parent", "只能从已有完整判定的父图编辑")
                     source_target = next((v for v in source.verdicts if v["constraint_id"] == target.id), None)
-                    if source_target and protocol_blocked([source_target]):
+                    if source_target is None or (not repair_target(source_target) and source_target["state"] != "satisfied"):
                         return _reject_payload("unreliable_target_feedback", "反馈存在协议或事实冲突，不能靠编辑图片修复输出格式")
                     if any(v["constraint_id"] == target.id and v["state"] == "satisfied"
                            for v in source.verdicts):

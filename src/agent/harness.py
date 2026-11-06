@@ -8,7 +8,7 @@ from ..core.execution import bind_executor
 from ..core.images import mirror
 from ..verifier.vector import SatisfactionVector
 from ..verifier.acceptance import assess, final_selection
-from ..verifier.observation import target_change, protocol_blocked
+from ..verifier.observation import target_change, protocol_blocked, repair_feedback
 from ..verifier.quality import QualityReviewer
 from .instructions import grounded_edit, source_verdict
 from .auditor import UncertaintyAuditor, apply_override
@@ -130,6 +130,7 @@ class Harness:
                                    "unlocalizable": sum(d.get("localizable") is False
                                                         for d in row.diagnosis),
                                    "verdicts": ws.final_verdicts, "diagnosis": row.diagnosis,
+                                   **repair_feedback(v),
                                    "accepted": ws.accepted, "regressed": [], "newly_satisfied": []}
         if ws.accepted:
             ws.stop_reason = "accepted"
@@ -263,6 +264,7 @@ class Harness:
                     "newly_satisfied": sorted(after - before),
                     "regressed": sorted(before - after),
                     "observation_invalid": protocol_blocked(v),
+                    **repair_feedback(v),
                     "accepted": self._validate(ws, v)}
 
         records[image] = feedback(image, vector, diagnoses)
@@ -580,6 +582,7 @@ def _render_state(prompt, constraints, vector, diagnoses, budget, image=""):
             for v in vector
         ],
         "阻塞约束": vector.blocking_ids(),
+        "修复目标与报告问题": repair_feedback(vector),
         "根因诊断": _diagnosis_view(diagnoses),
         "预算": {"图像执行上限": budget, "已用": 1},
         "说明": ("约束已冻结不可修改。调用工具时必须使用上面「当前图url」里的真实地址，"

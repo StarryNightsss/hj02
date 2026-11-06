@@ -60,3 +60,7 @@ keeping their pose and position unchanged.
 - 剩下的问题确实是布局级的，编辑做不到
 
 **放弃前先 `rollback` 回最好那轮**，那样交付的图不会更差。
+
+## 拒绝后的调整
+
+拒绝反馈会列出当前父图的repairable和report_errors。选择其他有效目标或修正参数；不要以更换措辞重复相同请求。相同参数、父图证据和预算状态下再次被拒时会以repeated_rejection提前停止；仅剩无效报告目标时以no_repair_targets停止，不要求为凑尝试次数强行编辑。证据、父图或合法参数变化后重新检查，历史拒绝不是永久禁用。

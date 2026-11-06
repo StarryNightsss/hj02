@@ -3,13 +3,72 @@
 from src.data.parser import Parser
 from tests.fakes import FakeParser
 from tests.support import FakeChat
+import pytest
+from src.data.constraints import Type
+from src.data.spatial import SpatialSourceError
+
+
+@pytest.mark.parametrize("phrase,relation", [("behind", "behind"), ("in front of", "in_front_of"),
+    ("under", "below"), ("on top of", "above"), ("above", "above"), ("near", "near"),
+    ("inside", "inside"), ("to the right of", "right_of"), ("on the left of", "left_of")])
+def test_spatial_source_preserves_explicit_phrases_and_role_order(phrase, relation):
+    prompt = f"a cat {phrase} a box"
+    row = {"subject": "cat", "relation": relation, "reference": "box", "source_text": prompt}
+    parser = Parser(FakeChat(objects=[{"label": "cat", "count": 1}, {"label": "box", "count": 1}], relations=[row]))
+    cs = parser.parse(prompt)
+    spatial = [c for c in cs if c.type is Type.SPATIAL]
+    assert len(spatial) == 1 and spatial[0].relation == relation
+    assert (spatial[0].subject_id, spatial[0].reference_id) == ("e1", "e2")
+    assert parser.last_trace["spatial_source"]["accepted"] and not parser.last_trace["spatial_source"]["rejected"]
+
+
+def test_spatial_source_excludes_inferred_extra_without_losing_explicit_requirement():
+    chat = FakeChat(objects=[{"label": "robot", "count": 1}, {"label": "cat", "count": 2}, {"label": "box", "count": 1}],
+        relations=[{"subject": "robot", "relation": "behind", "reference": "cat"},
+                   {"subject": "cat", "relation": "in_front_of", "reference": "box"}],
+        action=[{"type": "action", "subject": "cats", "params": {"action": "jump", "object": "box"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a robot behind two cats jumping over a box")
+    assert [c.relation for c in cs if c.type is Type.SPATIAL] == ["behind"]
+    assert len([c for c in cs if c.type is Type.ACTION]) == 1 and len(chat.calls) == 4
+    rejected = parser.last_trace["spatial_source"]["rejected"]
+    assert len(rejected) == 1 and rejected[0]["constraint"]["params"]["relation"] == "in_front_of"
+    assert len(parser.last_trace["requests"][2]["response"]["constraints"]) == 2
+
+
+@pytest.mark.parametrize("defect", ["reversed", "missing", "invented_quote", "partial_quote", "negated"])
+def test_spatial_source_reports_ambiguous_or_missing_requirements(defect):
+    prompt = "a cat behind a box"
+    row = {"subject": "cat", "relation": "behind", "reference": "box"}
+    if defect == "reversed":
+        row.update(subject="box", reference="cat")
+    elif defect == "invented_quote":
+        row["source_text"] = "a cat in front of a box"
+    elif defect == "partial_quote":
+        row["source_text"] = "behind"
+    elif defect == "negated":
+        prompt = "a cat is not behind a box"
+    parser = Parser(FakeChat(objects=[{"label": "cat", "count": 1}, {"label": "box", "count": 1}],
+                             relations=[] if defect == "missing" else [row]))
+    with pytest.raises(SpatialSourceError):
+        parser.parse(prompt)
+    assert parser.last_trace["stage"] == "spatial_source" and parser.last_trace["error"]["code"] == "spatial_source_error"
+
+
+def test_action_over_does_not_become_an_independent_above_requirement():
+    parser = Parser(FakeChat(objects=[{"label": "cat", "count": 1}, {"label": "box", "count": 1}],
+        relations=[{"subject": "cat", "relation": "above", "reference": "box"}],
+        action=[{"type": "action", "subject": "cat", "params": {"action": "jump", "object": "box"}}]))
+    cs = parser.parse("a cat jumping over a box")
+    assert not any(c.type is Type.SPATIAL for c in cs) and any(c.type is Type.ACTION for c in cs)
+    assert parser.last_trace["spatial_source"]["rejected"]
 
 
 def test_parse_failure_retains_responses_field_and_expected_names():
     import pytest
     from src.data.entities import EntityBindingError
     chat = FakeChat(objects=[{"label": "robot", "description": "blue robot", "count": 1}],
-                    attributes=[{"subject": "robots", "subject_id": "e1",
+                    attributes=[{"subject": "carts", "subject_id": "e1",
                                  "params": {"attr": "color", "value": "blue"}}])
     parser = Parser(chat)
     with pytest.raises(EntityBindingError, match="entity_label_mismatch: e1"):
@@ -18,11 +77,11 @@ def test_parse_failure_retains_responses_field_and_expected_names():
     assert len(chat.calls) == len(trace["requests"]) == 4
     assert trace["status"] == "failed" and trace["stage"] == "binding"
     assert trace["error"] == {"code": "entity_label_mismatch", "entity_id": "e1",
-                              "actual_label": "robots", "expected_label": "robot",
+                              "actual_label": "carts", "expected_label": "robot",
                               "expected_description": "blue robot", "constraint_index": 2,
                               "constraint_type": "attribute", "field": "subject"}
-    assert trace["requests"][1]["response"]["constraints"][0]["subject"] == "robots"
-    assert trace["unbound_constraints"][2]["subject"] == "robots"
+    assert trace["requests"][1]["response"]["constraints"][0]["subject"] == "carts"
+    assert trace["unbound_constraints"][2]["subject"] == "carts"
     chat.attributes.clear()
     parser.parse("a blue robot")
     assert parser.last_trace["status"] == "completed"

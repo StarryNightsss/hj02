@@ -20,6 +20,93 @@ def _attribute_without_state():
     return c, {"constraint_id": c.id, "observation": observation}
 
 
+@pytest.mark.parametrize("defect", ["none", "duplicate_id", "duplicate_box", "empty_location", "count_mismatch", "legacy"])
+def test_shared_location_text_does_not_replace_grounded_instance_identity(defect):
+    c = count_constraint()
+    obs = grounded_count_observation(c, 3)
+    for row in obs["instances"]:
+        row["location"] = "same general area"
+    if defect == "duplicate_id":
+        obs["instances"][1]["id"] = obs["instances"][0]["id"]
+    elif defect == "duplicate_box":
+        obs["instances"][1]["bbox"] = obs["instances"][0]["bbox"]
+    elif defect == "empty_location":
+        obs["instances"][0]["location"] = ""
+    elif defect == "count_mismatch":
+        obs["observed_count"] = 4
+    elif defect == "legacy":
+        obs["protocol"] = "grounded-v1"
+    v = parsed_verdict(c, obs)
+    if defect == "none":
+        assert v.state is State.VIO and not v.issues and v.observation_status == "validated"
+    else:
+        assert v.state is State.UNC and v.issues
+
+
+def _pose_reuse_pair():
+    from tests.support import grounded_anchor
+    pose = Constraint("pose", Type.ATTRIBUTE, "jumping", "subject", {"attr": "pose", "value": "jumping"}, "e1")
+    action = Constraint("action", Type.ACTION, "jump over", "subject", {"action": "jump", "object": "target"}, "e1", "", "e2")
+    anchor = grounded_anchor("e1", [.1, .1, .4, .4])
+    prop = {"protocol": "grounded-v2", "participants": {"subject": deepcopy(anchor)}, "checks": [
+        {"key": "property", "state": "supported", "evidence": "airborne jumping posture",
+         "basis": ["visible_pose"], "anchors": ["subject"]}]}
+    obs = {"protocol": "grounded-v2", "participants": {"subject": deepcopy(anchor),
+        "object": grounded_anchor("e2", [.2, .6, .8, .9])}, "checks": [
+        {"key": "relation", "state": "supported", "evidence": "above target without contact",
+         "basis": ["relative_layout"], "anchors": ["subject", "object"]}]}
+    return [pose, action], {"verdicts": [{"constraint_id": "pose", "observation": prop},
+                                         {"constraint_id": "action", "observation": obs}]}
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_missing_action_pose_reuses_unique_checked_property_without_mutating_raw(reverse):
+    cs, raw = _pose_reuse_pair()
+    if reverse:
+        raw["verdicts"].reverse()
+    before = deepcopy(raw)
+    v = next(v for v in parse_output(raw, cs, True) if v.constraint_id == "action")
+    assert v.state is State.SAT and not v.issues and raw == before
+    assert v.observation["pose_source"] == "pose"
+    assert any(x.get("reason") == "validated_same_image_pose_property" for x in v.corrections)
+    assert {x["key"] for x in v.observation["checks"]} == {"roles", "pose", "relation"}
+
+
+@pytest.mark.parametrize("defect", ["wrong_entity", "wrong_semantics", "different_box", "missing_source", "bad_source", "bad_reference", "unclear_source", "negative_source", "multiple_sources", "missing_relation", "explicit_pose", "explicit_uncertain", "explicit_negative", "legacy_source"])
+def test_pose_reuse_preserves_strict_source_and_target_boundaries(defect):
+    from dataclasses import replace
+    cs, raw = _pose_reuse_pair()
+    source, target = raw["verdicts"]
+    if defect == "wrong_entity":
+        cs[0] = replace(cs[0], subject_id="other")
+        source["observation"]["participants"]["subject"]["entity"] = "other"
+    elif defect == "wrong_semantics":
+        cs[0] = replace(cs[0], params={"attr": "pose", "value": "sitting"})
+    elif defect == "different_box":
+        source["observation"]["participants"]["subject"]["bbox"] = [.5, .1, .9, .4]
+    elif defect == "missing_source":
+        raw["verdicts"].remove(source)
+    elif defect == "bad_source":
+        source["observation"]["checks"][0]["anchors"] = ["unknown"]
+    elif defect == "bad_reference":
+        source["observation"]["participants"]["subject"].update(count_source="unknown", instance_ids=["i1"])
+    elif defect in {"unclear_source", "negative_source"}:
+        source["observation"]["checks"][0]["state"] = "unclear" if defect == "unclear_source" else "contradicted"
+    elif defect == "multiple_sources":
+        cs.append(replace(cs[0], id="pose2"))
+        raw["verdicts"].append({**deepcopy(source), "constraint_id": "pose2"})
+    elif defect == "missing_relation":
+        target["observation"]["checks"] = []
+    elif defect == "explicit_pose":
+        target["observation"]["checks"].append({**deepcopy(source["observation"]["checks"][0]), "key": "pose", "state": "unclear"})
+    elif defect in {"explicit_uncertain", "explicit_negative"}:
+        target["state"] = "uncertain" if defect == "explicit_uncertain" else "violated"
+    else:
+        source["observation"]["protocol"] = "grounded-v1"
+    v = next(v for v in parse_output(raw, cs, True) if v.constraint_id == "action")
+    assert v.state is not State.SAT and "pose_source" not in v.observation
+
+
 @pytest.mark.parametrize("check_state,expected", [("supported", State.SAT), ("contradicted", State.VIO), ("unclear", State.UNC)])
 def test_missing_state_derived_only_after_validated_checks(check_state, expected):
     c, row = _attribute_without_state()
@@ -73,6 +160,65 @@ def test_missing_state_does_not_upgrade_legacy_ungrounded_observation():
     row["observation"].pop("protocol")
     v = parse_output({"verdicts": [row]}, [c])[0]
     assert v.state is State.UNC and "state_observation_conflict" in v.issues
+
+
+@pytest.mark.parametrize("key", ["pose", "property"])
+@pytest.mark.parametrize("state,expected", [("supported", State.SAT), ("contradicted", State.VIO), ("unclear", State.UNC)])
+def test_pose_attribute_checks_preserve_reported_judgment(key, state, expected):
+    c, row = _attribute_without_state()
+    c = Constraint(c.id, Type.ATTRIBUTE, "jumping pose", c.subject, {"attr": "pose", "value": "jumping"}, c.subject_id)
+    check = row["observation"]["checks"][0]
+    check.update(key=key, state=state, basis=["visible_pose"], evidence="Reported body posture")
+    original = deepcopy(row)
+    v = parse_output({"verdicts": [row]}, [c], require_grounding=True)[0]
+    assert v.state is expected and v.observation_status == "validated" and not v.issues
+    assert row == original
+    assert v.observation["checks"][0]["key"] == "property"
+    assert v.observation["checks"][0]["basis"] == ["visible_pose"]
+    aliases = [x for x in v.corrections if x.get("reason") == "pose_attribute_check_alias"]
+    assert len(aliases) == (key == "pose")
+
+
+@pytest.mark.parametrize("defect", ["wrong_entity", "bad_box", "missing_evidence", "bad_basis", "bad_anchor", "duplicate_pose", "conflicting_property", "explicit_uncertain", "legacy"])
+def test_pose_alias_does_not_bypass_invalid_or_conflicting_evidence(defect):
+    c, row = _attribute_without_state()
+    c = Constraint(c.id, Type.ATTRIBUTE, "pose", c.subject, {"attr": "pose", "value": "sitting"}, c.subject_id)
+    obs = row["observation"]
+    check = obs["checks"][0]
+    check.update(key="pose", basis=["visible_pose"])
+    if defect == "wrong_entity":
+        obs["participants"]["subject"]["entity"] = "other"
+    elif defect == "bad_box":
+        obs["participants"]["subject"]["bbox"] = []
+    elif defect == "missing_evidence":
+        check["evidence"] = ""
+    elif defect == "bad_basis":
+        check["basis"] = ["relative_layout"]
+    elif defect == "bad_anchor":
+        check["anchors"] = ["unknown"]
+    elif defect == "duplicate_pose":
+        obs["checks"].append(deepcopy(check))
+    elif defect == "conflicting_property":
+        obs["checks"].append({**check, "key": "property", "state": "contradicted"})
+    elif defect == "explicit_uncertain":
+        row["state"] = "uncertain"
+    else:
+        obs["protocol"] = "grounded-v1"
+    v = parse_output({"verdicts": [row]}, [c], require_grounding=True)[0]
+    assert v.state is State.UNC and v.observation_status == "invalid" and v.issues
+    if defect == "conflicting_property":
+        assert "ambiguous_pose_property_checks" in v.issues
+
+
+@pytest.mark.parametrize("attr", ["color", "material", "pattern"])
+@pytest.mark.parametrize("key", ["pose", "property"])
+def test_pose_evidence_cannot_establish_unrelated_attribute(attr, key):
+    c, row = _attribute_without_state()
+    c = Constraint(c.id, Type.ATTRIBUTE, "property", c.subject, {"attr": attr, "value": "target"}, c.subject_id)
+    row["observation"]["checks"][0].update(key=key, basis=["visible_pose"])
+    v = parse_output({"verdicts": [row]}, [c], require_grounding=True)[0]
+    assert v.state is State.UNC and v.observation_status == "invalid" and v.issues
+    assert not any(x.get("reason") == "pose_attribute_check_alias" for x in v.corrections)
 
 
 def test_count_observation_mode_derives_total_and_judgment_without_showing_target():

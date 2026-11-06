@@ -237,6 +237,53 @@ def test_loop_rejects_early_generate():
     assert next(h for h in out["history"] if "result" in h)["result"]["error"] == "generate_too_early"
 
 
+def test_identical_precheck_rejection_stops_after_one_adjustment_opportunity():
+    call = {"tool_calls": [{"name": "generate", "arguments": {"prompt": "p"}}]}
+    chat = ScriptedChat([call] * 8)
+    ws = _ws()
+    out = AgentLoop(chat, _tools(), _policy(action_budget=4)).run(ws, "s")
+    assert out["stop_reason"] == "repeated_rejection" and chat.calls == 2
+    assert out["actions"] == ws.ledger.exec == 0
+
+
+@pytest.mark.parametrize("change", ["arguments", "evidence", "parent", "budget"])
+def test_rejection_memory_changes_with_relevant_context(change):
+    from copy import deepcopy
+    from src.agent.loop import LoopState
+    loop = AgentLoop(None, {}, _policy())
+    ws = _ws()
+    ws.current_feedback = {"verdicts": [{"constraint_id": "c1", "state": "violated"}]}
+    st = LoopState(loop.policy, current_image=ws.final_image)
+    args = {"image": ws.final_image, "constraint_id": "c1", "strategy": "pose"}
+    def reject():
+        return loop._remember_rejection(st, ws, "edit", args, {"code": "invalid_arguments"})
+    assert reject() is None
+    if change == "arguments":
+        args["strategy"] = "layout"
+    elif change == "evidence":
+        ws.current_feedback = deepcopy(ws.current_feedback)
+        ws.current_feedback["verdicts"][0]["evidence"] = "new observation"
+    elif change == "parent":
+        args["image"] = "new-parent"
+    else:
+        loop.policy.actions += 1
+    assert reject() is None
+    assert reject() == "repeated_rejection"
+
+
+def test_no_repair_targets_stops_without_forcing_an_image_attempt():
+    from src.agent.loop import LoopState
+    loop = AgentLoop(None, {}, _policy())
+    ws = _ws()
+    ws.current_feedback = {"verdicts": [{"constraint_id": "c1", "state": "uncertain",
+                                       "observation_status": "invalid", "issues": ["missing_checks"]}]}
+    st = LoopState(loop.policy, current_image=ws.final_image)
+    reject = {"code": "unreliable_target_feedback"}
+    assert loop._remember_rejection(st, ws, "edit", {}, reject) == "no_repair_targets"
+    assert not reject["repairable"] and reject["report_errors"][0]["constraint_id"] == "c1"
+    assert ws.ledger.exec == 0
+
+
 def test_loop_rejects_fabricated_url():
     ws = _ws()
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {

@@ -85,12 +85,18 @@ def grounded_edit(target, constraints, strategy="pose", details=None, observatio
     extra = " ".join(DETAILS[k][v] for k, v in sorted(details.items()) if k in allowed_details)
     participants = {"subject": target.subject, "action_object": target.action_object,
                     "spatial_reference": target.reference}
-    from ..verifier.grounding import repair_focus
+    from ..verifier.grounding import repair_focus, count_repair_plan
     focus = repair_focus(observation, target)
     focus_text = ("\nModel-reported regions in this input image (approximate, not masks or ground truth): "
                   + json.dumps(focus, ensure_ascii=False)
                   + "\nUse these only to locate target participants; the frozen requirement defines the change."
                   if focus else "")
+    plan = count_repair_plan(observation, target) if observation else None
+    if plan:
+        focus_text += "\nCount repair route from checked observations: " + json.dumps(plan, ensure_ascii=False)
+        focus_text += ("\nChange only the stated count difference. Candidate IDs are alternatives, not a command to remove all. "
+                       "Preserve the remaining complete subjects and their required attributes and relations. "
+                       "Do not add or remove isolated body parts. If safe removal is unclear, do not invent a target.")
     return (template.replace("{target}", json.dumps(target.to_dict(), ensure_ascii=False))
             .replace("{preserve}", json.dumps([c.to_dict() for c in constraints if c.id != target.id],
                                               ensure_ascii=False))

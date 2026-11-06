@@ -140,6 +140,10 @@ class RulePolicy(Decider):
         c = next((x for x in ws.constraints if x.id == v["constraint_id"]), None)
         if c is None or c.type is not Type.COUNT:
             return False
+        from ...verifier.grounding import count_repair_plan
+        plan = count_repair_plan(v, c)
+        if plan:
+            return plan["operation"] == "remove" and not plan["localizable"]
         evidence = (v.get("evidence") or "").lower()
         return any(w in evidence for w in ("多了", "额外", "多余", "extra", "too many"))
 

@@ -1,0 +1,188 @@
+{
+  "mode": "offline_saved_extraction_responses",
+  "source": "outputs/runs/20261106-013008_round3_ge2_0442_single/trajectories/ge2_0442.json",
+  "source_sha256": "b4de2b6a14bd48b7fe49fe1cbb04f5bb22ea40a9e21e4d88125cff6e3f73d715",
+  "api_calls": 0,
+  "image_calls": 0,
+  "constraints": [
+    {
+      "id": "c1",
+      "type": "count",
+      "text": "How many turtles are in the image?",
+      "subject": "turtle",
+      "params": {
+        "mode": "exact",
+        "n": 1
+      },
+      "subject_id": "e1",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c2",
+      "type": "count",
+      "text": "Are there any turtles in the image?",
+      "subject": "turtle",
+      "params": {
+        "mode": "exist",
+        "n": 1
+      },
+      "subject_id": "e1",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c3",
+      "type": "count",
+      "text": "How many elephants are in the image?",
+      "subject": "elephant",
+      "params": {
+        "mode": "exact",
+        "n": 3
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c4",
+      "type": "count",
+      "text": "Are there any elephants in the image?",
+      "subject": "elephant",
+      "params": {
+        "mode": "exist",
+        "n": 1
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c5",
+      "type": "count",
+      "text": "How many monkeys are in the image?",
+      "subject": "monkey",
+      "params": {
+        "mode": "exact",
+        "n": 1
+      },
+      "subject_id": "e3",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c6",
+      "type": "count",
+      "text": "Are there any monkeys in the image?",
+      "subject": "monkey",
+      "params": {
+        "mode": "exist",
+        "n": 1
+      },
+      "subject_id": "e3",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c7",
+      "type": "attribute",
+      "text": "Are the monkeys made of glass?",
+      "subject": "monkey",
+      "params": {
+        "attr": "material",
+        "value": "glass"
+      },
+      "subject_id": "e3",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c8",
+      "type": "spatial",
+      "text": "Are the turtles behind the elephants?",
+      "subject": "turtle",
+      "params": {
+        "relation": "behind",
+        "reference": "elephant"
+      },
+      "subject_id": "e1",
+      "reference_id": "e2",
+      "object_id": ""
+    },
+    {
+      "id": "c9",
+      "type": "action",
+      "text": "Is the elephant jumping the monkey?",
+      "subject": "elephant",
+      "params": {
+        "action": "jump",
+        "object": "monkey"
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": "e3"
+    }
+  ],
+  "spatial_source": {
+    "accepted": [
+      {
+        "constraint": {
+          "type": "spatial",
+          "subject": "turtle",
+          "subject_id": "e1",
+          "reference_id": "e2",
+          "params": {
+            "relation": "behind",
+            "reference": "elephant"
+          },
+          "text": "Are the turtles behind the elephants?"
+        },
+        "sources": [
+          {
+            "relation": "behind",
+            "subject_id": "e1",
+            "reference_id": "e2",
+            "source_text": "turtle behind three elephants",
+            "phrase": "behind"
+          }
+        ]
+      }
+    ],
+    "rejected": [
+      {
+        "constraint": {
+          "type": "spatial",
+          "subject": "elephant",
+          "subject_id": "e2",
+          "reference_id": "e3",
+          "params": {
+            "relation": "in_front_of",
+            "reference": "monkey"
+          },
+          "text": "Are the elephants in front of the monkeys?"
+        },
+        "reason": "no_explicit_source_phrase"
+      }
+    ],
+    "phrases": [
+      {
+        "relation": "behind",
+        "subject_id": "e1",
+        "reference_id": "e2",
+        "source_text": "turtle behind three elephants",
+        "phrase": "behind"
+      }
+    ]
+  },
+  "binding_normalizations": [
+    {
+      "constraint_index": 9,
+      "entity_id": "e2",
+      "field": "subject",
+      "before": "elephants",
+      "after": "elephant",
+      "reason": "unique_number_variant"
+    }
+  ],
+  "limitation": "No new extraction or image test; lexical source and role checks support a bounded grammar, not general semantic proof."
+}

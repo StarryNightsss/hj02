@@ -15,6 +15,69 @@ from tests.support import ScriptedChat, make_cfg, one_count_constraint_list
 from tests.support import count_constraint, count_observation, raw_verdict
 
 
+def test_reused_pose_and_shared_location_inventory_allow_count_edit(tmp_path):
+    from src.verifier.judge import VLMJudge
+    from tests.support import grounded_count_observation, grounded_anchor
+    count = Constraint("count", Type.COUNT, "two subjects", "subject", {"mode": "exact", "n": 2}, "e1")
+    pose = Constraint("pose", Type.ATTRIBUTE, "jumping", "subject", {"attr": "pose", "value": "jumping"}, "e1")
+    action = Constraint("action", Type.ACTION, "jump over", "subject", {"action": "jump", "object": "target"}, "e1", "", "e2")
+    class Vision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            obs = grounded_count_observation(count, 3 if self.calls == 1 else 2)
+            obs["decision_mode"] = "observe"
+            for row in obs["instances"]:
+                row["location"] = "same general area"
+            anchor = grounded_anchor("e1", [.1, .1, .4, .4])
+            return {"verdicts": [{"constraint_id": "count", "observation": obs},
+                {"constraint_id": "pose", "observation": {"protocol": "grounded-v2",
+                 "participants": {"subject": anchor}, "checks": [{"key": "property", "state": "supported",
+                 "evidence": "jumping posture", "basis": ["visible_pose"], "anchors": ["subject"]}]}},
+                {"constraint_id": "action", "observation": {"protocol": "grounded-v2",
+                 "participants": {"subject": anchor, "object": grounded_anchor("e2", [.1, .6, .8, .9])},
+                 "checks": [{"key": "relation", "state": "supported", "evidence": "above target without contact",
+                 "basis": ["relative_layout"], "anchors": ["subject", "object"]}]}}]}
+    vision, gen = Vision(), FakeGenerator()
+    chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
+        "image": "fake://img_1", "constraint_id": "count", "strategy": "layout"}}]}])
+    ws = Harness(gen, VLMJudge(vision), FakeParser([count, pose, action]), chat,
+                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "pose_reuse")
+    assert ws.accepted and vision.calls == gen.n == 2 and chat.calls == 1
+    assert ws.rounds[0].blocking == ["count"] and len(ws.transitions) == 1
+    assert next(v for v in ws.rounds[0].verdicts if v["constraint_id"] == "action")["observation"]["pose_source"] == "pose"
+
+
+@pytest.mark.parametrize("mode,reject_first", [("loop", False), ("rule", False), ("loop", True)])
+def test_mixed_report_error_keeps_valid_repair_route_without_false_acceptance(tmp_path, mode, reject_first):
+    valid = Constraint("c1", Type.ATTRIBUTE, "red", "object", {"attr": "color", "value": "red"})
+    invalid = Constraint("c2", Type.ATTRIBUTE, "shape", "object", {"attr": "shape", "value": "round"})
+    class Judge:
+        calls = 0
+        def verify(self, image, constraints):
+            self.calls += 1
+            return [Verdict("c1", State.VIO if self.calls == 1 else State.SAT, "wrong color", 0,
+                            observation_status="validated"),
+                    Verdict("c2", State.UNC, "report malformed", .5,
+                            observation_status="invalid", issues=["incomplete_checks"])]
+    gen, judge = FakeGenerator(), Judge()
+    chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
+        "image": "fake://img_1", "constraint_id": "c1", "strategy": "emphasize"}}]}])
+    if reject_first:
+        chat.script.insert(0, {"tool_calls": [{"name": "edit", "arguments": {
+            "image": "fake://img_1", "constraint_id": "c2", "strategy": "pose"}}]})
+    cfg = make_cfg(mode=mode, budget=2, ablation={"no_rewrites": True})
+    ws = Harness(gen, judge, FakeParser([valid, invalid]), chat, cfg, str(tmp_path)).run("task", "mixed")
+    assert not ws.accepted and ws.stop_reason == "observation_invalid"
+    assert gen.n == judge.calls == 2
+    assert len(ws.transitions) == 1 and ws.transitions[0]["action"]["constraint_id"] == "c1"
+    assert [d["constraint_id"] for d in ws.rounds[0].diagnosis] == ["c1"]
+    assert ws.rounds[-1].verdicts[1]["issues"] == ["incomplete_checks"]
+    if reject_first:
+        assert chat.calls == 2
+        assert any(x.get("result", {}).get("error") == "unreliable_target_feedback" for x in ws.tool_history)
+
+
 def test_missing_redundant_metadata_does_not_prevent_a_valid_action_repair(tmp_path):
     from dataclasses import replace
     from src.verifier.judge import VLMJudge

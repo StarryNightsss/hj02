@@ -1,0 +1,31 @@
+{
+  "source": "outputs/runs/20261106-013008_round3_ge2_0442_single/trajectories/ge2_0442.json",
+  "prompt_id": "ge2_0442",
+  "prompt": "a turtle behind three elephants jumping over a glass monkey",
+  "accepted": false,
+  "stop_reason": "parse_failed",
+  "ledger": {
+    "exec": 0,
+    "calls": 4,
+    "in_tokens": 5656,
+    "out_tokens": 251,
+    "secs": 8.63,
+    "token_usage_complete": true
+  },
+  "errors": [
+    "[parse] parse_error: entity_label_mismatch: e2"
+  ],
+  "parse_stage": "binding",
+  "binding_error": {
+    "code": "entity_label_mismatch",
+    "entity_id": "e2",
+    "actual_label": "elephants",
+    "expected_label": "elephant",
+    "expected_description": "elephant",
+    "constraint_index": 9,
+    "constraint_type": "action",
+    "field": "subject"
+  },
+  "new_image_calls": 0,
+  "limitation": "Stopped during entity binding before image generation. No judge or repair quality evaluated."
+}

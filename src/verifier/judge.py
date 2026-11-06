@@ -72,7 +72,7 @@ def _index(constraints):
 def parse_output(out, constraints, require_grounding=False):
     """输出防御：漏条补 uncertain，非法值降级，多余条忽略，顺序对齐输入。"""
     known = _index(constraints)
-    seen, verdicts = set(), []
+    seen, verdicts, original_items = set(), [], {}
     items = out.get("verdicts") if isinstance(out, dict) else []
     for item in (items if isinstance(items, list) else []):
         if not isinstance(item, dict):
@@ -87,6 +87,7 @@ def parse_output(out, constraints, require_grounding=False):
         if v.constraint_id not in known:
             continue
         seen.add(v.constraint_id)
+        original_items[v.constraint_id] = deepcopy(item)
         if v.observation.get("scope") == "shared":
             verdicts.append(v)
         else:
@@ -135,7 +136,54 @@ def parse_output(out, constraints, require_grounding=False):
             v.state, v.score, v.observation_status = State.UNC, 0.5, "invalid"
             v.issues.append("invalid_shared_observation")
     _participant_consistency(verdicts, known)
+    _reuse_pose_checks(verdicts, known, original_items, require_grounding)
+    _participant_consistency(verdicts, known)
     return sorted(verdicts, key=lambda v: order[v.constraint_id])
+
+
+def _reuse_pose_checks(verdicts, known, original_items, require_grounding):
+    """Fill an absent action pose only from a unique checked, same-frame property."""
+    forms = {word: base for base, words in {
+        "jump": ("jump", "jumping"), "run": ("run", "running"), "walk": ("walk", "walking"),
+        "sit": ("sit", "sitting"), "stand": ("stand", "standing"), "lie": ("lie", "lying"),
+    }.items() for word in words}
+    norm = lambda value: " ".join(value.lower().split()) if isinstance(value, str) else ""
+    for index, v in enumerate(verdicts):
+        c = known[v.constraint_id]
+        checks = v.observation.get("checks")
+        key = forms.get(norm(c.action_verb)) if c.type.value == "action" else None
+        if (not key or not c.subject_id or v.observation.get("protocol") != PROTOCOL
+                or v.issues != ["incomplete_checks"] or not isinstance(checks, list)
+                or any(not isinstance(row, dict) or row.get("key") == "pose" for row in checks)):
+            continue
+        sources = [s for s in verdicts if known[s.constraint_id].type.value == "attribute"
+                   and known[s.constraint_id].subject_id == c.subject_id
+                   and known[s.constraint_id].params.get("attr") == "pose"
+                   and forms.get(norm(known[s.constraint_id].params.get("value"))) == key]
+        if len(sources) != 1:
+            continue
+        source = sources[0]
+        if (source.state is not State.SAT or not usable_observation(source)
+                or source.observation.get("protocol") != PROTOCOL):
+            continue
+        anchor = source.observation.get("participants", {}).get("subject")
+        target_anchor = v.observation.get("participants", {}).get("subject")
+        if not anchor or not target_anchor or anchor.get("bbox") != target_anchor.get("bbox"):
+            continue
+        properties = [row for row in source.observation.get("checks", []) if row.get("key") == "property"]
+        if (len(properties) != 1 or properties[0].get("state") != "supported"
+                or not set(properties[0].get("basis", [])) & {"visible_pose", "contact", "support_surface"}):
+            continue
+        original = deepcopy(original_items[v.constraint_id])
+        original["state_provided"] = "state" in original
+        trial = Verdict.from_dict(original)
+        pose = {**deepcopy(properties[0]), "key": "pose", "anchors": ["subject"]}
+        trial.observation["checks"].append(pose)
+        record_normalization(trial, "checks.pose", None, pose, "validated_same_image_pose_property")
+        trial.observation["pose_source"] = source.constraint_id
+        validate_observation(trial, c, require_grounding)
+        if usable_observation(trial):
+            verdicts[index] = trial
 
 
 def _participant_consistency(verdicts, known):

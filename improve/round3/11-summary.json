@@ -1,0 +1,91 @@
+{
+  "source": "outputs/runs/20261106-010245_round3_ge2_0562_verify/trajectories/ge2_0562.json",
+  "source_sha256": "9339ce618bf553cd2f0c6199f48daaa31d3ff77afbb86703883f417199d31753",
+  "prompt_id": "ge2_0562",
+  "prompt": "a checkered suitcase to the right of a white lion jumping over six sheeps",
+  "accepted": true,
+  "stop_reason": "accepted",
+  "selected_round_id": "round_0",
+  "ledger": {
+    "exec": 1,
+    "calls": 5,
+    "in_tokens": 12035,
+    "out_tokens": 2687,
+    "secs": 77.42,
+    "token_usage_complete": true
+  },
+  "round_count": 1,
+  "image_edits": 0,
+  "agent_decisions": 0,
+  "tool_history_count": 0,
+  "transition_count": 0,
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c5",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c10",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    },
+    {
+      "constraint_id": "c11",
+      "state": "satisfied",
+      "issues": [],
+      "observation_status": "validated"
+    }
+  ],
+  "limitation": "New initial image accepted without editing; no real J/K repair validation or causal evidence of generation improvement."
+}

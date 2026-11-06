@@ -1,0 +1,86 @@
+{
+  "source": "outputs/runs/20261106-010834_round3_ge2_0562_reuse/trajectories/ge2_0562.json",
+  "prompt_id": "ge2_0562",
+  "accepted": false,
+  "stop_reason": "observation_invalid",
+  "ledger": {
+    "exec": 0,
+    "calls": 1,
+    "in_tokens": 6349,
+    "out_tokens": 2578,
+    "secs": 53.5,
+    "token_usage_complete": true
+  },
+  "new_image_calls": 0,
+  "agent_decisions": 0,
+  "initial_source": "reused",
+  "initial_image_sha256": "9a1315aa588bb0a19d687694e583dfdc96b2db69b683c683627f73eef2bf9355",
+  "actual_request_limit": 7,
+  "local_copy_matches_source": true,
+  "sheep_enumerated": 7,
+  "unique_location_descriptions": 1,
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c5",
+      "state": "uncertain",
+      "issues": [
+        "count_instance_mismatch"
+      ]
+    },
+    {
+      "constraint_id": "c6",
+      "state": "uncertain",
+      "issues": [
+        "invalid_shared_observation"
+      ]
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c10",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c11",
+      "state": "uncertain",
+      "issues": [
+        "incomplete_checks"
+      ]
+    }
+  ],
+  "limitation": "Report schema stopped the pipeline before agent decision; no image edit or repair-quality evidence."
+}

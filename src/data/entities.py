@@ -4,7 +4,7 @@ import re
 
 
 class EntityBindingError(ValueError):
-    """Binding rejection with diagnostic context; matching rules are unchanged."""
+    """Binding rejection with diagnostic context."""
 
     def __init__(self, code, entity_id, **details):
         super().__init__(f"{code}: {entity_id}")
@@ -27,9 +27,40 @@ def norm(text):
     return " ".join(str(text or "").lower().split())
 
 
+def number_equivalent(left, right):
+    """Conservative head-noun number variants; never strip qualifiers or suffixes."""
+    a, b = norm(left).split(), norm(right).split()
+    if not a or not b or a[:-1] != b[:-1]:
+        return False
+    x, y = a[-1], b[-1]
+    if x == y:
+        return True
+    invariant = {"sheep", "deer", "fish", "species", "series", "news"}
+    if x in invariant or y in invariant:
+        return False
+    irregular = {"person": "people", "man": "men", "woman": "women", "child": "children",
+                 "mouse": "mice", "goose": "geese", "foot": "feet", "tooth": "teeth", "ox": "oxen"}
+    def plural(word):
+        if not re.fullmatch(r"[a-z]+", word):
+            return None
+        if word in irregular:
+            return irregular[word]
+        if word in irregular.values():
+            return None
+        if word.endswith(("ss", "sh", "ch", "x", "z")):
+            return word + "es"
+        if word.endswith("s"):
+            return None  # Ambiguous ending: do not guess a singular noun.
+        if word.endswith("y") and len(word) > 1 and word[-2] not in "aeiou":
+            return word[:-1] + "ies"
+        return word + "s"
+    return plural(x) == y or plural(y) == x
+
+
 class EntityTable:
     def __init__(self, objects):
         self.rows = []
+        self.normalizations = []
         for i, obj in enumerate(objects, 1):
             if not isinstance(obj, dict) or not norm(obj.get("label")):
                 continue
@@ -50,7 +81,7 @@ class EntityTable:
 
     def payload(self, prompt):
         return json.dumps({"prompt": prompt, "entities": self.rows,
-                           "binding_rule": "Copy the entity description exactly into readable fields; put IDs in subject_id/reference_id/object_id. ID-only fields are preferred when unsure about the name. Only declared unique aliases may replace descriptions; never invent variants or drop group qualifiers. Never create a new entity whose name is an internal ID. Same label can identify distinct groups; never guess ambiguous identity."}, ensure_ascii=False)
+                           "binding_rule": "Copy the entity description exactly into readable fields; put IDs in subject_id/reference_id/object_id. ID-only fields are preferred when unsure about the name. Declared unique aliases and conservative unique noun-number variants are normalized by the program; do not rely on broad lemmatization or drop group qualifiers. Never create a new entity whose name is an internal ID. Same label can identify distinct groups; never guess ambiguous identity."}, ensure_ascii=False)
 
     def resolve(self, label, explicit=""):
         label = str(label or "").strip()
@@ -67,9 +98,9 @@ class EntityTable:
             row = rows[0]
             if label and norm(label) not in (norm(row["label"]), norm(row["description"])):
                 candidates = self._alias_candidates(label)
-                if norm(label) in row.get("aliases", []) and len(candidates) > 1:
+                if any(candidate is row for candidate in candidates) and len(candidates) > 1:
                     raise ValueError("ambiguous_entity_alias: " + label)
-                if not (norm(label) in row.get("aliases", []) and len(candidates) == 1 and candidates[0] is row):
+                if not (len(candidates) == 1 and candidates[0] is row):
                     raise EntityBindingError("entity_label_mismatch", explicit,
                                              actual_label=label,
                                              expected_label=row["label"],
@@ -98,9 +129,11 @@ class EntityTable:
 
     def _alias_candidates(self, label):
         return [r for r in self.rows if norm(label) in
-                {norm(r["label"]), norm(r["description"]), *r.get("aliases", [])}]
+                {norm(r["label"]), norm(r["description"]), *r.get("aliases", [])}
+                or any(number_equivalent(label, r[key]) for key in ("label", "description"))]
 
     def bind(self, constraints):
+        self.normalizations = []
         for index, c in enumerate(constraints):
             params = c.get("params") or {}
             changed = False
@@ -118,6 +151,12 @@ class EntityTable:
                                        field=label_key if container is c else "params." + label_key)
                     raise
                 c[id_key] = row["entity_id"]
+                if norm(label) not in {norm(row["label"]), norm(row["description"])} and any(
+                        number_equivalent(label, row[key]) for key in ("label", "description")):
+                    self.normalizations.append({"constraint_index": index, "entity_id": row["entity_id"],
+                                                "field": label_key if container is c else "params." + label_key,
+                                                "before": label, "after": row["description"],
+                                                "reason": "unique_number_variant"})
                 changed = changed or norm(label) != norm(row["description"])
                 container[label_key] = row["description"]
             for key in ("subject_id", "reference_id", "object_id"):

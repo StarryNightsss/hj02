@@ -84,6 +84,8 @@ def expand_spatial(relations):
                     "reference_id": reference_id,
                     "params": {"relation": rel, "reference": ref},
                     "text": f"Are the {plural(subj)} {rel.replace('_', ' ')} the {plural(ref)}?"})
+        if "source_text" in r or "source_text" in params:
+            out[-1]["source_text"] = r.get("source_text", params.get("source_text"))
     return out
 
 

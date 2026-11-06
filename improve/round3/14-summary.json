@@ -1,0 +1,89 @@
+{
+  "source": "outputs/runs/20261106-012420_round3_ge2_0562_reuse_fix/trajectories/ge2_0562.json",
+  "accepted": false,
+  "stop_reason": "model_error",
+  "ledger": {
+    "exec": 0,
+    "calls": 2,
+    "in_tokens": 6525,
+    "out_tokens": 2589,
+    "secs": 61.12,
+    "token_usage_complete": false
+  },
+  "errors": [
+    "[model_decision] upstream_rejected: <400> InternalError.Algo.InvalidParameter: Range of input length should be [1, 260096]"
+  ],
+  "initial_image_sha256": "9a1315aa588bb0a19d687694e583dfdc96b2db69b683c683627f73eef2bf9355",
+  "source_image_matches": true,
+  "initial_image_reference_characters": 1127503,
+  "offline_reconstructed_decision_payload_characters": 4543411,
+  "offline_reconstructed_image_reference_occurrences": 4,
+  "new_image_calls": 0,
+  "successful_agent_decisions": 0,
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c5",
+      "state": "violated",
+      "issues": []
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c10",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c11",
+      "state": "satisfied",
+      "issues": []
+    }
+  ],
+  "diagnoses": [
+    {
+      "constraint_id": "c5",
+      "failure_type": "wrong_count",
+      "localizable": true,
+      "evidence": "Observed 7, target 6; remove 1. Complete model-reported inventory; not independent pixel confirmation."
+    }
+  ],
+  "limitation": "No image edit. Decision request failed due input length; token usage incomplete. Character counts are offline reconstruction, not server tokens."
+}

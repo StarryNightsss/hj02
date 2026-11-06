@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 
 from ..data.constraints import Type
 from ..skills.registry import registry
+from ..verifier.observation import repair_target
+from ..verifier.grounding import count_repair_plan
 from . import instructions
 
 MISSING_WORDS = ("没有", "缺少", "缺失", "未出现", "不存在", "未能找到", "看不到",
@@ -62,12 +64,18 @@ class RuleDiagnoser:
         cmap = {c.id: c for c in (constraints or [])}
         out = []
         for v in verdicts:
-            if v["state"] == "satisfied":
+            if not repair_target(v):
                 continue
             c = cmap.get(v["constraint_id"])
             ctype = c.type if c is not None else None
             failure, localizable = TYPE_DEFAULT.get(ctype, ("ambiguous", False))
-            evidence = (v.get("evidence") or "").lower()
+            evidence_text = v.get("evidence") or ""
+            plan = count_repair_plan(v, c) if c is not None else None
+            if plan:
+                evidence_text = (f"Observed {plan['observed']}, target {plan['target']}; "
+                                 f"{plan['operation']} {plan['difference']}. "
+                                 "Complete model-reported inventory; not independent pixel confirmation.")
+            evidence = evidence_text.lower()
 
             if ctype is Type.COUNT:
                 obs = v.get("observation", {})
@@ -77,20 +85,21 @@ class RuleDiagnoser:
                 if "ambiguous_instance_structure" in v.get("issues", []):
                     failure, localizable = "ambiguous", True
                 elif (comparable and observed > expected and obs.get("mode") == "exact") or (not comparable and any(w in evidence for w in EXTRA_WORDS)):
-                    failure, localizable = "wrong_count", False
+                    failure, localizable = "wrong_count", bool(plan and plan["localizable"])
                 elif (comparable and observed < expected) or (not comparable and any(w in evidence for w in MISSING_WORDS)):
                     failure, localizable = "missing_object", True
             out.append(Diagnosis(
                 v["constraint_id"], failure, localizable,
                 (instructions.grounded_edit(c, list(cmap.values()), "layout", observation=v)
                  if "ambiguous_instance_structure" in v.get("issues", []) and c else
+                 instructions.grounded_edit(c, list(cmap.values()), "layout", observation=v) if plan and localizable else
                  instructions.build(c, failure) if localizable else ""),
                 f"规则诊断：{ctype.value if ctype else '?'} 类，"
-                f"证据「{v.get('evidence', '')}」；修复难度是路线建议，并非不可修复结论", source="rule",
+                f"证据「{evidence_text}」；修复难度是路线建议，并非不可修复结论", source="rule",
                 difficulty="high" if not localizable else "unknown" if not evidence else "moderate",
                 confidence=0.5 if evidence else 0.0,
                 recommendation="consider_alternative" if not localizable else "try_grounded_edit",
-                evidence=v.get("evidence", "")))
+                evidence=evidence_text))
         return out
 
 
@@ -102,7 +111,7 @@ class LLMDiagnoser:
         self.fallback = RuleDiagnoser()
 
     def diagnose(self, verdicts, constraints=None):
-        bad = [v for v in verdicts if v["state"] != "satisfied"]
+        bad = [v for v in verdicts if repair_target(v)]
         if not bad:
             return []
         cmap = {c.id: c for c in (constraints or [])}

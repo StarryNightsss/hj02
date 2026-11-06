@@ -110,10 +110,17 @@ class Parser:
 
         self.last_trace["stage"] = "binding"
         self.last_trace["unbound_constraints"] = redact(deepcopy(raw))
-        bound = table.bind(raw)
+        try:
+            bound = table.bind(raw)
+        finally:
+            self.last_trace["binding_normalizations"] = deepcopy(table.normalizations)
         self.last_trace["stage"] = "validation"
         validate_bindings(bound)
         validate_conflicts(bound)
+        from .spatial import filter_spatial
+        self.last_trace["stage"] = "spatial_source"
+        source_trace = self.last_trace["spatial_source"] = {}
+        bound = filter_spatial(prompt, bound, table.rows, source_trace)
         self.last_entities = table.rows
         cleaned = [expand.render_text(c) for c in bound]
         return expand.index(expand.dedupe(cleaned))

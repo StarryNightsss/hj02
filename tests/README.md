@@ -1,10 +1,10 @@
 # 不联网测试说明
 
-测试按功能子目录组织，不再为每轮改进新建混合测试文件。当前514个用例。历史报告保留当时路径和数量；目录迁移见[目录映射](../improve/round2/TEST_DIRECTORY_MAP.json)。
+测试按功能子目录组织，不再为每轮改进新建混合测试文件。当前620个用例。历史报告保留当时路径和数量；目录迁移见[目录映射](../improve/round2/03-map.json)。
 
 ## 如何运行
 
-pytest.ini将默认收集范围限定为tests，避免Windows下把improve中的TEST_RESULTS.txt等报告识别为文本测试。CI的默认pytest命令与下列命令均使用这514项代码测试。
+pytest.ini将默认收集范围限定为tests，避免Windows下把improve中的TEST_RESULTS.txt等报告识别为文本测试。CI的默认pytest命令与下列命令均使用这620项代码测试。
 
 在项目根目录运行完整回归：
 

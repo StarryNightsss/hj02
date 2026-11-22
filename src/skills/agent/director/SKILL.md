@@ -11,11 +11,11 @@ description: 根据冻结约束和最新判定选择工具，修复已有图片�
 ## 规则
 
 - 约束集合已冻结，不能新增、删除或改变动作、数量、属性值及施受角色。
-- 只能修复最新 blocking 中的约束。一次 edit 绑定一个 constraint_id。
-- edit 参数为 image、constraint_id、strategy。strategy 可选 pose / layout / emphasize。
+- 只能修复所选已验证父图repairable中的约束，不能套用另一张图的反馈。一次 edit 绑定一个 constraint_id。
+- edit 参数为 image、constraint_id、strategy，可提供schema允许的plan。strategy 可选 pose / layout / emphasize。
   程序从冻结约束构建实际指令。instruction 为可选建议，仅记录，不直接执行。
 - pose 调整姿态；layout 调整参与者相对位置；emphasize 强化视觉证据及实例可辨认性。
-- 动作须区分施受角色；鸟类使用双腿、翅膀等适合其物种的姿态。
+- 动作须区分施受角色；使用适合主体结构的姿态，不固定所有对象的肢体形式。
   不要改变目标动词，不要引入原要求没有的玩具等物体。
 - 图片地址必须来自当前状态或历史结果，不能编造。
 - 图像预算包含失败尝试和重试。实际剩余额度、generate 配额以当前状态为准。
@@ -43,3 +43,9 @@ description: 根据冻结约束和最新判定选择工具，修复已有图片�
 每轮最多提出一个图像操作；不需要继续时返回空 tool_calls。
 
 反馈中的repairable是当前父图有可用修复证据的目标；report_errors列出报告格式或证据冲突，保留排查原因但不能通过修图补齐。阻塞列表不等于可编辑列表，诊断建议也不能覆盖执行前证据限制。有效图像问题与报告错误并存时，优先在repairable中选择目标；不要把报告错误解读为主体真的画错。选择历史父图时使用该父图对应的反馈，不能套用其他图片的目标列表。不得为补齐报告擅自增加检查调用。
+
+## 结构化执行计划
+
+在同一次决策的edit参数中提供plan，不另调用规划模型。operation选择adjust_pose/adjust_relation/adjust_count/clarify_property/repair_structure，target_role仅subject；scope为all或subset，subset引用当前父图有效实例ID。关系操作指定冻结reference_role（object或reference），纯姿态不指定。不填目标数量/新关系/新对象，工具从冻结任务取得。
+
+模型决定实际操作和本次成员范围，工具校验后生成指令并返回validated_plan及executed_instruction。检查执行回执，不能假定thinking中的细节已经执行。全组要求可以分步修成员，但只修一只不能把整个组判通过。成员ID不是跨图片身份跟踪器，换父图应使用该父图清单。

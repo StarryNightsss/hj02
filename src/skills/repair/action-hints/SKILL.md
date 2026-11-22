@@ -121,9 +121,10 @@ the body twisted toward open space and limbs extended.
 
 ## jump
 
-Lift the subjects fully off the ground with all limbs extended in mid-air,
-removing any ground contact shadows directly beneath them, and tilt the bodies
-upward to read as a leap.
+Make the subjects read as off the ground in a plausible jumping posture, using subject-appropriate structure.
+Preserve plausible lighting and shadows; do not require all limbs to be extended.
+If the frozen action has an object relation, make that relation legible relative to the bound object.
+An airborne posture alone does not establish crossing an object. Do not add an obstacle for an object-free jump.
 
 ## fly
 

@@ -43,7 +43,7 @@ def source_verdict(rounds, image, constraint_id):
     return None
 
 
-def grounded_edit(target, constraints, strategy="pose", details=None, observation=None):
+def grounded_edit(target, constraints, strategy="pose", details=None, observation=None, validated_plan=None):
     """编辑目标只取冻结约束；模型可选择构图策略，不能改动作或添加道具。"""
     from ..data.entities import validate_bindings
     from ..core.errors import HarnessError
@@ -62,10 +62,19 @@ def grounded_edit(target, constraints, strategy="pose", details=None, observatio
     key = _verb_key(target.action_verb)
     if target.type is Type.ACTION:
         hint = action_hints().get(key, target.text)
+        if target.action_relation:
+            hint += "\nRequired object relation: " + target.action_phrase + " relative to " + target.action_object + "."
+            hint += " Make that frozen relation legible; generic airborne posture alone does not establish the object relation."
         if key == "chase":
             hint = skill.ref("chase-edit.md")
     else:
         hint = _build_raw(target)
+    if validated_plan and validated_plan["operation"] == "adjust_relation" and target.type is Type.ACTION:
+        hint = (f"Adjust the selected acting subjects' configuration relative to the bound object {target.action_object} "
+                f"to express the frozen action '{target.action_phrase}'. Preserve supported posture except changes "
+                "strictly needed for this relation; do not replace the acting subject with its object.")
+    if validated_plan and validated_plan["scope"]["mode"] == "subset":
+        hint = "This step modifies only the subject members selected in the validated plan. " + hint
     if target.type is Type.COUNT and observation:
         from ..verifier.evidence import usable_observation
         if "ambiguous_instance_structure" in observation.get("issues", []):
@@ -97,6 +106,11 @@ def grounded_edit(target, constraints, strategy="pose", details=None, observatio
         focus_text += ("\nChange only the stated count difference. Candidate IDs are alternatives, not a command to remove all. "
                        "Preserve the remaining complete subjects and their required attributes and relations. "
                        "Do not add or remove isolated body parts. If safe removal is unclear, do not invent a target.")
+    if validated_plan:
+        focus_text += "\nValidated execution plan: " + json.dumps(validated_plan, ensure_ascii=False)
+        focus_text += ("\nExecute this step's operation and member scope; the full frozen task remains the acceptance target. "
+                       "A subset step does not permit whole-group acceptance from one successful member. "
+                       "Preserve other members except movement strictly necessary for the frozen goal.")
     return (template.replace("{target}", json.dumps(target.to_dict(), ensure_ascii=False))
             .replace("{preserve}", json.dumps([c.to_dict() for c in constraints if c.id != target.id],
                                               ensure_ascii=False))
@@ -332,8 +346,10 @@ def change_action(c: Constraint):
     verb, obj, subj = c.action_verb, c.action_object, c.subject
     hint = action_hints().get(_verb_key(verb))
     if hint:
-        who = f"the {subj}" + (f" and the {obj}" if obj else "")
-        return f"{hint} This applies to {who}. {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
+        roles = f" Subject: {subj}." + (f" Bound object: {obj}." if obj else "")
+        if c.action_relation:
+            roles += f" Required action phrase: {c.action_phrase} relative to {obj}."
+        return f"{hint}{roles} {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
     if obj:
         head = f"Change the scene so that the {subj} is clearly {verb}ing the {obj}."
     else:

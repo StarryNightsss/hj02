@@ -4,9 +4,16 @@ from .state import State
 from .evidence import usable_observation, field as evidence_field
 from .grounding import PROTOCOL, PROTOCOLS, validate_grounding, derive_pursuit_checks
 from .normalization import normalize_local
+from .checks import judgment_conflict
 
 CHECKS = {"action": ("roles", "pose", "relation"),
           "spatial": ("roles", "relation"), "attribute": ("property",)}
+
+
+def required_checks(constraint):
+    if constraint.type.value == "action" and not constraint.action_object:
+        return ("roles", "pose")
+    return CHECKS.get(constraint.type.value, ())
 
 
 def issue_category(verdict):
@@ -48,6 +55,9 @@ def validate_observation(verdict, constraint, require_grounding=False):
     v, c = verdict, constraint
     v.observation_status = "invalid"
     obs = v.observation
+    if c.type.value == "action" and c.action_relation and not c.action_object:
+        v.issues.append("missing_action_relation_object")
+        return _uncertain(v)
     if not obs:
         v.issues.append("missing_observation")
         return _uncertain(v)
@@ -100,7 +110,7 @@ def validate_observation(verdict, constraint, require_grounding=False):
 
     else:
         checks = obs.get("checks")
-        required = CHECKS.get(c.type.value, ())
+        required = required_checks(c)
         if not isinstance(checks, list):
             v.issues.append("missing_checks")
             return _uncertain(v)
@@ -119,6 +129,9 @@ def validate_observation(verdict, constraint, require_grounding=False):
             if (check.get("state") not in ("supported", "contradicted", "unclear")
                     or not isinstance(check.get("evidence"), str) or not check["evidence"].strip()):
                 v.issues.append("incomplete_checks")
+                return _uncertain(v)
+            if judgment_conflict(check):
+                v.issues.append("check_evidence_conflict")
                 return _uncertain(v)
         states = [by_key[k]["state"] for k in required]
         expected = (State.VIO if "contradicted" in states else
@@ -193,6 +206,13 @@ def target_evidence(verdict):
         return {"constraint_id": verdict["constraint_id"], "protocol": obs.get("protocol", "legacy"), "kind": "exist", "values": {"present": present}}
     checks = supported_checks(verdict)
     if checks:
+        members = obs.get("participants", {}).get("subject", {}).get("members")
+        if isinstance(members, list) and members and all(isinstance(m, dict) and isinstance(m.get("checks"), list) for m in members):
+            totals = {key: sum(any(c.get("key") == key and c.get("state") == "supported" for c in m["checks"])
+                               for m in members) for key in ("pose", "relation") if key in checks}
+            return {"constraint_id": verdict["constraint_id"], "protocol": obs.get("protocol"), "kind": "member_checks",
+                    "member_count": len(members), "values": {**{k: int(v == "supported") for k, v in checks.items()},
+                                                             **{"members." + k: v for k, v in totals.items()}}}
         return {"constraint_id": verdict["constraint_id"], "protocol": obs.get("protocol", "legacy"), "kind": "checks",
                 "values": {k: int(state == "supported") for k, state in sorted(checks.items())}}
     return None
@@ -217,6 +237,8 @@ def target_change(before, after):
     checks_a, checks_b = supported_checks(before), supported_checks(after)
     common = set(checks_a) & set(checks_b)
     lost = sorted(k for k in common if checks_a[k] == "supported" and checks_b[k] != "supported")
+    if a.get("kind") == b.get("kind") == "member_checks" and a.get("member_count") == b.get("member_count"):
+        lost.extend(k for k in a["values"] if k.startswith("members.") and b["values"].get(k, -1) < a["values"][k])
     gain = evidence_dominates(b, a)
     result = {"improved": gain, "reason": "check_regression" if lost else "target_evidence_improved" if gain else "no_observed_gain",
               "regressed": bool(lost or evidence_dominates(a, b)),

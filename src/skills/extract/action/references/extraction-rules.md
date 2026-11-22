@@ -55,3 +55,5 @@
 - 动作是比喻（`the sun is laughing`）
 - 动作发生在画面外（`about to jump`）
 - 动词是被动描述（`a ball kicked by a boy` → 仍提取，但 subject 是 boy）
+
+没有对象的可见动态动作也属于action。jumping over某物必须保存action=jump、action_relation=over及对象；looking at、running after等保留关系词。不凭常识补对象或关系。

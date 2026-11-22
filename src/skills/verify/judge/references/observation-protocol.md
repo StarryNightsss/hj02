@@ -36,7 +36,7 @@ entity为冻结实体ID，无ID时使用可读名称。bbox为归一化[x1,y1,x2
 
 ## 属性、空间及其他动作
 
-participants键：总有subject；空间增加reference；二元动作增加object。每项check含key、state、evidence、basis、anchors。check.state为supported/contradicted/unclear。顶层state/score可省略，仅在全部必要观察、锚点及检查有效时由程序派生；漏填与显式uncertain/violated、非法状态不同，后者不能当漏填覆盖。属性必需property，空间必需relation，其他动作必需pose和relation。
+participants键：总有subject；空间增加reference；二元动作增加object。每项check含key、state、evidence、basis、anchors。check.state为supported/contradicted/unclear。顶层state/score可省略，仅在全部必要观察、锚点及检查有效时由程序派生；漏填与显式uncertain/violated、非法状态不同，后者不能当漏填覆盖。属性必需property，空间必需relation，无对象动作只需pose，有对象动作需pose和relation；缺失原文要求的对象不能伪装成不适用。
 
 ```json
 {"protocol":"grounded-v2","participants":{"subject":{"entity":"e1","bbox":[0.1,0.2,0.3,0.6],"visual_evidence":"可辨主体","integrity":"distinct"}},"checks":[{"key":"property","state":"supported","evidence":"主体表面明确为目标颜色","basis":["visible_property"],"anchors":["subject"]}]}
@@ -46,6 +46,17 @@ participants键：总有subject；空间增加reference；二元动作增加obje
 
 属性约束统一使用property检查，包括attr=pose的姿态属性；姿态属性可使用visible_pose/contact/support_surface作为依据，说明姿态、接触或支撑面的可见证据。程序仅在grounded-v2且冻结属性为pose时兼容单个pose检查为property，保留原basis与纠正记录。不要同时输出pose和property两个摘要。颜色、材质、图案等属性不接受pose检查替代；动作约束仍按动作协议使用pose，不转换为属性。姿态属性与动作关系分别核验，不能仅凭腾空就认定跃过了正确对象。
 
-非facts动作应分别提供pose和relation检查，角色锚点的说明不能代替检查。若漏pose，程序仅在本次同图回答中存在唯一、已验证肯定的同实体同姿态属性，且主体框一致、依据属于姿态观察时受控复用，记录pose_source及corrections；这不会补齐relation，也不覆盖显式pose结论、顶层否定/不确定、错误来源或矛盾来源。不依赖该兼容规则省略必要观察，未匹配的动作仍按缺检查处理。
+非facts动作按有无对象提供必要检查，角色锚点的说明不能代替检查。若漏pose，程序仅在本次同图回答中存在唯一、已验证肯定的同实体同姿态属性，且主体框一致、依据属于姿态观察时受控复用，记录pose_source及corrections；这不会补齐relation，也不覆盖显式pose结论、顶层否定/不确定、错误来源或矛盾来源。不依赖该兼容规则省略必要观察，未匹配的动作仍按缺检查处理。
 
 显式填写引用时仍检查同实体、有效来源和成员覆盖。未知/相反报告不能被缺省处理吞掉。单独temporal_change/optional_effect/background不能支持必需检查，不以颜色锐度变化代替任务满足度。
+
+## 非追随类群体动作
+
+若冻结主体数量大于1，subject.members须覆盖同实体的有效完整清单；不能用一只代表整组。每成员含instance_id及checks，无对象动作只含pose，有对象动作含pose/relation。成员check与一般check同字段：key/state/evidence/basis/anchors；pose锚点仅subject，relation锚点subject/object。不要重复顶层群体检查，程序按成员推导；若仍提供必须一致。
+
+每项全组检查：任一成员明确违反则contradicted，否则有unclear则unclear，全部supported才supported。ID引用和完整覆盖由程序核对，可唯一确定时补计数来源，缺成员或无效来源不放行。这是同图成员范围，不是跨图身份追踪。部分编辑之后仍检查全部成员。
+
+例：某成员的checks可以是：
+```json
+{"instance_id":"i1","checks":[{"key":"pose","state":"supported","evidence":"可见腾空姿态","basis":["visible_pose"],"anchors":["subject"]},{"key":"relation","state":"unclear","evidence":"相对于绑定对象的构型难以区分","basis":["relative_layout"],"anchors":["subject","object"]}]}
+```

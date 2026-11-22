@@ -138,7 +138,21 @@ def parse_output(out, constraints, require_grounding=False):
     _participant_consistency(verdicts, known)
     _reuse_pose_checks(verdicts, known, original_items, require_grounding)
     _participant_consistency(verdicts, known)
+    _action_group_coverage(verdicts, known)
     return sorted(verdicts, key=lambda v: order[v.constraint_id])
+
+
+def _action_group_coverage(verdicts, known):
+    for v in verdicts:
+        c = known[v.constraint_id]
+        if (not usable_observation(v) or c.type.value != "action" or v.observation.get("protocol") != PROTOCOL
+                or c.action_verb.strip().lower() in PURSUIT):
+            continue
+        groups = [x for x in known.values() if x.type.value == "count" and not x.is_existence
+                  and (x.subject_id or x.subject) == (c.subject_id or c.subject)]
+        if any(x.target_n > 1 for x in groups) and not v.observation.get("participants", {}).get("subject", {}).get("members"):
+            v.state, v.score, v.observation_status = State.UNC, .5, "invalid"
+            v.issues.append("missing_action_member_checks")
 
 
 def _reuse_pose_checks(verdicts, known, original_items, require_grounding):
@@ -199,7 +213,8 @@ def _participant_consistency(verdicts, known):
             continue
         for role, participant in v.observation.get("participants", {}).items():
             strict_group = (v.observation.get("protocol") == PROTOCOL and known[v.constraint_id].type.value == "action"
-                            and known[v.constraint_id].action_verb.strip().lower() in PURSUIT)
+                            and (known[v.constraint_id].action_verb.strip().lower() in PURSUIT
+                                 or role == "subject" and participant.get("members") is not None))
             inventory_exists = any(c.type.value == "count" and not c.is_existence
                                    and (c.subject_id or c.subject) == participant.get("entity") for c in known.values())
             members = participant.get("members")

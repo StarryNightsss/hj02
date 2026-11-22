@@ -111,8 +111,8 @@ def render_text(c):
             c["text"] = f"Do the {plural(subj)} have {val} {attr}?"
     elif t == "action":
         act, obj = params.get("action", ""), params.get("object", "")
-        c["text"] = (f"Is the {subj} {act}ing the {obj}?" if obj
-                     else f"Is the {subj} {act}ing?")
+        phrase = " ".join(x for x in (act, params.get("action_relation")) if x)
+        c["text"] = f"Does the {subj} perform '{phrase}'" + (f" relative to the {obj}?" if obj else "?")
     return c
 
 

@@ -14,6 +14,61 @@ from tests.support import carrying_constraint, chase_constraint, make_cfg
 from tests.support import count_constraint, grounded_count_observation, parsed_verdict
 
 
+def _count_plan_context():
+    from dataclasses import replace
+    c = replace(count_constraint(), subject_id="e1")
+    v = parsed_verdict(c, grounded_count_observation(c, 3)).to_dict()
+    return c, v, Round(0, "fake://parent", [v])
+
+
+def test_structured_count_plan_reaches_executed_instruction_and_receipt():
+    c, v, parent = _count_plan_context()
+    gen = FakeGenerator()
+    tools = build_tools({"gen": gen, "judge": FakeJudge(), "constraints": lambda: [c], "rounds": lambda: [parent]})
+    member = v["observation"]["instances"][0]["id"]
+    plan = {"operation": "adjust_count", "target_role": "subject", "scope": {"mode": "subset", "instance_ids": [member]}}
+    result = tools["edit"].run(image=parent.image, constraint_id=c.id, strategy="layout", plan=plan)
+    assert gen.n == 1 and result["validated_plan"]["scope"]["instance_ids"] == [member]
+    assert result["validated_plan"]["inventory_source"] == c.id
+    assert "Validated execution plan" in result["executed_instruction"] and member in result["executed_instruction"]
+    assert result["plan_source"] == "validated" and result["plan_adjustments"] == []
+
+
+@pytest.mark.parametrize("defect", ["unknown_member", "wrong_operation", "wrong_strategy", "wrong_role", "extra_goal", "all_with_ids", "too_many_removed", "missing_parent", "bad_reference"])
+def test_structured_plan_rejects_invalid_execution_before_image_api(defect):
+    c, v, parent = _count_plan_context()
+    members = [row["id"] for row in v["observation"]["instances"]]
+    plan = {"operation": "adjust_count", "target_role": "subject", "scope": {"mode": "subset", "instance_ids": members[:1]}}
+    if defect == "unknown_member":
+        plan["scope"]["instance_ids"] = ["wrong"]
+    elif defect == "wrong_operation":
+        plan["operation"] = "adjust_pose"
+    elif defect == "wrong_role":
+        plan["target_role"] = "object"
+    elif defect == "extra_goal":
+        plan["n"] = 99
+    elif defect == "all_with_ids":
+        plan["scope"]["mode"] = "all"
+    elif defect == "too_many_removed":
+        plan["scope"]["instance_ids"] = members
+    elif defect == "bad_reference":
+        plan["reference_role"] = "object"
+    gen = FakeGenerator()
+    tools = build_tools({"gen": gen, "judge": FakeJudge(), "constraints": lambda: [c],
+                         "rounds": lambda: [] if defect == "missing_parent" else [parent]})
+    with pytest.raises(HarnessError):
+        tools["edit"].run(image=parent.image, constraint_id=c.id, strategy="pose" if defect == "wrong_strategy" else "layout", plan=plan)
+    assert gen.n == 0
+
+
+def test_edit_repeat_key_normalizes_plan_member_order_without_erasing_scope():
+    base = {"image": "a", "constraint_id": "c", "strategy": "layout"}
+    plan = {"operation": "adjust_relation", "target_role": "subject", "scope": {"mode": "subset", "instance_ids": ["i2", "i1"]}}
+    reverse = {**plan, "scope": {"mode": "subset", "instance_ids": ["i1", "i2"]}}
+    assert edit_key({**base, "plan": plan}) == edit_key({**base, "plan": reverse})
+    assert edit_key(base) != edit_key({**base, "plan": plan})
+
+
 @pytest.mark.parametrize("observed,operation", [(3, "remove"), (1, "add"), (0, "add")])
 def test_count_inventory_drives_diagnosis_and_bounded_command(observed, operation):
     from src.agent.diagnosis import RuleDiagnoser

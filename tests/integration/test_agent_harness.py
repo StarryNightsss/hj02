@@ -15,10 +15,51 @@ from tests.support import ScriptedChat, make_cfg, one_count_constraint_list
 from tests.support import count_constraint, count_observation, raw_verdict
 
 
+@pytest.mark.parametrize("invalid_first", [False, True])
+def test_member_plan_executes_and_group_is_rechecked_completely(tmp_path, invalid_first):
+    from src.verifier.judge import VLMJudge
+    from tests.support import grounded_anchor, grounded_count_observation
+    count = Constraint("count", Type.COUNT, "two actors", "actor", {"mode": "exact", "n": 2}, "e1")
+    action = Constraint("action", Type.ACTION, "jump over", "actor", {"action": "jump", "action_relation": "over", "object": "target"}, "e1", "", "e2")
+    class Vision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            obs = grounded_count_observation(count, 2)
+            anchor = grounded_anchor("e1", [.1, .1, .8, .5])
+            anchor["members"] = [{"instance_id": row["id"], "checks": [
+                {"key": "pose", "state": "supported", "evidence": "airborne posture", "basis": ["visible_pose"], "anchors": ["subject"]},
+                {"key": "relation", "state": "contradicted" if self.calls == 1 and i == 1 else "supported",
+                 "evidence": "visible crossing configuration", "basis": ["relative_layout"], "anchors": ["subject", "object"]}]}
+                for i, row in enumerate(obs["instances"])]
+            return {"verdicts": [{"constraint_id": "count", "observation": obs},
+                    {"constraint_id": "action", "observation": {"protocol": "grounded-v2", "participants": {
+                        "subject": anchor, "object": grounded_anchor("e2", [.3, .6, .6, .9])}}}]}
+    plan = {"operation": "adjust_relation", "target_role": "subject", "reference_role": "object",
+            "scope": {"mode": "subset", "instance_ids": ["instance_1"]}}
+    call = {"tool_calls": [{"name": "edit", "arguments": {"image": "fake://img_1", "constraint_id": "action", "strategy": "layout", "plan": plan}}]}
+    script = [call]
+    if invalid_first:
+        from copy import deepcopy
+        bad = deepcopy(call)
+        bad["tool_calls"][0]["arguments"]["plan"]["scope"]["instance_ids"] = ["not-on-parent"]
+        script.insert(0, bad)
+    chat, vision, gen = ScriptedChat(script), Vision(), FakeGenerator()
+    ws = Harness(gen, VLMJudge(vision), FakeParser([count, action]), chat,
+                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "member_plan")
+    assert ws.accepted and gen.n == vision.calls == 2 and chat.calls == 1 + invalid_first
+    assert ws.rounds[0].blocking == ["action"] and len(ws.transitions) == 1
+    receipt = ws.transitions[0]["action"]
+    assert receipt["validated_plan"]["scope"]["instance_ids"] == ["instance_1"]
+    assert "jump over" in receipt["executed_instruction"]
+    assert "Preserve supported posture" in receipt["executed_instruction"]
+    assert len(ws.rounds[-1].verdicts[-1]["observation"]["participants"]["subject"]["members"]) == 2
+
+
 def test_reused_pose_and_shared_location_inventory_allow_count_edit(tmp_path):
     from src.verifier.judge import VLMJudge
     from tests.support import grounded_count_observation, grounded_anchor
-    count = Constraint("count", Type.COUNT, "two subjects", "subject", {"mode": "exact", "n": 2}, "e1")
+    count = Constraint("count", Type.COUNT, "two targets", "target", {"mode": "exact", "n": 2}, "e2")
     pose = Constraint("pose", Type.ATTRIBUTE, "jumping", "subject", {"attr": "pose", "value": "jumping"}, "e1")
     action = Constraint("action", Type.ACTION, "jump over", "subject", {"action": "jump", "object": "target"}, "e1", "", "e2")
     class Vision:

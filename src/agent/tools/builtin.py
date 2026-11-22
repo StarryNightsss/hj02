@@ -8,6 +8,7 @@ from .base import ARR, INT, STR, Tool, schema
 from ..instructions import grounded_edit, source_verdict, DETAILS
 from ...core.errors import HarnessError
 from ...core.execution import ImageExecutor
+from ..plans import validate_edit_plan, OPERATIONS
 
 
 def build_tools(ctx):
@@ -28,16 +29,19 @@ def build_tools(ctx):
         url = gen.generate(actual)
         return {"image": url, "executed_prompt": actual}
 
-    def edit(image, constraint_id, strategy="pose", instruction=None, details=None):
+    def edit(image, constraint_id, strategy="pose", instruction=None, details=None, plan=None):
         constraints = ctx["constraints"]()
         target = next((c for c in constraints if c.id == constraint_id), None)
         if target is None:
             raise HarnessError("目标约束不存在", "invalid_constraint")
         observed = source_verdict(ctx.get("rounds", lambda: ())(), image, constraint_id)
-        actual = grounded_edit(target, constraints, strategy, details, observation=observed)
+        parent = next((r for r in reversed(ctx.get("rounds", lambda: ())()) if r.image == image and r.verified), None)
+        validated = validate_edit_plan(plan, target, parent, observed, strategy)
+        actual = grounded_edit(target, constraints, strategy, details, observation=observed, validated_plan=validated)
         url = gen.edit(image, actual)
         return {"image": url, "constraint_id": constraint_id,
-                "executed_instruction": actual}
+                "executed_instruction": actual, "validated_plan": validated,
+                "plan_adjustments": [], "plan_source": "validated" if validated else "legacy_strategy"}
 
     def inspect(image, constraint_ids):
         """只判指定约束——用于确认某个失败是否真的还在。"""
@@ -82,7 +86,13 @@ def build_tools(ctx):
         "edit": Tool("edit", "按冻结约束生成编辑指令；instruction 仅记录建议，不直接执行",
                      schema({"image": STR, "constraint_id": STR, "instruction": STR,
                              "strategy": {"type": "string", "enum": ["pose", "layout", "emphasize"]},
-                             "details": schema({k: {"type": "string", "enum": list(v)} for k, v in DETAILS.items()})},
+                             "details": schema({k: {"type": "string", "enum": list(v)} for k, v in DETAILS.items()}),
+                             "plan": schema({"operation": {"type": "string", "enum": OPERATIONS},
+                                             "target_role": {"type": "string", "enum": ["subject"]},
+                                             "reference_role": {"type": "string", "enum": ["object", "reference"]},
+                                             "scope": schema({"mode": {"type": "string", "enum": ["all", "subset"]},
+                                                              "instance_ids": ARR}, ["mode"])},
+                                            ["operation", "target_role", "scope"])},
                             ["image", "constraint_id"]),
                      read_only=False, costly=True, execute=edit,
                      image_executor=gen if isinstance(gen, ImageExecutor) else None),

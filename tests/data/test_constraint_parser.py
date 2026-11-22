@@ -8,6 +8,36 @@ from src.data.constraints import Type
 from src.data.spatial import SpatialSourceError
 
 
+@pytest.mark.parametrize("verb,phrase,relation,obj", [("jump", "jumping over", "over", "box"),
+    ("look", "looking at", "at", "box"), ("run", "running after", "after", "box"),
+    ("play", "playing with", "with", "box"), ("hold", "holding", None, "box"), ("jump", "jumping", None, "")])
+def test_action_relation_survives_binding_render_and_freeze(verb, phrase, relation, obj):
+    from src.agent.modules.parse import freeze
+    row = {"type": "action", "subject": "cats", "subject_id": "e1", "params": {"action": verb, "object": obj}}
+    objects = [{"label": "cat", "count": 3}] + ([{"label": "box", "count": 1}] if obj else [])
+    parser = Parser(FakeChat(objects=objects, action=[row]))
+    cs = freeze(parser.parse("three cats " + phrase + (" a box" if obj else "")))
+    action = next(c for c in cs if c.type is Type.ACTION)
+    assert action.subject == "cat" and action.action_relation == relation
+    assert action.action_phrase == verb + (" " + relation if relation else "")
+    assert action.action_phrase in action.text and action.params["action_source"]
+    assert action.to_dict()["params"]["action_relation"] == relation
+
+
+@pytest.mark.parametrize("defect", ["missing_object", "wrong_relation", "ambiguous"])
+def test_action_relation_does_not_silently_lose_or_invent_source_roles(defect):
+    row = {"type": "action", "subject": "cat", "params": {"action": "jump", "object": "box"}}
+    prompt = "a cat jumping over a box"
+    if defect == "missing_object":
+        row["params"].pop("object")
+    elif defect == "wrong_relation":
+        row["params"]["action_relation"] = "at"
+    else:
+        prompt += " and a cat jumping through a box"
+    with pytest.raises(ValueError, match="action"):
+        Parser(FakeChat(objects=[{"label": "cat", "count": 1}, {"label": "box", "count": 1}], action=[row])).parse(prompt)
+
+
 @pytest.mark.parametrize("phrase,relation", [("behind", "behind"), ("in front of", "in_front_of"),
     ("under", "below"), ("on top of", "above"), ("above", "above"), ("near", "near"),
     ("inside", "inside"), ("to the right of", "right_of"), ("on the left of", "left_of")])

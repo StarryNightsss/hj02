@@ -11,10 +11,8 @@ class SpatialSourceError(ValueError):
         self.details = {"code": "spatial_source_error", "reason": reason, **details}
 
 
-def filter_spatial(prompt, constraints, entities, trace):
+def entity_mentions(prompt, entities):
     text = norm(prompt)
-    accepted, rejected, kept, covered = [], [], [], set()
-    trace.update(accepted=accepted, rejected=rejected)
     tokens = list(re.finditer(r"[a-z]+(?:-[a-z]+)*", text))
     mentions = {}
     for entity in entities:
@@ -27,8 +25,15 @@ def filter_spatial(prompt, constraints, entities, trace):
                 if candidate == name or number_equivalent(candidate, name):
                     mentions.setdefault((start, end), set()).add(entity["entity_id"])
     # A full qualified description wins over a nested ambiguous bare noun.
-    mentions = [(a, b, ids) for (a, b), ids in mentions.items()
-                if not any(c <= a and b <= d and (c, d) != (a, b) for c, d in mentions)]
+    return [(a, b, ids) for (a, b), ids in mentions.items()
+            if not any(c <= a and b <= d and (c, d) != (a, b) for c, d in mentions)]
+
+
+def filter_spatial(prompt, constraints, entities, trace):
+    text = norm(prompt)
+    accepted, rejected, kept, covered = [], [], [], set()
+    trace.update(accepted=accepted, rejected=rejected)
+    mentions = entity_mentions(prompt, entities)
     pattern = r"\b(?:" + "|".join(re.escape(s) for s in sorted(RELATION_ALIASES, key=len, reverse=True)) + r")\b"
     phrases = []
     for match in re.finditer(pattern, text):

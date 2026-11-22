@@ -1,122 +1,32 @@
 ---
 name: tool-guide
-description: 六个可用工具的作用、参数与适用场景。选工具前先读这一节。
+description: 六个工具的参数、适用范围与执行回执；实际schema及预算为准。
 ---
 
 # 工具说明
 
-## edit —— 主力工具
+## edit
 
-**参数**：`{"image": "当前图url", "constraint_id": "c10", "strategy": "pose"}`
+image、constraint_id必填，strategy为pose/layout/emphasize。可提供plan，真正要执行的细节不能只写在thinking中。instruction仅历史建议，不直接执行。
 
-strategy 为 pose / layout / emphasize。实际指令由冻结约束生成。
-旧 instruction 参数仅记录建议，不直接提交图像模型。
+plan只允许operation、target_role、scope、可选reference_role。target_role当前仅subject。scope含mode=all/subset，subset含当前父图有效完整清单的唯一instance_ids；all不填ID。operation为adjust_pose、adjust_relation、adjust_count、clarify_property或repair_structure，必须匹配目标类型。关系操作的reference_role必须匹配冻结角色（空间reference、动作object）；无对象姿态操作不填关系角色。不允许重写动词、关系词、数量、对象或输入任意新坐标。显式计划的操作/策略须一致：adjust_relation、adjust_count、repair_structure使用layout或emphasize；adjust_pose使用pose或emphasize；clarify_property可用三种策略。冲突会拒绝，不默默替换策略。
 
-在现有图上做局部修改，其余内容尽量保持不变。**一步能修一条约束。**
+一次编辑绑定一条约束，允许修该约束中一组或部分成员，但复判仍检查完整冻结目标。目标必要的姿态/位置可以改变，保护其他约束，不要求全体姿态位置绝对不变。有可靠数量清单时可尝试有界删除；融合或来源不可靠时不要编造可删实例。结构歧义可用整体repair_structure，不从不可靠清单选择成员。
 
-**什么时候用**：几乎所有情况。
+工具返回validated_plan、executed_instruction、plan_adjustments和plan_source。未提供plan时沿用受控strategy路径并标为legacy_strategy；不要把thinking中的意图当作执行结果。工具不替模型偷偷改一个不合法计划，而会拒绝并说明原因。
 
-- 属性不对（颜色 / 材质 / 图案 / 形状 / 姿态）
-- 空间关系不对（调整位置）
-- 数量偏少，该物体已经出现在画面里
-- 动作 / 交互没做出来
+## generate
 
-**指令模板**：
+用固定原始任务换底图，prompt建议不改变冻结要求。局部路线缺证据、已尝试无收益或全局布局难修时可评估，是否允许及额度以实际状态为准；数量过多不自动意味着必须重生成。
 
-```
-Change the {part} of the {object} to {具体目标值}. Keep the pose, position and
-scale of all subjects unchanged. Use the input image as the foundation and change
-only what is needed. Keep the existing subjects, framing, background and lighting consistent.
-```
+## inspect / compare
 
-**一条指令只改一件事。** 想同时改两处，分两次 `edit`。
+inspect(image,constraint_ids)重新检查指定约束，compare(image_a,image_b,constraint_ids可选)对比候选；分别消耗1/2次视觉LLM请求，即使不计图像预算也不是免费。不要重复检查相同信息。compare的覆盖率比较不是独立质量真值，最终仍检查完整任务。
 
-## generate —— 逃生舱
+## rollback / give_up
 
-**参数**：`{"prompt": "..."}`
+rollback(round_no)恢复已有候选。明显回归时优先保留较可靠历史图，不在坏图叠加编辑。give_up(reason)说明已尝试路线和继续无益的依据；无可执行目标、报告错误或预算限制不应通过强制修图凑尝试次数。模型也可返回空tool_calls结束，最终选择由系统完成。
 
-从固定原始要求重新生成图片。次数以状态给出的实际 generate 配额为准。
+## 额外边界
 
-**只有在这些情况才用**：
-
-- 待修约束数超过剩余执行次数
-- 覆盖率低于 30% 且不止一条待修
-- 同一条已 `edit` 两次仍无提升
-- 数量偏多，需要删除实例
-
-**其余情况用它会浪费一次生成，并且丢掉已经满足的约束。**
-
-提示词要包含原始要求的全部约束，不要加原文没有的物体或属性。
-
-## inspect —— 只读复查
-
-**参数**：`{"image": "url", "constraint_ids": ["c1", "c2"]}`
-
-只对指定约束重新判定，返回状态与分数。
-
-**什么时候用**：
-
-- 不确定某个失败是否还在
-- 想确认刚才那次修改有没有生效
-- 想对比同一条约束在两张图上的差异
-
-不消耗图像预算，消耗 1 次 LLM 调用。
-
-## compare —— 只读对比
-
-**参数**：`{"image_a": "url", "image_b": "url", "constraint_ids": ["c1"]}`
-
-判两张图，返回各自覆盖率、阻塞集与哪张更好。
-
-**什么时候用**：
-
-- 手上有两张候选，不知道用哪张继续修
-- 想确认某次改动是否真的更好
-
-消耗 2 次 LLM 调用，不消耗图像预算。
-
-## rollback —— 回退
-
-**参数**：`{"round_no": 3}`
-
-回到历史第 3 轮的图，在那张上继续。可用的轮次会在状态里列出。
-
-**什么时候用**：
-
-- 当前图比之前某轮更差
-- 想在某个中间状态上换方向
-
-## give_up —— 主动放弃
-
-**参数**：`{"reason": "..."}`
-
-停止修复，系统交付历史最好的一张。
-
-**什么时候用**：
-
-- 每条约束都试过
-- `generate` 名额已用掉
-- 剩余问题确实是布局级的
-
-理由要具体，说清卡在哪条约束、试过什么。不要写「修不好了」这种空话。
-
-## 速查表
-
-edit 可带 details 对象，仅接受枚举：pose=clear/dynamic，spacing=separate/readable，
-orientation=target，identity=distinct。方向始终服从冻结目标，不允许自行指定相反方向。
-不传细节仍可执行。instruction 仅记录建议；目标动作与角色不可替换。
-优先参考目标路线历史；同策略跨 URL 无收益时换策略或父图，细节变化不重置失败上限。
-
-| 症状 | 工具 |
-|---|---|
-| 颜色 / 材质 / 图案 / 形状错 | `edit` |
-| 空间关系错 | `edit`（调整位置） |
-| 数量偏少，主体可见 | `edit` |
-| 动作 / 交互不对 | `edit` |
-| 数量偏多，要删实例 | `generate` |
-| 待修条数 > 剩余次数 | `generate` |
-| 覆盖率 < 30% 且多条待修 | `generate` |
-| 同一条改了两次没提升 | `generate` 或 `give_up` |
-| 不确定失败是否还在 | `inspect` |
-| 两张图拿不准 | `compare` |
-| 当前图比历史最好差 | `rollback` |
+图片引用必须来自状态。repairable依据所选父图；report_errors不是图片缺陷。details仅允许schema列出的枚举，不能覆盖冻结目标；参数、计划成员范围改变不自动清空策略失败或新增预算。

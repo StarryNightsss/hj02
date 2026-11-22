@@ -1,0 +1,100 @@
+{
+  "mode": "offline_saved_model_responses_not_new_visual_evaluation",
+  "source": "outputs/runs/20261106-104607_round3_ge2_0442_verify/trajectories/ge2_0442.json",
+  "source_sha256": "77cac360fba7383702abd3b3ddd133de149c8b0e89e5dda25c5b682c18ec1e2d",
+  "api_calls": 0,
+  "image_calls": 0,
+  "original_accepted": false,
+  "original_selected_round": "round_2",
+  "action_semantics": {
+    "before": {
+      "id": "c9",
+      "type": "action",
+      "text": "Is the elephant jumping the monkey?",
+      "subject": "elephant",
+      "params": {
+        "action": "jump",
+        "object": "monkey"
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": "e3"
+    },
+    "after": {
+      "id": "c9",
+      "type": "action",
+      "text": "Does the elephant perform 'jump over' relative to the monkey?",
+      "subject": "elephant",
+      "params": {
+        "action": "jump",
+        "object": "monkey",
+        "action_relation": "over",
+        "action_source": "elephants jumping over a glass monkey"
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": "e3"
+    }
+  },
+  "action_normalizations": [
+    {
+      "subject_id": "e2",
+      "before": null,
+      "after": "over",
+      "reason": "source_action_phrase",
+      "source_text": "elephants jumping over a glass monkey"
+    }
+  ],
+  "round2_replay": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c5",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "issues": []
+    },
+    {
+      "constraint_id": "c8",
+      "state": "uncertain",
+      "issues": [
+        "check_evidence_conflict"
+      ]
+    },
+    {
+      "constraint_id": "c9",
+      "state": "uncertain",
+      "issues": [
+        "missing_action_member_checks"
+      ]
+    }
+  ],
+  "limitation": "Historical responses lack new group member checks and are not fabricated to pass. Replay detects contradictions/coverage defects, not pixel truth or new image gains."
+}

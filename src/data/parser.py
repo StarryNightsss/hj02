@@ -115,6 +115,11 @@ class Parser:
         finally:
             self.last_trace["binding_normalizations"] = deepcopy(table.normalizations)
         self.last_trace["stage"] = "validation"
+        from .actions import preserve_action
+        action_changes = self.last_trace["action_normalizations"] = []
+        for row in bound:
+            if row.get("type") == "action":
+                preserve_action(prompt, row, table.rows, action_changes)
         validate_bindings(bound)
         validate_conflicts(bound)
         from .spatial import filter_spatial

@@ -12,17 +12,18 @@ description: 从场景描述中提取可见动作约束（施受关系）。只�
 ## 判定标准
 
 - **可见动作**：动作产生可见的视觉结果，能从画面判断是否发生
-  - 手持、抱、推、拉、递、骑、坐、趴、站、跳、飞、跑
+  - 手持、抱、推、拉、递、骑、跳、飞、跑；纯静止坐/趴/站按姿态属性处理
 - **不是可见动作**：思考、喜欢、拥有、计划等不可见的状态
 
 ## 提取规则
 
 1. 每条动作约束：`subject`（施动者）+ `action`（动作）+ `object`（受动者，可空）
+   params.action保存原形，params.action_relation保存原文明示的动作关系词（如over/at/after/with）；无关系用null，无对象不编造对象。不要将jumping over丢成只有jump。名称单复数归一不得改变动作语义。
 2. 动作必须是字面出现的动词
 3. **一个动作只产出一条约束，不要拆成双向**
    - `raccoons playing with koalas` → 只产出一条，subject=raccoons，object=koalas
    - **不要**再补一条 `koalas playing with raccoons`——这是同一个动作的倒装
-4. 判官按“双方是否有互动”判定，一条约束已足够覆盖双向
+4. 按冻结动作及角色判定，不将方向性施受关系改成任意双方互动；群体要求保留原文范围
 3. 动作的施受关系不能弄反：`A holds B` → subject=A, object=B
 4. 静止姿态（sitting / lying / standing）归到 attribute 的 pose 类别，**不在本技能里重复提取**
 

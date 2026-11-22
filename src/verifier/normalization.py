@@ -1,7 +1,7 @@
 """Derive missing metadata from checked declarations, never from guessed pixels."""
 from copy import deepcopy
 
-from .grounding import PROTOCOL, PURSUIT, _anchor_issue, _entity_matches, member_summary
+from .grounding import PROTOCOL, PURSUIT, _anchor_issue, _entity_matches, member_summary, action_member_checks
 
 
 def record_normalization(verdict, field, before, after, reason):
@@ -30,6 +30,10 @@ def normalize_local(verdict, constraint):
     if any(_anchor_issue(participants[role]) or not _entity_matches(participants[role].get("entity"), label, eid)
            for role, (label, eid) in roles.items()):
         return
+    before_checks = deepcopy(obs.get("checks"))
+    verdict.issues.extend(action_member_checks(obs, constraint))
+    if before_checks != obs.get("checks"):
+        record_normalization(verdict, "checks", before_checks, obs["checks"], "action_member_aggregation")
     pursuit = constraint.type.value == "action" and constraint.action_verb.strip().lower() in PURSUIT and constraint.action_object
     if pursuit:
         summary, issues = member_summary(participants)

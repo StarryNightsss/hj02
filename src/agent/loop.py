@@ -248,6 +248,11 @@ class AgentLoop:
                 if (feedback.get("verified") and feedback.get("image") == args.get("image")
                         and args["constraint_id"] not in feedback["blocking"]):
                     return _reject_payload("invalid_constraint", "目标已满足，只能修复阻塞项")
+                if args.get("plan") is not None:
+                    from .plans import validate_edit_plan
+                    parent = next((r for r in reversed(self.workspace.rounds) if r.verified and r.image == args.get("image")), None)
+                    observed = next((v for v in parent.verdicts if v["constraint_id"] == target.id), None) if parent else None
+                    validate_edit_plan(args["plan"], target, parent, observed, args.get("strategy", "pose"))
             self.policy.check_tool(self.tools[name], args)
             self.policy.before_tool(name, args)
         except BudgetExceeded as e:
@@ -276,7 +281,7 @@ class AgentLoop:
         if image and not restored:
             self.policy.note_progress()
             executed_args = {**args}
-            for key in ("executed_instruction", "executed_prompt"):
+            for key in ("executed_instruction", "executed_prompt", "validated_plan", "plan_adjustments", "plan_source"):
                 if key in result:
                     executed_args[key] = result[key]
             self._track_progress(st, ws, name, executed_args, image)

@@ -16,3 +16,5 @@ description: 观察一张图，逐项报告可见证据；确定性计数和追�
 - **其他类型**：提供相应checks；顶层state/score可省略，完整有效检查通过后由程序派生。若主动提供state，须与观察一致：satisfied表示支持，violated表示明确不符合，uncertain表示无法区分；不把显式不确定当作漏填升级通过。score若提供须为有限[0,1]数值。
 
 字段结构只以附带observation-protocol为准；各类型参考仅解释看什么。没有明确证据就表达不确定，不为满足输出格式伪造具体观察。只观察，不修改图片，不输出修复指令。
+
+每个check的说明应支持其state；证据不足使用unclear，明确相反才用contradicted。不要在supported说明中否定同一目标。evidence描述可见线索，减少重复表态；报告矛盾不等于图片确定违反。群体动作及无对象动作按协议对应范围处理。

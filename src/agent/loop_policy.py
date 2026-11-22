@@ -255,8 +255,12 @@ class LoopPolicy:
 def edit_key(args):
     if args.get("constraint_id"):
         import json
+        plan = dict(args.get("plan") or {})
+        if isinstance(plan.get("scope"), dict):
+            plan["scope"] = {**plan["scope"], "instance_ids": sorted(plan["scope"].get("instance_ids", []))}
         return "|".join(str(args.get(k, "pose" if k == "strategy" else ""))
-                        for k in ("image", "constraint_id", "strategy")) + "|" + json.dumps(args.get("details", {}), sort_keys=True)
+                        for k in ("image", "constraint_id", "strategy")) + "|" + json.dumps(
+                            {"details": args.get("details", {}), "plan": plan}, sort_keys=True)
     return normalize_instruction(str(args.get("instruction", "")))
 
 

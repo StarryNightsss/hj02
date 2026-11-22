@@ -121,3 +121,11 @@ class Constraint:
     @property
     def action_object(self):
         return self.params.get("object", "")
+
+    @property
+    def action_relation(self):
+        return self.params.get("action_relation")
+
+    @property
+    def action_phrase(self):
+        return " ".join(x for x in (self.action_verb, self.action_relation) if x)

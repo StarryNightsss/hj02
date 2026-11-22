@@ -14,6 +14,59 @@ BASIS = {
 }
 
 
+def action_member_checks(obs, constraint):
+    """Aggregate reported member checks; inventory coverage is validated in judge."""
+    from .checks import judgment_conflict
+    if constraint.type.value != "action" or _norm(constraint.action_verb) in PURSUIT:
+        return []
+    members = obs.get("participants", {}).get("subject", {}).get("members")
+    if members is None:
+        return []
+    keys = ("pose", "relation") if constraint.action_object else ("pose",)
+    if not isinstance(members, list) or not members:
+        return ["invalid_action_member_checks"]
+    collected, ids = {key: [] for key in keys}, []
+    for member in members:
+        if not isinstance(member, dict) or not isinstance(member.get("instance_id"), str) or not member["instance_id"].strip():
+            return ["invalid_action_member_checks"]
+        ids.append(member["instance_id"])
+        checks = member.get("checks")
+        if not isinstance(checks, list) or not all(isinstance(c, dict) for c in checks):
+            return ["invalid_action_member_checks"]
+        by_key = {c.get("key"): c for c in checks if isinstance(c.get("key"), str)}
+        if len(by_key) != len(checks) or set(by_key) != set(keys):
+            return ["invalid_action_member_checks"]
+        for key in keys:
+            check = by_key[key]
+            basis, anchors = check.get("basis"), check.get("anchors")
+            if (check.get("state") not in {"supported", "contradicted", "unclear"}
+                    or not _norm(check.get("evidence")) or not isinstance(basis, list)
+                    or not all(isinstance(b, str) for b in basis) or not set(basis) & BASIS[key]
+                    or not isinstance(anchors, list) or not all(isinstance(a, str) for a in anchors)
+                    or set(anchors) != ({"subject", "object"} if key == "relation" else {"subject"})):
+                return ["invalid_action_member_checks"]
+            if judgment_conflict(check):
+                return ["check_evidence_conflict"]
+            collected[key].append(check)
+    if len(set(ids)) != len(ids):
+        return ["duplicate_action_member"]
+    checks = obs.setdefault("checks", [])
+    if not isinstance(checks, list) or not all(isinstance(c, dict) for c in checks):
+        return ["invalid_action_member_checks"]
+    for key, rows in collected.items():
+        states = [c["state"] for c in rows]
+        state = "contradicted" if "contradicted" in states else "unclear" if "unclear" in states else "supported"
+        explicit = [c for c in checks if c.get("key") == key]
+        if explicit:
+            if any(c.get("state") != state for c in explicit):
+                return ["member_summary_conflict"]
+            continue
+        checks.append({"key": key, "state": state, "evidence": "Derived from member checks: " + str(dict(zip(ids, states))),
+                       "basis": sorted({b for c in rows for b in c["basis"]}),
+                       "anchors": ["subject", "object"] if key == "relation" else ["subject"]})
+    return []
+
+
 def _norm(value):
     return " ".join(value.casefold().split()) if isinstance(value, str) else ""
 

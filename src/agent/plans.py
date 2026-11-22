@@ -1,0 +1,75 @@
+"""Validate execution choices against a frozen goal and a specific verified parent."""
+from copy import deepcopy
+
+from ..core.errors import HarnessError
+from ..data.constraints import Type
+from ..verifier.evidence import usable_observation
+from ..verifier.observation import repair_target
+from ..verifier.grounding import count_repair_plan
+
+OPERATIONS = ["adjust_pose", "adjust_relation", "adjust_count", "clarify_property", "repair_structure"]
+
+
+def validate_edit_plan(plan, target, parent, observation, strategy=None):
+    if plan is None:
+        return None  # Legacy/default strategy path remains available.
+    def fail(message):
+        raise HarnessError(message, "invalid_edit_plan")
+    if not parent or not parent.verified or not repair_target(observation):
+        fail("Plan requires a verified parent and usable repair target")
+    if not isinstance(plan, dict) or set(plan) - {"operation", "target_role", "scope", "reference_role"}:
+        fail("Unknown plan fields")
+    operation, scope = plan.get("operation"), plan.get("scope")
+    allowed = {Type.COUNT: {"adjust_count", "repair_structure"}, Type.SPATIAL: {"adjust_relation"},
+               Type.ATTRIBUTE: {"clarify_property"}, Type.ACTION: {"adjust_pose", "adjust_relation"}}[target.type]
+    if target.type is Type.ATTRIBUTE and target.attr_kind == "pose":
+        allowed = allowed | {"adjust_pose"}
+    if operation not in allowed or plan.get("target_role") != "subject":
+        fail("Plan operation/role does not match the frozen target")
+    strategies = {"adjust_pose": {"pose", "emphasize"}, "adjust_relation": {"layout", "emphasize"},
+                  "adjust_count": {"layout", "emphasize"}, "clarify_property": {"pose", "layout", "emphasize"},
+                  "repair_structure": {"layout", "emphasize"}}
+    if strategy is not None and strategy not in strategies[operation]:
+        fail("Strategy conflicts with the plan operation")
+    if operation == "repair_structure" and "ambiguous_instance_structure" not in observation.get("issues", []):
+        fail("No reported structure defect")
+    ref = "reference" if target.type is Type.SPATIAL else "object" if target.type is Type.ACTION and target.action_object else None
+    if operation == "adjust_relation":
+        if ref is None or plan.get("reference_role") != ref:
+            fail("Missing or incorrect relation role")
+    elif "reference_role" in plan:
+        fail("Reference role is not applicable to this operation")
+    if not isinstance(scope, dict) or set(scope) - {"mode", "instance_ids"} or scope.get("mode") not in {"all", "subset"}:
+        fail("Invalid plan scope")
+    ids = scope.get("instance_ids", [])
+    if not isinstance(ids, list) or any(not isinstance(x, str) or not x for x in ids) or len(set(ids)) != len(ids):
+        fail("Invalid plan member IDs")
+    resolved = deepcopy(plan)
+    resolved["scope"]["instance_ids"] = sorted(ids)
+    resolved["subject_id"] = target.subject_id
+    resolved["frozen_goal"] = target.to_dict()
+    if scope["mode"] == "all":
+        if ids:
+            fail("Whole-group scope must not supply member IDs")
+        return resolved
+    if not ids:
+        fail("Subset requires member IDs")
+    inventories = [v for v in parent.verdicts if usable_observation(v)
+                   and v.get("observation", {}).get("entity") == (target.subject_id or target.subject)
+                   and v["observation"].get("mode") == "exact" and v["observation"].get("scope") == "complete"
+                   and not v["observation"].get("shared_from")]
+    if len(inventories) != 1:
+        fail("Subset requires a unique valid complete inventory on this parent")
+    inventory = inventories[0]
+    instances = {row["id"]: row for row in inventory["observation"]["instances"]}
+    if not set(ids) <= set(instances):
+        fail("Unknown or wrong-group plan member")
+    if operation == "adjust_count":
+        route = count_repair_plan(observation, target)
+        if not route or route["operation"] != "remove" or len(ids) != route["difference"] or not set(ids) <= {x["id"] for x in route["candidates"]}:
+            fail("Count subset must match the checked removal difference and candidates")
+    if operation == "repair_structure":
+        fail("Ambiguous structure does not support member selection")
+    resolved["inventory_source"] = inventory["constraint_id"]
+    resolved["reported_boxes"] = [instances[x]["bbox"] for x in sorted(ids)]
+    return resolved

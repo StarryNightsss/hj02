@@ -20,6 +20,110 @@ def _attribute_without_state():
     return c, {"constraint_id": c.id, "observation": observation}
 
 
+def test_object_free_action_does_not_require_an_invented_relation():
+    cs, raw = _pose_reuse_pair()
+    c = Constraint("action", Type.ACTION, "jump", "subject", {"action": "jump", "action_relation": None}, "e1")
+    obs = raw["verdicts"][0]["observation"]
+    obs["checks"][0]["key"] = "pose"
+    v = parse_output({"verdicts": [{"constraint_id": "action", "observation": obs}]}, [c], True)[0]
+    assert v.state is State.SAT and not v.issues
+    assert {x["key"] for x in v.observation["checks"]} == {"pose", "roles"}
+
+
+def test_action_relation_with_missing_object_is_not_object_free_success():
+    _, raw = _pose_reuse_pair()
+    c = Constraint("action", Type.ACTION, "jump over", "subject", {"action": "jump", "action_relation": "over"}, "e1")
+    obs = raw["verdicts"][0]["observation"]
+    obs["checks"][0]["key"] = "pose"
+    v = parse_output({"verdicts": [{"constraint_id": "action", "observation": obs}]}, [c], True)[0]
+    assert v.state is State.UNC and "missing_action_relation_object" in v.issues
+
+
+@pytest.mark.parametrize("evidence,conflict", [("故不满足behind定义；实际应为above", True),
+    ("The relation does not satisfy the target", True), ("没有接触，跃过不需要接触", False),
+    ("No contact is required; posture is clearly airborne", False)])
+def test_explicit_check_judgment_conflict_is_not_visual_success(evidence, conflict):
+    c, row = _attribute_without_state()
+    row["observation"]["checks"][0]["evidence"] = evidence
+    v = parse_output({"verdicts": [row]}, [c], True)[0]
+    assert ("check_evidence_conflict" in v.issues) is conflict
+    assert v.state is (State.UNC if conflict else State.SAT)
+
+
+def _member_action_case(states=("supported", "supported")):
+    from tests.support import grounded_anchor
+    count = Constraint("count", Type.COUNT, "two subjects", "subject", {"mode": "exact", "n": 2}, "e1")
+    action = Constraint("action", Type.ACTION, "jump over", "subject", {"action": "jump", "action_relation": "over", "object": "target"}, "e1", "", "e2")
+    members = [{"instance_id": f"i{i}", "checks": [
+        {"key": "pose", "state": "supported", "evidence": "airborne posture", "basis": ["visible_pose"], "anchors": ["subject"]},
+        {"key": "relation", "state": state, "evidence": "reported relative crossing geometry", "basis": ["relative_layout"], "anchors": ["subject", "object"]}]}
+        for i, state in enumerate(states, 1)]
+    anchor = grounded_anchor("e1", [.1, .1, .8, .4])
+    anchor["members"] = members
+    obs = {"protocol": "grounded-v2", "participants": {"subject": anchor,
+            "object": grounded_anchor("e2", [.3, .6, .7, .9])}}
+    inventory = grounded_count_observation(count, 2)
+    for i, row in enumerate(inventory["instances"], 1):
+        row["id"] = f"i{i}"
+    raw = {"verdicts": [{"constraint_id": "count", "observation": inventory},
+                        {"constraint_id": "action", "observation": obs}]}
+    return [count, action], raw
+
+
+@pytest.mark.parametrize("states,expected", [(("supported", "supported"), State.SAT),
+    (("supported", "contradicted"), State.VIO), (("supported", "unclear"), State.UNC)])
+def test_group_action_requires_all_reported_members(states, expected):
+    cs, raw = _member_action_case(states)
+    v = parse_output(raw, cs, True)[1]
+    assert v.state is expected and not v.issues
+    assert v.observation["participants"]["subject"]["count_source"] == "count"
+
+
+def test_object_free_group_uses_member_pose_without_relation_padding():
+    from dataclasses import replace
+    cs, raw = _member_action_case()
+    cs[1] = replace(cs[1], params={"action": "jump", "action_relation": None}, object_id="")
+    obs = raw["verdicts"][1]["observation"]
+    obs["participants"].pop("object")
+    for m in obs["participants"]["subject"]["members"]:
+        m["checks"] = [c for c in m["checks"] if c["key"] == "pose"]
+    v = parse_output(raw, cs, True)[1]
+    assert v.state is State.SAT and not v.issues
+    assert {c["key"] for c in v.observation["checks"]} == {"roles", "pose"}
+
+
+@pytest.mark.parametrize("defect", ["missing", "duplicate", "unknown_id", "partial", "bad_basis", "summary_conflict"])
+def test_group_action_cannot_upgrade_incomplete_or_conflicting_members(defect):
+    cs, raw = _member_action_case()
+    obs = raw["verdicts"][1]["observation"]
+    members = obs["participants"]["subject"]["members"]
+    if defect == "missing":
+        obs["participants"]["subject"].pop("members")
+        obs["checks"] = deepcopy(members[0]["checks"])
+    elif defect == "duplicate":
+        members[1]["instance_id"] = "i1"
+    elif defect == "unknown_id":
+        members[1]["instance_id"] = "other"
+    elif defect == "partial":
+        members.pop()
+    elif defect == "bad_basis":
+        members[0]["checks"][0]["basis"] = ["temporal_change"]
+    else:
+        obs["checks"] = [{**deepcopy(members[0]["checks"][1]), "state": "contradicted"}]
+    v = parse_output(raw, cs, True)[1]
+    assert v.state is State.UNC and v.issues
+
+
+def test_member_progress_can_improve_without_whole_group_acceptance():
+    from src.verifier.observation import target_change
+    cs, raw = _member_action_case(("contradicted", "contradicted"))
+    before = parse_output(raw, cs, True)[1].to_dict()
+    cs, raw = _member_action_case(("supported", "contradicted"))
+    after = parse_output(raw, cs, True)[1].to_dict()
+    assert after["state"] == "violated" and target_change(before, after)["improved"]
+    assert target_change(after, before)["regressed"]
+
+
 @pytest.mark.parametrize("defect", ["none", "duplicate_id", "duplicate_box", "empty_location", "count_mismatch", "legacy"])
 def test_shared_location_text_does_not_replace_grounded_instance_identity(defect):
     c = count_constraint()

@@ -66,6 +66,21 @@ def test_spatial_source_excludes_inferred_extra_without_losing_explicit_requirem
     assert len(parser.last_trace["requests"][2]["response"]["constraints"]) == 2
 
 
+def test_spatial_source_drops_extra_role_sharing_the_same_relation():
+    """ge2_0533: 'koalas on top of a umbrella' is explicit; 'raccoons above umbrella' is inferred."""
+    chat = FakeChat(
+        objects=[{"label": "raccoon", "count": 6}, {"label": "koala", "count": 2},
+                 {"label": "umbrella", "count": 1}],
+        relations=[{"subject": "raccoon", "relation": "above", "reference": "umbrella"},
+                   {"subject": "koala", "relation": "above", "reference": "umbrella"}])
+    parser = Parser(chat)
+    cs = parser.parse("six raccoons playing with two koalas on top of an umbrella")
+    spatial = [c for c in cs if c.type is Type.SPATIAL]
+    assert [c.subject for c in spatial] == ["koala"]
+    rejected = parser.last_trace["spatial_source"]["rejected"]
+    assert len(rejected) == 1 and rejected[0]["constraint"]["subject"] == "raccoon"
+
+
 @pytest.mark.parametrize("defect", ["reversed", "missing", "invented_quote", "partial_quote", "negated"])
 def test_spatial_source_reports_ambiguous_or_missing_requirements(defect):
     prompt = "a cat behind a box"

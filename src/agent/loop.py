@@ -25,6 +25,7 @@ from .loop_policy import LoopPolicy, clamp_context
 MAX_TOOL_RETRY = 1
 RETRY_BACKOFF = 1.5
 MAX_CONSECUTIVE_REJECTS = 8
+RECOVERABLE_STOPS = frozenset({"repeated_rejection", "model_gave_up"})
 IMAGE_ARG_KEYS = ("image", "image_a", "image_b")
 
 REJECT_HINT = {
@@ -131,27 +132,36 @@ class AgentLoop:
             ws.ledger.record("decision", turn=self.policy.turns, output=step)
 
             calls = step.get("tool_calls") or []
+            stop = None
             if not isinstance(calls, list):
                 ws.ledger.record("tool_rejected", reason="tool_calls_not_array", arguments=calls)
                 if self._count_reject(st):
-                    return _out(st, "too_many_rejects")
-                continue
-            if not calls:
+                    stop = "too_many_rejects"
+            elif not calls:
                 if step.get("thinking"):
                     st.history.append({"type": "note", "content": step["thinking"]})
-                return _out(st, "model_finished")
-
-            for call in calls:
-                if not isinstance(call, dict) or not isinstance(call.get("arguments", {}), dict):
-                    ws.ledger.record("tool_rejected", reason="invalid_call_shape", arguments=call)
-                    st.messages.append(_tool_msg({"error": "Invalid tool call shape"}))
-                    if self._count_reject(st):
-                        return _out(st, "too_many_rejects")
-                    continue
-                verdict = self._call_tool(st, ws, call.get("name", ""),
-                                          call.get("arguments") or {})
-                if verdict:
-                    return _out(st, verdict)
+                stop = "model_finished"
+            else:
+                for call in calls:
+                    if not isinstance(call, dict) or not isinstance(call.get("arguments", {}), dict):
+                        ws.ledger.record("tool_rejected", reason="invalid_call_shape", arguments=call)
+                        st.messages.append(_tool_msg({"error": "Invalid tool call shape"}))
+                        if self._count_reject(st):
+                            stop = "too_many_rejects"
+                            break
+                        continue
+                    verdict = self._call_tool(st, ws, call.get("name", ""),
+                                              call.get("arguments") or {})
+                    if verdict:
+                        stop = verdict
+                        break
+            if stop is None:
+                continue
+            if stop in RECOVERABLE_STOPS and self._try_recover(st, ws):
+                if ws.accepted:
+                    return _out(st, "accepted")
+                continue
+            return _out(st, stop)
 
     # ------------------------------------------------------------ 单次调用
 
@@ -246,6 +256,37 @@ class AgentLoop:
             return ("No untried legal edit strategy remains for this target. "
                     f"generate is still available ({left} left); use it to get a new base image, or give_up.")
         return "No untried legal edit strategy remains and generate is exhausted; give_up with the best image."
+
+    def _try_recover(self, st, ws):
+        """Before a stuck exit, spend one image attempt on a fresh base if a route remains."""
+        if self.policy.remaining_actions <= 0 or self.policy.blocking_count <= 0:
+            return False
+        if self.policy.generate_quota() - self.policy.generates <= 0:
+            return False
+        tool = self.tools.get("generate")
+        if tool is None:
+            return False
+        args = {"prompt": ws.prompt}
+        result, err = self._execute(tool, args, ws)
+        if err or not isinstance(result, dict) or not result.get("image"):
+            return False
+        self.policy.after_tool(tool, args)
+        image = result["image"]
+        info = self.on_verdict(image, "generate", args) if self.on_verdict else {"verified": True}
+        if self.on_verdict and not info.get("verified"):
+            ws.ledger.record("stuck_recovery_failed", image=image, error=info.get("error", ""))
+            return False
+        st.accept_image(image)
+        st.rejects = 0
+        if self.on_verdict:
+            ws.current_feedback = info
+            self.policy.observe(info["coverage"], len(info["blocking"]), info["unlocalizable"])
+            self.policy.reset_branch(info["coverage"], image)
+        ws.ledger.record("stuck_recovery", image=image, remaining=self.policy.remaining_actions)
+        st.messages.append(_tool_msg({"image": image, "current_image": image,
+                                      "recovered": "fresh_base_image",
+                                      "feedback": ws.current_feedback}))
+        return True
 
     def _precheck(self, st, name, args):
         """执行前的检查，返回拒绝载荷或 None。"""

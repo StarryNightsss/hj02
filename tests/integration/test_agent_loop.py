@@ -3,7 +3,7 @@
 import json
 import pytest
 from src.agent.harness import Harness
-from src.agent.loop import AgentLoop, build_system_prompt, tool_declarations
+from src.agent.loop import AgentLoop, LoopState, build_system_prompt, tool_declarations
 from src.agent.loop_policy import LoopPolicy, clamp_context
 from src.runstate import Round, Workspace
 from src.agent.tools import build_tools
@@ -508,3 +508,48 @@ def test_loop_best_image_uses_same_progress_ranking_as_final_selection(tmp_path)
     ws = h.run("visible action", "offline")
     assert not ws.accepted and ws.final_image == "fake://img_2"
     assert ws.selection_notes["selected_round"] == 1
+
+
+def _recover_setup(**policy_kw):
+    from src.core.execution import ImageExecutor
+    from src.core.ledger import Ledger
+    gen = FakeGenerator()
+    gen.n = 1  # next generate returns fake://img_2
+    ledger = Ledger()
+    policy = LoopPolicy(action_budget=4, **policy_kw)
+    policy.executor = ImageExecutor(gen, ledger, 4)
+    policy.blocking_count = 1
+    ws = Workspace("p", ledger=ledger)
+    tools = build_tools({"gen": gen, "judge": FakeJudge(), "constraints": lambda: [],
+                         "rounds": lambda: []})
+    loop = AgentLoop(None, tools, policy)
+    loop.workspace = ws
+    loop._initial_exec = 0
+    loop.on_verdict = lambda image, kind, args: {
+        "verified": True, "image": image, "coverage": 0.5,
+        "blocking": ["c1"], "unlocalizable": 0, "accepted": False}
+    st = LoopState(policy, current_image="fake://img_1")
+    st.known_images.add("fake://img_1")
+    return loop, st, ws, gen, policy
+
+
+def test_stuck_recovery_spends_one_attempt_on_a_fresh_base():
+    loop, st, ws, gen, policy = _recover_setup()
+    assert loop._try_recover(st, ws)
+    assert gen.n == 2 and st.current_image == "fake://img_2"
+    assert policy.generates == 1 and policy.stall == 0
+    assert any(e["event"] == "stuck_recovery" for e in ws.ledger.events)
+
+
+def test_stuck_recovery_skipped_when_generate_quota_is_spent():
+    loop, st, ws, gen, policy = _recover_setup()
+    policy.generates = policy.generate_quota()
+    assert not loop._try_recover(st, ws)
+    assert gen.n == 1 and st.current_image == "fake://img_1"
+
+
+def test_stuck_recovery_skipped_without_blocking_constraints():
+    loop, st, ws, gen, policy = _recover_setup()
+    policy.blocking_count = 0
+    assert not loop._try_recover(st, ws)
+    assert gen.n == 1

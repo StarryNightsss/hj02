@@ -104,19 +104,17 @@ class RulePolicy(Decider):
                 and r.action.get("constraint_id") == cid]
 
     def _resample_budget_left(self, ws):
-        """重采样还没被证明无效时，才允许再来一次。
+        """Allow up to max_resample consecutive resamples.
 
-        两条判据：连续次数没过上限；且之前每次重采样之后阻塞数确实变少了。
-        重采样后约束一条没变，说明换图解决不了这个问题，再换就是浪费预算。
+        A single non-improving draw is not proof that resampling cannot help,
+        so keep a bounded patience instead of stopping after one attempt.
         """
         streak = 0
         for r in reversed(ws.rounds):
             if r.action.get("kind") != "resample":
                 break
             streak += 1
-        if streak >= self.max_resample:
-            return False
-        return not self._resample_useless(ws)
+        return streak < self.max_resample
 
     @staticmethod
     def _resample_useless(ws):

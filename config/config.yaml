@@ -4,8 +4,8 @@ data:
   seed: 7
 
 generator:
-  provider: seedream     # seedream | qwenimage
-  model: "doubao-seedream-5-0-lite-260128"
+  provider: seedream     # seedream（火山，已验证 doubao-seedream-5-0-flash-260915）| qwenimage（阿里，已验证可用）
+  model: "doubao-seedream-5-0-flash-260915"
   qwen_model: "qwen-image-3.0"
   qwen_endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/api/v1"
   size: "2k"
@@ -16,6 +16,7 @@ judge:
   model: "qwen3-vl-plus"
   endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
   temperature: 0
+  format_repair_retries: 1
 
 agent:
   local_edit:

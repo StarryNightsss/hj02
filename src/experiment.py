@@ -109,7 +109,7 @@ def run_experiment(cfg, taskset, method, experiment, *, limit=0, task_id=None, g
     protocol = experiment_protocol(cfg, manifest["taskset_sha256"], method)
     if backends is None:
         chat = build_chat(cfg)
-        gen, judge = build_generator(cfg, cfg.generator.provider), VLMJudge(chat)
+        gen, judge = build_generator(cfg, cfg.generator.provider), VLMJudge(chat, format_repair_retries=cfg.judge.get("format_repair_retries", 0))
     else:
         gen, judge, chat = backends
     outdir = make_run_dir(root(cfg.runs.dir), experiment)

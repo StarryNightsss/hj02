@@ -4,7 +4,7 @@ from ..skills.registry import registry
 from .state import State, Verdict
 from .observation import validate_observation, issue_category
 from .evidence import usable_observation
-from .grounding import PROTOCOL, PURSUIT
+from .grounding import PROTOCOL, PURSUIT, box_errors
 from .normalization import record_normalization
 from ..core.provenance import redact
 from copy import deepcopy
@@ -282,30 +282,88 @@ def _retry(fn):
     return retry_call(fn, stage="judge", attempts=RETRY + 1, delay=BACKOFF)
 
 
+def _format_repair_targets(verdicts):
+    targets = []
+    for v in verdicts:
+        if issue_category(v) == "report_error" and "missing_or_unknown_grounding_protocol" not in v.issues:
+            targets.append({
+                "constraint_id": v.constraint_id,
+                "issues": list(v.issues),
+                "box_errors": box_errors(v.observation),
+            })
+    return targets
+
+
+def build_format_repair_prompt(constraints, targets):
+    return (
+        build_prompt(constraints)
+        + "\n\n上一次输出的以下约束存在报告格式或坐标错误（仅属于输出格式问题，不代表图片缺陷）。"
+        "请重新观察同一张图片，修正这些格式/坐标/缺失字段，并输出完整、合法的 JSON（包含全部约束）：\n"
+        + json.dumps(targets, ensure_ascii=False)
+    )
+
+
 class VLMJudge:
     manages_retries = True
 
-    def __init__(self, chat):
+    def __init__(self, chat, format_repair_retries=0):
+        if type(format_repair_retries) is not int or not 0 <= format_repair_retries <= 1:
+            raise ValueError("format_repair_retries must be 0 or 1")
         self.chat = chat
+        self.format_repair_retries = format_repair_retries
         self.traces = []
 
     def verify(self, image_ref, constraints):
         trace = {"image": redact(image_ref), "constraint_ids": [c.id for c in constraints],
-                 "status": "running", "attempts": []}
+                 "status": "running", "attempts": [], "format_repair_attempted": False}
         self.traces.append(trace)
-        def request():
-            attempt = {"status": "running"}
-            trace["attempts"].append(attempt)
-            try:
-                out = self.chat.vision_json(build_prompt(constraints), image_ref)
-            except Exception as exc:
-                attempt.update(status="failed", error_type=type(exc).__name__)
-                raise
-            attempt.update(status="completed", response=redact_response(out))
-            return out
+
+        def call_vision(prompt, kind, repair_targets=None):
+            def request():
+                attempt = {"status": "running", "kind": kind}
+                if repair_targets is not None:
+                    attempt["repair_targets"] = deepcopy(repair_targets)
+                trace["attempts"].append(attempt)
+                try:
+                    out = self.chat.vision_json(prompt, image_ref)
+                except Exception as exc:
+                    attempt.update(status="failed", error_type=type(exc).__name__)
+                    raise
+                attempt.update(status="completed", response=redact_response(out))
+                return out
+            return _retry(request)
+
         try:
-            verdicts = parse_output(_retry(request), constraints, require_grounding=True)
-            from .grounding import box_errors
+            verdicts = parse_output(call_vision(build_prompt(constraints), "initial"),
+                                    constraints, require_grounding=True)
+            targets = _format_repair_targets(verdicts)
+            if targets and self.format_repair_retries > 0:
+                trace["format_repair_attempted"] = True
+                trace["format_repair_targets"] = deepcopy(targets)
+                repaired = parse_output(
+                    call_vision(build_format_repair_prompt(constraints, targets), "format_repair", targets),
+                    constraints, require_grounding=True,
+                )
+                prior_ids = [t["constraint_id"] for t in targets]
+                for v in repaired:
+                    v.corrections.append({
+                        "kind": "format_repair_retry",
+                        "attempt": 2,
+                        "prior_report_error_ids": prior_ids,
+                    })
+                repaired_targets = _format_repair_targets(repaired)
+                prior_usable = {v.constraint_id for v in verdicts if usable_observation(v)}
+                regressed_usable = any(
+                    v.constraint_id in prior_usable and issue_category(v) in {"report_error", "evidence_conflict"}
+                    for v in repaired
+                )
+                if len(repaired_targets) < len(targets) and not regressed_usable:
+                    verdicts = repaired
+                    trace["format_repair_selected"] = "format_repair"
+                    trace["format_repair_resolved"] = len(repaired_targets) == 0
+                else:
+                    trace["format_repair_selected"] = "initial"
+                    trace["format_repair_resolved"] = False
             trace.update(status="completed", verdicts=redact_response([v.to_dict() for v in verdicts]),
                          validation=[{"constraint_id": v.constraint_id, "category": issue_category(v),
                                       "issues": list(v.issues),

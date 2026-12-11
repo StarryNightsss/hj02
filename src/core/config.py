@@ -48,6 +48,9 @@ def validate(cfg, method):
             raise ValueError(f"{label} must be a positive integer")
     if cfg.agent.budget != cfg.baseline.n:
         raise ValueError("baseline.n must equal agent.budget for equal-budget experiments")
+    repair_retries = cfg.judge.get("format_repair_retries", 0)
+    if type(repair_retries) is not int or not 0 <= repair_retries <= 1:
+        raise ValueError("judge.format_repair_retries must be 0 or 1")
     validate_agent(cfg.agent)
 
 

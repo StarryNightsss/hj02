@@ -40,3 +40,74 @@ def test_unknown_local_id_fails_before_judge_call():
             raise AssertionError("Must reject unknown IDs before issuing a request")
     with pytest.raises(ValueError):
         VerificationService(Judge()).verify("image", [Constraint("c1", Type.COUNT, "cat")], ["missing"])
+
+
+def test_format_repair_retries_report_error_once_and_bills_judge_call():
+    from src.core.ledger import Ledger
+    c = Constraint("c1", Type.ATTRIBUTE, "brown cow", "cow", {"attr": "color", "value": "brown"}, "e1")
+    class Vision:
+        def __init__(self):
+            self.calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            if self.calls == 1:
+                return {"verdicts": [{"constraint_id": "c1", "observation": {
+                    "protocol": "grounded-v2",
+                    "participants": {"subject": grounded_anchor("e1", [100, 200, 400, 800])},
+                    "checks": [{"key": "property", "state": "supported", "evidence": "brown cow", "basis": ["visible_property"], "anchors": ["subject"]}],
+                }}]}
+            assert "invalid_or_unknown_anchor_box" in text
+            return {"verdicts": [{"constraint_id": "c1", "observation": {
+                "protocol": "grounded-v2",
+                "participants": {"subject": grounded_anchor("e1", [.1, .2, .4, .8])},
+                "checks": [{"key": "property", "state": "supported", "evidence": "brown cow", "basis": ["visible_property"], "anchors": ["subject"]}],
+            }}]}
+    vision = Vision()
+    ledger = Ledger()
+    judge = VLMJudge(vision, format_repair_retries=1)
+    verdicts = VerificationService(judge, ledger).verify("fake://image", [c])
+    assert vision.calls == 2
+    assert ledger.calls == 2 and ledger.exec == 0
+    assert verdicts[0].state is State.SAT
+    assert any(row.get("kind") == "format_repair_retry" and row.get("attempt") == 2 for row in verdicts[0].corrections)
+    assert judge.traces[-1]["format_repair_attempted"] is True
+    assert judge.traces[-1]["format_repair_resolved"] is True
+    assert judge.traces[-1]["format_repair_selected"] == "format_repair"
+
+
+def test_format_repair_never_retries_evidence_conflict_or_visual_uncertainty():
+    c = Constraint("c1", Type.ATTRIBUTE, "brown cow", "cow", {"attr": "color", "value": "brown"}, "e1")
+    class ConflictVision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            return {"verdicts": [{"constraint_id": "c1", "observation": {
+                "protocol": "grounded-v2",
+                "participants": {"subject": grounded_anchor("e1", [.1, .2, .4, .8])},
+                "checks": [{"key": "property", "state": "supported", "evidence": "property is contradicted", "basis": ["visible_property"], "anchors": ["subject"]}],
+            }}]}
+    vision = ConflictVision()
+    verdicts = VLMJudge(vision, format_repair_retries=1).verify("fake://image", [c])
+    assert vision.calls == 1
+    assert verdicts[0].state is State.UNC and "check_evidence_conflict" in verdicts[0].issues
+
+
+def test_format_repair_keeps_initial_when_retry_does_not_improve():
+    c = Constraint("c1", Type.ATTRIBUTE, "brown cow", "cow", {"attr": "color", "value": "brown"}, "e1")
+    class BrokenVision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            return {"verdicts": [{"constraint_id": "c1", "observation": {
+                "protocol": "grounded-v2",
+                "participants": {"subject": grounded_anchor("e1", [100, 200, 400, 800])},
+                "checks": [{"key": "property", "state": "supported", "evidence": "brown cow", "basis": ["visible_property"], "anchors": ["subject"]}],
+            }}]}
+    vision = BrokenVision()
+    judge = VLMJudge(vision, format_repair_retries=1)
+    verdicts = judge.verify("fake://image", [c])
+    assert vision.calls == 2
+    assert verdicts[0].state is State.UNC
+    assert judge.traces[-1]["format_repair_attempted"] is True
+    assert judge.traces[-1]["format_repair_resolved"] is False
+    assert judge.traces[-1]["format_repair_selected"] == "initial"

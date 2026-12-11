@@ -50,6 +50,30 @@
 - loop 的「改一处坏另一处」问题真实存在：模型自选的编辑指令聚焦度不如规则诊断，容易在修一个约束时破坏计数和其他属性。这与海报 Case B 及此前单样本观察一致，为 Fix 2（联合区域编辑）提供了证据。
 - n=5、生成随机，以上只用于冒烟验证，不能当作方法优劣的正式结论。
 
+## v2：策略修复后复测（2026-12-11）
+
+修复提交 `913a3ed`：属性类约束（color/material/texture/pattern）只允许 `emphasize`；默认策略按约束类型映射；非法 plan 的报错点名 operation 与合法策略；被拒路径附带 generate 提示。
+
+| 方法 | 全任务通过 | 图像请求 | 模型调用 | 耗时 |
+|---|---|---|---|---|
+| loop v2 | 5/5 (100%) | 10 | 16 | 9.9 min |
+| rule v2 | 5/5 (100%) | 15 | 17 | 16.1 min |
+
+逐样本 loop（旧 → 新）：
+
+| 样本 | 旧 loop | 新 loop | 旧 stop → 新 stop |
+|---|---|---|---|
+| ge2_0374 | ✗（3 轮） | ✅（3 轮） | repeated_rejection → accepted |
+| ge2_0490 | ✅（2 轮） | ✅（1 轮） | accepted → accepted |
+| ge2_0573 | ✅（1 轮） | ✅（1 轮） | accepted → accepted |
+| ge2_0647 | ✗（4 轮） | ✅（3 轮） | model_gave_up → accepted |
+| ge2_0732 | ✅（3 轮） | ✅（2 轮） | accepted → accepted |
+
+- loop：**3/5 → 5/5**，图像请求 13 → 10。新轨迹里 `ge2_0647` 两次都用 `emphasize` + `clarify_property`；`ge2_0374` 不再提交非法 `pose`（layout → generate 被 `generate_too_early` 拒 → emphasize 修好）。
+- rule：**5/5 → 5/5**，pass rate 不变；exec 7 → 15。逐样本核对后，上涨来自 `ge2_0647`（2→5）和 `ge2_0732`（2→6）的**随机初始图更差**（触发 resample），不是策略改动的受控回退。
+- 注意：v2 使用新代码，与旧 b1/b0 的协议状态为 `experiment_protocol_mismatch`，不能当同条件正式对比；b1/b0 不走 `EditService`，不受本次改动影响。
+- `count→layout` 默认策略在 `ge2_0732` 上是否最优仍需更多样本验证。
+
 ## 复现
 
 原始运行在 `outputs/runs/2026*_{loop,rule,b1,b0}_s42`（不提交，可重跑）；本目录只保留汇总表与对比元数据。
@@ -62,4 +86,12 @@ python -m scripts.run --taskset data/prepared/dev_s42 --method rule --exp rule_s
 python -m scripts.run --taskset data/prepared/dev_s42 --method b1  --exp b1_s42
 python -m scripts.run --taskset data/prepared/dev_s42 --method b0  --exp b0_s42
 python -m scripts.summary --runs loop_s42 rule_s42 b1_s42 b0_s42 --baseline b1_s42
+```
+
+v2 复测（策略修复后）：
+
+```powershell
+python -m scripts.run --taskset data/prepared/dev_s42 --method loop --exp loop_s42_v2
+python -m scripts.run --taskset data/prepared/dev_s42 --method rule --exp rule_s42_v2
+python -m scripts.summary --runs loop_s42_v2 rule_s42_v2 b1_s42 b0_s42 --baseline b1_s42
 ```

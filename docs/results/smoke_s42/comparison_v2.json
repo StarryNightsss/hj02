@@ -1,0 +1,18 @@
+{
+  "baseline": "b1_s42",
+  "comparisons": {
+    "loop_s42_v2": {
+      "comparable": false,
+      "status": "experiment_protocol_mismatch"
+    },
+    "rule_s42_v2": {
+      "comparable": false,
+      "status": "experiment_protocol_mismatch"
+    },
+    "b0_s42": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 5
+    }
+  }
+}

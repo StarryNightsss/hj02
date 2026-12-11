@@ -103,4 +103,3 @@ class Workspace:
             v["constraint_id"] for r in self.rounds for v in r.verdicts})]
         best, self.selection_notes = choose_candidate(self.rounds, constraints)
         return best
-

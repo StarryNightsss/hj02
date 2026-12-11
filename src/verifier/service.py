@@ -17,19 +17,20 @@ class VerificationService:
 
         def request():
             automatic = getattr(getattr(self.judge, "chat", None), "records_calls", False)
+            before_traces = len(getattr(self.judge, "traces", None) or [])
             if self.ledger is not None and not automatic:
                 self.ledger.add_call()
             # Judge normalization needs counts, participant bindings, shared
             # evidence and cross-constraint checks even for a local inspection.
-            return self.judge.verify(image, constraints)
+            try:
+                return self.judge.verify(image, constraints)
+            finally:
+                traces = getattr(self.judge, "traces", None)
+                if self.ledger is not None and not automatic and isinstance(traces, list):
+                    attempts = sum(len(t.get("attempts", [])) for t in traces[before_traces:])
+                    for _ in range(max(attempts - 1, 0)):
+                        self.ledger.add_call()
 
-        before_traces = len(getattr(self.judge, "traces", None) or [])
         verdicts = (request() if getattr(self.judge, "manages_retries", False)
                     else retry_call(request, stage="judge"))
-        automatic = getattr(getattr(self.judge, "chat", None), "records_calls", False)
-        traces = getattr(self.judge, "traces", None)
-        if self.ledger is not None and not automatic and isinstance(traces, list) and len(traces) > before_traces:
-            attempts = traces[-1].get("attempts", [])
-            for _ in range(max(len(attempts) - 1, 0)):
-                self.ledger.add_call()
         return [v for v in verdicts if v.constraint_id in requested]

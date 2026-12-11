@@ -82,13 +82,11 @@ class Workspace:
                "status": "failed" if not output else "verified" if after is not None else "unverified",
                "error": error}
         if after is not None:
-            from .verifier.observation import target_change
+            from .verifier.observation import target_change, satisfaction_delta
             cid = action.get("constraint_id")
             target = lambda values: next((v for v in values if v["constraint_id"] == cid), None)
             row["target_progress"] = target_change(target(row["before"]), target(row["after"])) if cid else {}
-            before_sat = {v["constraint_id"] for v in row["before"] if v["state"] == "satisfied"}
-            after_sat = {v["constraint_id"] for v in row["after"] if v["state"] == "satisfied"}
-            row["regressed"] = sorted(before_sat - after_sat)
+            row["regressed"] = satisfaction_delta(row["before"], row["after"])["regressed"]
         self.transitions.append(row)
         self.ledger.record("action_transition", **row)
         return row

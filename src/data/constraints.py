@@ -99,10 +99,6 @@ class Constraint:
     # ---- 语义访问器：策略和诊断都靠这几个判断，避免到处 `.get("params")` ----
 
     @property
-    def family_rank(self):
-        return FAMILY_RANK.get(self.type, len(FAMILY_RANK))
-
-    @property
     def mode(self):
         """count 约束的子模式：exact / exist / at_least。"""
         return self.params.get("mode", "")

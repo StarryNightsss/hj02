@@ -27,7 +27,7 @@ flowchart LR
 | `src/runstate.py` | 候选、当前反馈、动作轨迹和最终引用 |
 | `src/core/execution.py` | 每次图像请求前预占额度，失败和重试也记账 |
 | `src/core/retry.py` | 请求级重试；嵌套调用不放大尝试次数 |
-| `src/verifier/service.py` | 保持完整任务上下文，局部请求只筛选返回结果 |
+| `src/verifier/service.py` | 保持完整任务上下文，局部请求只筛选返回结果；统一处理验证调用记账 |
 | `src/verifier/judge.py` | 请求、原始响应、解析和观察诊断记录 |
 | `src/verifier/acceptance.py`、`ranking.py` | 共同验收和候选选择，不增加模型调用 |
 | `src/agent/diagnosis.py` | 对有修复依据的失败项做诊断，并应用历史反馈 |
@@ -35,12 +35,21 @@ flowchart LR
 | `src/agent/loop.py`、`loop_policy.py` | 模型工具循环、路线限额、拒绝与恢复 |
 | `src/agent/plans.py` | 合法操作、策略和角色组合的唯一来源 |
 | `src/agent/instructions.py` | 从冻结目标、模板及可靠观察构建实际编辑指令 |
+| `src/editing/service.py` | 共享编辑入口；完成检查后选择局部裁剪合成或整图编辑 |
 | `src/baselines/baselines.py` | 直接生成和独立候选采样；后续失败保留已有可靠候选 |
 | `src/eval/loader.py`、`comparison.py`、`report.py` | 历史结果读取、可比性核对和统计 |
 
 原三模块的职责仍然存在：冻结位于 `data/constraints.py`，校验与诊断分别由
 `verifier/service.py` 和 `agent/diagnosis.py` 实现，修复目标保护位于
 `agent/strategy/base.py`。移除了重复的包装层。
+
+Rule 策略只选择动作和冻结目标，实际发送给图像后端的指令由共享编辑入口构造。
+局部路径先校验实体绑定、策略和结构化参数，不再生成一份不会使用的整图指令。
+计划校验和区域定位共用 `verifier/grounding.py` 的完整实例清单查询；
+反馈和轨迹共用 `verifier/observation.py` 的满足项变化比较。
+
+验证服务为不自行记账的模型适配器统计实际尝试次数，包括传输重试、报告修复和最终失败。
+使用 `Chat` 自动记账时，服务不重复增加调用次数。图像请求额度仍由共享图像执行器单独统计。
 
 ## Skill 与模板
 

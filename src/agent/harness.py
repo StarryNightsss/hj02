@@ -7,7 +7,7 @@ from ..core.execution import bind_executor
 from ..core.rundir import save_trajectory
 from ..verifier.vector import SatisfactionVector
 from ..verifier.acceptance import assess, final_selection
-from ..verifier.observation import target_change, protocol_blocked, repair_feedback
+from ..verifier.observation import target_change, protocol_blocked, repair_feedback, satisfaction_delta
 from ..verifier.quality import QualityReviewer
 from .diagnosis import LLMDiagnoser, RuleDiagnoser, diagnose_vector
 from .loop import AgentLoop
@@ -76,6 +76,7 @@ class Harness:
         ws._initial_constraints = initial_constraints
         ws._prepared_task = prepared_task
         self._bind_ledger(ws.ledger)
+        self.verifier.ledger = ws.ledger
         ws.ledger.record("run_started", mode=self.mode, budget=ws.budget)
         self.gen = bind_executor(self.backend, ws.ledger, ws.budget)
         from ..editing.service import EditService
@@ -186,10 +187,7 @@ class Harness:
         tools = build_tools(self.ctx)
         loop = AgentLoop(self.chat, tools, LoopPolicy())
 
-        vector = self._safe("verify",
-                            lambda: SatisfactionVector.from_verdicts(self.verifier.verify(image, ws.constraints)),
-                            SatisfactionVector(), ws)
-        self._record_call(ws)
+        vector = self._verify(ws, image)
         if not assess(ws.constraints, vector).complete:
             ws.stop_reason = "verify_failed"
             return
@@ -226,15 +224,11 @@ class Harness:
         records = {}
 
         def feedback(img, v, dx, previous=None):
-            before = {x["constraint_id"] for x in (previous or {}).get("verdicts", [])
-                      if x["state"] == "satisfied"}
-            after = {x.constraint_id for x in v if x.state.value == "satisfied"}
             return {"verified": True, "image": img,
                     "coverage": v.coverage_ratio(), "blocking": v.blocking_ids(),
                     "unlocalizable": _count_unlocalizable(dx),
                     "verdicts": v.to_dicts(), "diagnosis": _diagnosis_view(dx),
-                    "newly_satisfied": sorted(after - before),
-                    "regressed": sorted(before - after),
+                    **satisfaction_delta((previous or {}).get("verdicts", []), v),
                     "observation_invalid": protocol_blocked(v),
                     **repair_feedback(v),
                     "accepted": self._validate(ws, v)}
@@ -251,17 +245,12 @@ class Harness:
                     a = next((x for x in source.get("verdicts", []) if x["constraint_id"] == cid), None)
                     b = next((x for x in info["verdicts"] if x["constraint_id"] == cid), None)
                     info["target_progress"] = target_change(a, b)
-                    before = {x["constraint_id"] for x in source.get("verdicts", [])
-                              if x["state"] == "satisfied"}
-                    after = {x["constraint_id"] for x in info["verdicts"] if x["state"] == "satisfied"}
-                    info["regressed"] = sorted(before - after)
+                    info["regressed"] = satisfaction_delta(source.get("verdicts", []), info["verdicts"])["regressed"]
                 ws.current_feedback = info
                 return info
             parent_image = (args or {}).get("image", ws.current_feedback.get("image", ""))
             previous = records.get(parent_image, ws.current_feedback)
-            v = self._safe("verify", lambda: SatisfactionVector.from_verdicts(self.verifier.verify(img, ws.constraints)),
-                           SatisfactionVector(), ws)
-            self._record_call(ws)
+            v = self._verify(ws, img)
             validation = assess(ws.constraints, v)
             if not validation.complete:
                 ws.ledger.record("candidate_unverified", image=img, operation=tool_name,
@@ -329,9 +318,7 @@ class Harness:
         action = {"kind": "initial"}
         parent = ""
         for rnd in range(self.acfg.max_rounds + 1):
-            vector = self._safe("verify", lambda: SatisfactionVector.from_verdicts(self.verifier.verify(image, ws.constraints)),
-                                SatisfactionVector(), ws)
-            self._record_call(ws)
+            vector = self._verify(ws, image)
             if not assess(ws.constraints, vector).complete:
                 if parent:
                     ws.record_transition(parent, action, image)
@@ -343,12 +330,11 @@ class Harness:
             if parent:
                 ws.record_transition(parent, action, image, vector.to_dicts())
             source = next((r for r in reversed(ws.rounds) if r.image == parent), None)
-            before_sat = {v["constraint_id"] for v in source.verdicts if v["state"] == "satisfied"} if source else set()
-            after_sat = {v.constraint_id for v in vector if v.state.value == "satisfied"}
+            delta = satisfaction_delta(source.verdicts if source else [], vector)
             ws.rounds.append(Round(rnd, image, vector.to_dicts(), action,
                                    vector.blocking_ids(), [d.to_dict() for d in diagnoses],
                                    reason=action.get("reason") or action["kind"],
-                                   parent_image=parent, regressed=sorted(before_sat - after_sat),
+                                   parent_image=parent, regressed=delta["regressed"],
                                    quality=self.quality.review(image)))
             if protocol_blocked(vector):
                 ws.stop_reason = "observation_invalid"
@@ -393,6 +379,10 @@ class Harness:
                                enabled=not self.acfg.get("ablation", {}).get("no_diagnose", False))
 
     # -------------------------------------------------------------- helpers
+
+    def _verify(self, ws, image):
+        return self._safe("verify", lambda: SatisfactionVector.from_verdicts(
+            self.verifier.verify(image, ws.constraints)), SatisfactionVector(), ws)
 
     def _safe(self, stage, fn, default, ws):
         started = time.perf_counter()

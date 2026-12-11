@@ -7,7 +7,6 @@ from ...core.llm import raise_for_status
 
 
 class QwenImageGenerator:
-    edit_capabilities = {"image_prompt": True, "native_mask": False}
     def __init__(self, cfg):
         self.key = os.environ.get("DASHSCOPE_API_KEY", "")
         self.model = cfg.generator.get("qwen_model", "qwen-image-2.1-pro")

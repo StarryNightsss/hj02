@@ -10,7 +10,7 @@ import math
 from ..core.errors import HarnessError
 from ..data.constraints import Type
 from ..verifier.evidence import usable_observation
-from ..verifier.grounding import valid_box, count_repair_plan
+from ..verifier.grounding import complete_inventory, valid_box, count_repair_plan
 
 
 class RegionUnavailable(HarnessError):
@@ -35,15 +35,6 @@ def crop_box(box, roi):
     return [(box[0] - x) / w, (box[1] - y) / h, (box[2] - x) / w, (box[3] - y) / h]
 
 
-def inventory(parent, entity):
-    rows = [v for v in parent.verdicts if usable_observation(v)
-            and v.get("observation", {}).get("entity") == entity
-            and v["observation"].get("mode") == "exact"
-            and v["observation"].get("scope") == "complete"
-            and not v["observation"].get("shared_from")]
-    return rows[0] if len(rows) == 1 else None
-
-
 @dataclass(frozen=True)
 class Regions:
     context: tuple
@@ -65,7 +56,7 @@ def resolve_regions(image, parent, target, observed, plan, size, padding=.25):
     if not observed or not usable_observation(observed):
         raise RegionUnavailable("unusable_target_observation")
     entity = target.subject_id or target.subject
-    inv = inventory(parent, entity)
+    inv = complete_inventory(parent.verdicts, entity)
     rows = (inv or {}).get("observation", {}).get("instances", [])
     ids = list((plan or {}).get("scope", {}).get("instance_ids", []))
     selected = [row for row in rows if row["id"] in ids] if ids else rows

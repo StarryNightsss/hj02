@@ -7,6 +7,16 @@ LEGACY_PROTOCOL = "grounded-v1"
 PROTOCOLS = {PROTOCOL, LEGACY_PROTOCOL}
 
 
+def complete_inventory(verdicts, entity):
+    """Return the unique usable, complete exact inventory for an entity."""
+    rows = [v for v in verdicts if usable_observation(v)
+            and v.get("observation", {}).get("entity") == entity
+            and v["observation"].get("mode") == "exact"
+            and v["observation"].get("scope") == "complete"
+            and not v["observation"].get("shared_from")]
+    return rows[0] if len(rows) == 1 else None
+
+
 def box_errors(observation):
     """Locate bad reported coordinates without guessing pixels or denominators."""
     errors = []

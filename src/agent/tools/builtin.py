@@ -18,10 +18,9 @@ def build_tools(ctx):
     """
     gen, judge = ctx["gen"], ctx["judge"]
 
-    def _call():
-        led = ctx.get("ledger", lambda: None)()
-        if led is not None and not getattr(getattr(judge, "chat", None), "records_calls", False):
-            led.add_call()
+    def verify(image, constraint_ids=None):
+        return VerificationService(judge, ctx.get("ledger", lambda: None)()).verify(
+            image, ctx["constraints"](), constraint_ids)
 
     def generate(prompt):
         # 再生成仍基于固定原始要求，模型提出的 prompt 只作为历史记录。
@@ -37,18 +36,13 @@ def build_tools(ctx):
 
     def inspect(image, constraint_ids):
         """只判指定约束——用于确认某个失败是否真的还在。"""
-        verdicts = VerificationService(judge).verify(image, ctx["constraints"](), constraint_ids)
-        _call()
+        verdicts = verify(image, constraint_ids)
         return {"verdicts": [v.to_dict() for v in verdicts]}
 
     def compare(image_a, image_b, constraint_ids=None):
         """判两张图，给出各自覆盖数与平均分，供模型判断哪张更好。"""
-        cons = ctx["constraints"]()
-        verifier = VerificationService(judge)
-        va = verifier.verify(image_a, cons, constraint_ids)
-        vb = verifier.verify(image_b, cons, constraint_ids)
-        _call()
-        _call()
+        va = verify(image_a, constraint_ids)
+        vb = verify(image_b, constraint_ids)
         return {
             "a": _summary(va),
             "b": _summary(vb),

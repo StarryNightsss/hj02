@@ -11,7 +11,7 @@ SEVERITY = {"violated": 0, "uncertain": 1, "satisfied": 2}
 class Action:
     kind: str
     constraint_id: str = ""
-    instruction: str = ""
+    instruction: str = ""  # Legacy suggestion only; never an execution command.
     reason: str = ""
 
 

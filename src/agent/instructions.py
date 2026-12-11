@@ -44,11 +44,10 @@ def source_verdict(rounds, image, constraint_id):
     return None
 
 
-def grounded_edit(target, constraints, strategy="pose", details=None, observation=None, validated_plan=None):
-    """编辑目标只取冻结约束；模型可选择构图策略，不能改动作或添加道具。"""
+def validate_edit_request(target, constraints, strategy="pose", details=None):
+    """Validate shared input rules without rendering a whole-scene instruction."""
     from ..data.entities import validate_bindings
     from ..core.errors import HarnessError
-    constraints = tuple(constraints)
     try:
         validate_bindings((*constraints, target))
     except ValueError as exc:
@@ -56,6 +55,13 @@ def grounded_edit(target, constraints, strategy="pose", details=None, observatio
     details = validate_details(details)
     if strategy not in ("pose", "layout", "emphasize"):
         raise ValueError("Invalid repair strategy")
+    return details
+
+
+def grounded_edit(target, constraints, strategy="pose", details=None, observation=None, validated_plan=None):
+    """编辑目标只取冻结约束；模型可选择构图策略，不能改动作或添加道具。"""
+    constraints = tuple(constraints)
+    details = validate_edit_request(target, constraints, strategy, details)
     skill = registry().get("repair", "policy")
     template = skill.ref("grounded-edit.md")
     if not template:

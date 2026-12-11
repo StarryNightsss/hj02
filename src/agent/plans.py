@@ -3,9 +3,8 @@ from copy import deepcopy
 
 from ..core.errors import HarnessError
 from ..data.constraints import Type
-from ..verifier.evidence import usable_observation
 from ..verifier.observation import repair_target
-from ..verifier.grounding import count_repair_plan
+from ..verifier.grounding import complete_inventory, count_repair_plan
 
 OPERATIONS = ["adjust_pose", "adjust_relation", "adjust_count", "clarify_property", "repair_structure"]
 
@@ -68,13 +67,9 @@ def validate_edit_plan(plan, target, parent, observation, strategy=None):
         return resolved
     if not ids:
         fail("Subset requires member IDs")
-    inventories = [v for v in parent.verdicts if usable_observation(v)
-                   and v.get("observation", {}).get("entity") == (target.subject_id or target.subject)
-                   and v["observation"].get("mode") == "exact" and v["observation"].get("scope") == "complete"
-                   and not v["observation"].get("shared_from")]
-    if len(inventories) != 1:
+    inventory = complete_inventory(parent.verdicts, target.subject_id or target.subject)
+    if inventory is None:
         fail("Subset requires a unique valid complete inventory on this parent")
-    inventory = inventories[0]
     instances = {row["id"]: row for row in inventory["observation"]["instances"]}
     if not set(ids) <= set(instances):
         fail("Unknown or wrong-group plan member")

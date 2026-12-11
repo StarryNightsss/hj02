@@ -4,7 +4,6 @@ from src.agent.diagnosis import Diagnosis
 from src.runstate import Round, Workspace
 from src.agent.strategy import RulePolicy
 from src.agent.strategy.base import rank_blocking
-from src.agent.strategy.rule import RulePolicy
 from src.data.constraints import Constraint, Type
 from tests.support import carrying_constraint, legacy_verdict
 
@@ -37,11 +36,12 @@ def test_accept_when_all_satisfied():
     assert RulePolicy().choose(_ws([]), [_v("c1", "satisfied", 1.0)], []).kind == "accept"
 
 
-def test_attribute_goes_edit_with_template():
+def test_attribute_selects_target_without_rendering_an_unused_instruction(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Policy must leave instruction rendering to the executor")
+    monkeypatch.setattr("src.agent.instructions.build", forbidden)
     a = RulePolicy().choose(_ws([_attr()]), [_v("c1")], [_d("c1")])
-    assert a.kind == "edit"
-    assert "Change the cat so that it is red" in a.instruction
-    assert "Keep the existing subjects" in a.instruction
+    assert a.kind == "edit" and a.constraint_id == "c1" and a.instruction == ""
 
 
 def test_spatial_goes_edit_first():
@@ -58,16 +58,16 @@ def test_not_localizable_still_edits_first():
     assert a.kind == "edit"
 
 
-def test_action_instruction_template():
+def test_action_selects_frozen_target():
     c = Constraint("c1", Type.ACTION, "抱", "cat", {"action": "hold", "object": "ball"})
     a = RulePolicy().choose(_ws([c]), [_v("c1")], [_d("c1", "wrong_action", True)])
-    assert a.kind == "edit" and "ball" in a.instruction
+    assert a.kind == "edit" and a.constraint_id == c.id
 
 
-def test_falls_back_to_generic_when_lacking_info():
+def test_missing_details_still_select_target_for_checked_execution():
     c = Constraint("c1", Type.ATTRIBUTE, "x", "", {})
     a = RulePolicy().choose(_ws([c]), [_v("c1")], [])
-    assert a.kind == "edit" and "Fix the requirement" in a.instruction
+    assert a.kind == "edit" and a.constraint_id == c.id
 
 
 def test_picks_non_count_target_first():

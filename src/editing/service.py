@@ -1,5 +1,5 @@
 """One checked editing path for model-driven and rule-driven repair."""
-from ..agent.instructions import grounded_edit, source_verdict
+from ..agent.instructions import grounded_edit, source_verdict, validate_edit_request
 from ..agent.plans import validate_edit_plan
 from ..core.errors import HarnessError
 from ..data.constraints import Type
@@ -21,10 +21,9 @@ class EditService:
         observed = source_verdict(rounds, image, constraint_id)
         parent = next((r for r in reversed(rounds) if r.image == image and r.verified), None)
         validated = validate_edit_plan(plan, target, parent, observed, strategy)
-        # Validate all details and bindings even when a short crop instruction is used.
-        actual = grounded_edit(target, constraints, strategy, details, observation=observed, validated_plan=validated)
         fallback = "disabled"
         if self.config["mode"] != "off":
+            validate_edit_request(target, constraints, strategy, details)
             try:
                 local_plan = validated
                 # Deterministic removal selects exactly the checked count difference.
@@ -50,6 +49,7 @@ class EditService:
                 fallback = str(exc)
         # Only pre-execution region eligibility permits fallback. Never mask a
         # failed paid attempt with an additional unreported whole-image edit.
+        actual = grounded_edit(target, constraints, strategy, details, observation=observed, validated_plan=validated)
         ledger = getattr(self.executor, "ledger", None)
         receipt = {"mode": "whole_image", "fallback_reason": fallback}
         if ledger is not None:

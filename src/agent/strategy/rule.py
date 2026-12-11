@@ -14,7 +14,6 @@ resample 死循环。
 """
 
 from ...data.constraints import Type
-from .. import instructions
 from .base import Action, Decider, rank_blocking
 
 IMPROVE_EPS = 0.05
@@ -44,7 +43,7 @@ class RulePolicy(Decider):
         dmap = {d.constraint_id: d for d in (diagnoses or [])}
         target = self._pick_target(ws, ranked, cmap)
         cid = target["constraint_id"]
-        return self._edit(ws, cid, cmap.get(cid), dmap.get(cid))
+        return self._edit(cid, cmap.get(cid), dmap.get(cid))
 
     # ---------------------------------------------------------- 是否重来
 
@@ -165,12 +164,12 @@ class RulePolicy(Decider):
                 return v
         return pool[0]
 
-    def _edit(self, ws, cid, c, d):
+    @staticmethod
+    def _edit(cid, c, d):
         failure = d.failure_type if d else ""
-        instruction = instructions.build(c, failure, ws.constraints)
-        # LLM diagnosis remains advisory; the execution boundary uses grounded_edit.
+        # Only the shared executor renders the instruction sent to the backend.
         why = failure or (c.type.value if c is not None else "unknown")
-        return Action("edit", cid, instruction, reason=f"{cid} 诊断为 {why} → 定向编辑")
+        return Action("edit", cid, reason=f"{cid} 诊断为 {why} → 定向编辑")
 
     @staticmethod
     def _score_at(ws, cid, round_no):

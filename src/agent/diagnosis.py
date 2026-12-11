@@ -17,7 +17,6 @@ from . import instructions
 MISSING_WORDS = ("没有", "缺少", "缺失", "未出现", "不存在", "未能找到", "看不到",
                  "absent", "missing", "no ")
 EXTRA_WORDS = ("多了", "额外", "多余", "重复出现", "extra", "too many")
-STATIC_WORDS = ("石雕", "雕塑", "塑像", "statue", "sculpture")
 
 TYPE_DEFAULT = {
     Type.COUNT: ("missing_object", True),

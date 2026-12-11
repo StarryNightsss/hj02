@@ -111,3 +111,64 @@ def test_format_repair_keeps_initial_when_retry_does_not_improve():
     assert judge.traces[-1]["format_repair_attempted"] is True
     assert judge.traces[-1]["format_repair_resolved"] is False
     assert judge.traces[-1]["format_repair_selected"] == "initial"
+
+
+@pytest.mark.parametrize("entry", ["service", "inspect", "compare", "rule", "loop"])
+@pytest.mark.parametrize("automatic", [False, True])
+def test_all_verification_entries_bill_format_repair_exactly_once(tmp_path, entry, automatic):
+    from src.agent.harness import Harness
+    from src.core.ledger import Ledger
+    from tests.support import make_cfg
+    ledger = Ledger()
+    c = Constraint("c1", Type.ATTRIBUTE, "brown cow", "cow", {"attr": "color", "value": "brown"}, "e1")
+    class Vision:
+        records_calls = automatic
+        def __init__(self):
+            self.calls, self.ledger = 0, ledger
+        def vision_json(self, text, image):
+            self.calls += 1
+            if self.records_calls:
+                self.ledger.add_call()
+            box = [100, 200, 400, 800] if self.calls % 2 else [.1, .2, .4, .8]
+            return {"verdicts": [{"constraint_id": c.id, "observation": {
+                "protocol": "grounded-v2", "participants": {"subject": grounded_anchor("e1", box)},
+                "checks": [{"key": "property", "state": "supported", "evidence": "brown cow",
+                            "basis": ["visible_property"], "anchors": ["subject"]}]}}]}
+    vision = Vision()
+    judge = VLMJudge(vision, format_repair_retries=1)
+    if entry == "service":
+        assert VerificationService(judge, ledger).verify("fake://image", [c])[0].state is State.SAT
+    elif entry in {"inspect", "compare"}:
+        tools = build_tools({"gen": FakeGenerator(), "judge": judge, "constraints": lambda: [c], "ledger": lambda: ledger})
+        if entry == "inspect":
+            assert tools[entry].run(image="fake://image", constraint_ids=[c.id])["verdicts"][0]["state"] == "satisfied"
+        else:
+            result = tools[entry].run(image_a="fake://a", image_b="fake://b")
+            assert result["a"]["coverage"] == result["b"]["coverage"] == 1
+    else:
+        ws = Harness(FakeGenerator(), judge, None, vision, make_cfg(mode=entry), str(tmp_path), ledger=ledger).run(
+            "brown cow", "billing", initial_constraints=[c])
+        assert ws.accepted and ledger.exec == 1
+    assert ledger.calls == vision.calls == (4 if entry == "compare" else 2)
+
+
+@pytest.mark.parametrize("succeeds", [False, True])
+def test_failed_transport_attempts_remain_billed_after_service_cleanup(monkeypatch, succeeds):
+    from src.core.ledger import Ledger
+    monkeypatch.setattr("src.core.retry.time.sleep", lambda _: None)
+    class Vision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            if not succeeds or self.calls < 2:
+                raise TimeoutError("simulated transport failure")
+            return {"verdicts": []}
+    vision, ledger = Vision(), Ledger()
+    judge = VLMJudge(vision)
+    service = VerificationService(judge, ledger)
+    if succeeds:
+        service.verify("fake://image", [Constraint("c1", Type.COUNT, "cat")])
+    else:
+        with pytest.raises(TimeoutError):
+            service.verify("fake://image", [Constraint("c1", Type.COUNT, "cat")])
+    assert ledger.calls == vision.calls == (2 if succeeds else 3)

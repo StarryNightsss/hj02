@@ -47,9 +47,6 @@ class SatisfactionVector:
 
     # ---- 判定 ----
 
-    def is_empty(self):
-        return not self.entries
-
     def full(self):
         """接受门：全部 satisfied。空向量不算通过。"""
         return bool(self.entries) and all(v.state is State.SAT for v in self.entries)

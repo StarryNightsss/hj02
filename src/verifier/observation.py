@@ -51,6 +51,15 @@ def repair_feedback(verdicts):
                               for v in rows if v["state"] != "satisfied" and not repair_target(v)]}
 
 
+def satisfaction_delta(before, after):
+    """Compare satisfied IDs for live verdicts and persisted transition rows."""
+    def satisfied(rows):
+        return {evidence_field(v, "constraint_id") for v in rows
+                if evidence_field(v, "state") in (State.SAT, State.SAT.value)}
+    old, new = satisfied(before), satisfied(after)
+    return {"newly_satisfied": sorted(new - old), "regressed": sorted(old - new)}
+
+
 def validate_observation(verdict, constraint, require_grounding=False):
     v, c = verdict, constraint
     v.observation_status = "invalid"

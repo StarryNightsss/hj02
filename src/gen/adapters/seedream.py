@@ -6,7 +6,6 @@ from ...core.llm import raise_for_status
 
 
 class SeedreamGenerator:
-    edit_capabilities = {"image_prompt": True, "native_mask": False}
     # 火山方舟 OpenAI 兼容接口
     def __init__(self, cfg):
         self.key = os.environ.get("VOLC_ARK_API_KEY", "")

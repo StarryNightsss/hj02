@@ -319,3 +319,43 @@ def test_ineligible_crop_rejects_before_paid_request(tmp_path, limit, reason):
     with pytest.raises(RegionUnavailable, match=reason):
         service.execute(source, [c], [parent], c.id)
     assert ledger.exec == 0 and not backend.calls
+
+
+def test_local_route_skips_whole_scene_rendering_but_validates_input(tmp_path, monkeypatch):
+    service, backend, ledger, source, c, _, parent = editor(tmp_path)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Local execution must not build an unused whole-scene instruction")
+    monkeypatch.setattr("src.editing.service.grounded_edit", forbidden)
+    with pytest.raises(HarnessError, match="Invalid structured edit details"):
+        service.execute(source, [c], [parent], c.id, details={"unrestricted_prompt": "change everything"})
+    conflicting = Constraint("other", Type.ATTRIBUTE, "blue bird", "bird", {"attr": "color", "value": "blue"}, "e1")
+    with pytest.raises(HarnessError) as error:
+        service.execute(source, [c, conflicting], [parent], c.id)
+    assert error.value.code == "invalid_entity_binding" and ledger.exec == 0
+    result = service.execute(source, [c], [parent], c.id)
+    assert result["local_edit"]["mode"] == "crop_composite" and len(backend.calls) == 1
+
+
+@pytest.mark.parametrize("defect", ["duplicate", "shared", "partial", "wrong_entity", "invalid"])
+def test_plan_and_pixel_region_resolution_require_same_complete_inventory(tmp_path, defect):
+    from src.agent.plans import validate_edit_plan
+    source, _, _, _ = scene(tmp_path)
+    c = Constraint("count", Type.COUNT, "two cows", "cow", {"mode": "exact", "n": 2}, "e1")
+    observed = parsed_verdict(c, grounded_count_observation(c, 3), "violated").to_dict()
+    inventory = deepcopy(observed)
+    if defect == "shared":
+        inventory["observation"]["shared_from"] = "elsewhere"
+    elif defect == "partial":
+        inventory["observation"]["scope"] = "witness"
+    elif defect == "wrong_entity":
+        inventory["observation"]["entity"] = "e2"
+    elif defect == "invalid":
+        inventory["observation_status"] = "invalid"
+    parent = Round(0, source, [inventory] * (2 if defect == "duplicate" else 1))
+    plan = {"operation": "adjust_count", "target_role": "subject",
+            "scope": {"mode": "subset", "instance_ids": [observed["observation"]["instances"][0]["id"]]}}
+    with pytest.raises(HarnessError) as error:
+        validate_edit_plan(plan, c, parent, observed, "layout")
+    assert error.value.code == "invalid_edit_plan"
+    with pytest.raises(RegionUnavailable):
+        resolve_regions(source, parent, c, observed, plan, (160, 120))

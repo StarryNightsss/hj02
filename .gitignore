@@ -18,3 +18,4 @@ outputs/
 # scratch files
 _m*.txt
 _*.py
+!__init__.py

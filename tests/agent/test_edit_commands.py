@@ -12,6 +12,7 @@ from src.data.constraints import Constraint, Type
 from tests.fakes import FakeGenerator, FakeJudge
 from tests.support import carrying_constraint, chase_constraint, make_cfg
 from tests.support import count_constraint, grounded_count_observation, parsed_verdict
+from tests.support import grounded_anchor
 
 
 def _count_plan_context():
@@ -280,3 +281,40 @@ def test_legacy_or_wrong_constraint_regions_are_not_executed():
     v = parsed_verdict(c, grounded_count_observation(c, 2)).to_dict()
     v["constraint_id"] = "other"
     assert "Model-reported regions" not in grounded_edit(c, [c], observation=v)
+
+
+def test_property_attributes_are_emphasize_only():
+    from src.agent.plans import default_strategy, plan_contract, strategies
+    color = Constraint("c1", Type.ATTRIBUTE, "brown cow", "cow", {"attr": "color", "value": "brown"}, "e1")
+    pose = Constraint("c2", Type.ATTRIBUTE, "sitting cow", "cow", {"attr": "pose", "value": "sitting"}, "e1")
+    assert strategies("clarify_property", color) == {"emphasize"}
+    assert strategies("clarify_property", pose) == {"pose", "emphasize"}
+    assert plan_contract(color)["operations"]["clarify_property"]["strategies"] == ["emphasize"]
+    assert default_strategy(color) == "emphasize"
+    assert default_strategy(pose) == "pose"
+
+
+def test_default_strategy_follows_target_kind():
+    from src.agent.plans import default_strategy
+    spatial = Constraint("s", Type.SPATIAL, "left of", "robot", {"relation": "left_of", "reference": "cart"}, "e1", "e2")
+    count = Constraint("n", Type.COUNT, "two cows", "cow", {"mode": "exact", "n": 2}, "e1")
+    action = Constraint("a", Type.ACTION, "jumping dog", "dog", {"action": "jump"}, "e1")
+    assert default_strategy(spatial) == "layout"
+    assert default_strategy(count) == "layout"
+    assert default_strategy(action) == "pose"
+
+
+def test_invalid_strategy_error_names_operation_and_allowed_set():
+    from src.agent.plans import validate_edit_plan
+    c = Constraint("c1", Type.ATTRIBUTE, "brown cow", "cow", {"attr": "color", "value": "brown"}, "e1")
+    obs = {"protocol": "grounded-v2", "participants": {"subject": grounded_anchor("e1", [.1, .2, .4, .8])},
+           "checks": [{"key": "property", "state": "contradicted", "evidence": "red surface",
+                       "basis": ["visible_property"], "anchors": ["subject"]}]}
+    v = parsed_verdict(c, obs, "violated").to_dict()
+    parent = Round(0, "fake://parent", [v])
+    plan = {"operation": "clarify_property", "target_role": "subject", "scope": {"mode": "all"}}
+    with pytest.raises(HarnessError) as err:
+        validate_edit_plan(plan, c, parent, v, "layout")
+    assert err.value.code == "invalid_edit_plan"
+    assert "clarify_property" in str(err.value) and "emphasize" in str(err.value)
+    assert err.value.details["allowed_strategies"] == ["emphasize"]

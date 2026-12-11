@@ -213,14 +213,39 @@ class AgentLoop:
         repeated = fingerprint in st.rejected_requests
         st.rejected_requests.add(fingerprint)
         reject.update(repair_feedback(evidence))
-        reject["next_step"] = ("Use another repairable target or correct arguments; unchanged rejected requests stop on repetition. "
-                               "Report errors cannot be fixed by editing pixels.")
+        tips = [t for t in (self.policy.budget_hint(), self.policy.hint()) if t]
+        if tips:
+            reject["提示"] = " ".join(tips)
+        next_step = ("Use another repairable target or correct arguments; unchanged rejected requests stop on repetition. "
+                     "Report errors cannot be fixed by editing pixels.")
+        if reject.get("code") == "invalid_edit_plan":
+            next_step = self._invalid_plan_next_step(ws, args)
+        reject["next_step"] = next_step
         reason = "repeated_rejection" if repeated else None
         if reject["code"] == "unreliable_target_feedback" and evidence and not reject["repairable"]:
             reason = "no_repair_targets"
         ws.ledger.record("rejection_route", reason=reject["code"], repeated=repeated,
                          repairable=reject["repairable"], stop_reason=reason)
         return reason
+
+    def _invalid_plan_next_step(self, ws, args):
+        """After a malformed plan, point at untried legal strategies or the generate escape."""
+        from .plans import legal_strategies
+        target = next((c for c in ws.constraints if c.id == args.get("constraint_id")), None)
+        if target is None:
+            return "The plan is invalid for this target; correct the operation/strategy and retry once."
+        legal = legal_strategies(target)
+        failures = (self.policy.target_routes.get(target.id) or {}).get("failures", {})
+        tried = {s for s, n in failures.items() if n >= 1}
+        untried = sorted(legal - tried)
+        if untried:
+            return (f"Invalid strategy for this operation; untried legal strategies: {untried}. "
+                    "Use one of them or switch target; unchanged rejected requests stop on repetition.")
+        left = self.policy.generate_quota() - self.policy.generates
+        if left > 0:
+            return ("No untried legal edit strategy remains for this target. "
+                    f"generate is still available ({left} left); use it to get a new base image, or give_up.")
+        return "No untried legal edit strategy remains and generate is exhausted; give_up with the best image."
 
     def _precheck(self, st, name, args):
         """执行前的检查，返回拒绝载荷或 None。"""

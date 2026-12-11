@@ -1,6 +1,6 @@
 """One checked editing path for model-driven and rule-driven repair."""
 from ..agent.instructions import grounded_edit, source_verdict, validate_edit_request
-from ..agent.plans import validate_edit_plan
+from ..agent.plans import default_strategy, validate_edit_plan
 from ..core.errors import HarnessError
 from ..data.constraints import Type
 from ..verifier.grounding import count_repair_plan
@@ -14,10 +14,12 @@ class EditService:
         self.config = settings(config)
         self.local = LocalEditor(executor, directory, self.config)
 
-    def execute(self, image, constraints, rounds, constraint_id, strategy="pose", details=None, plan=None):
+    def execute(self, image, constraints, rounds, constraint_id, strategy=None, details=None, plan=None):
         target = next((c for c in constraints if c.id == constraint_id), None)
         if target is None:
             raise HarnessError("Unknown edit target", "invalid_constraint")
+        if strategy is None:
+            strategy = default_strategy(target, plan)
         observed = source_verdict(rounds, image, constraint_id)
         parent = next((r for r in reversed(rounds) if r.image == image and r.verified), None)
         validated = validate_edit_plan(plan, target, parent, observed, strategy)

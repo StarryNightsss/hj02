@@ -12,6 +12,46 @@ STRATEGIES = {"adjust_pose": {"pose", "emphasize"}, "adjust_relation": {"layout"
               "adjust_count": {"layout", "emphasize"}, "clarify_property": {"pose", "layout", "emphasize"},
               "repair_structure": {"layout", "emphasize"}}
 
+DEFAULT_STRATEGY = {"adjust_pose": "pose", "adjust_relation": "layout", "adjust_count": "layout",
+                    "clarify_property": "emphasize", "repair_structure": "layout"}
+
+
+def strategies(operation, target):
+    """Allowed strategies for one operation.
+
+    Property-like attributes (color/material/texture/pattern) are emphasize-only:
+    layout/pose would turn a local property change into a whole-image rearrangement.
+    Pose/state attributes keep the pose channel.
+    """
+    if operation == "clarify_property":
+        return {"pose", "emphasize"} if getattr(target, "attr_kind", None) in ("pose", "state") else {"emphasize"}
+    return STRATEGIES[operation]
+
+
+def default_strategy(target, plan=None):
+    """Strategy used when the caller omits one: follow the target kind, then the plan operation."""
+    if target is not None and target.type is Type.ATTRIBUTE:
+        return "pose" if target.attr_kind in ("pose", "state") else "emphasize"
+    if plan and plan.get("operation") in DEFAULT_STRATEGY:
+        return DEFAULT_STRATEGY[plan["operation"]]
+    if target is None:
+        return "emphasize"
+    if target.type in (Type.SPATIAL, Type.COUNT):
+        return "layout"
+    if target.type is Type.ACTION:
+        return "pose"
+    return "emphasize"
+
+
+def legal_strategies(target):
+    """Union of strategies allowed by any operation of this target (operation-aware)."""
+    if target is None:
+        return set()
+    out = set()
+    for operation in plan_contract(target)["operations"]:
+        out |= strategies(operation, target)
+    return out
+
 
 def plan_contract(target):
     operations = {Type.COUNT: {"adjust_count", "repair_structure"}, Type.SPATIAL: {"adjust_relation"},
@@ -22,7 +62,7 @@ def plan_contract(target):
         operations = operations - {"adjust_relation"}
     reference = "reference" if target.type is Type.SPATIAL else "object" if target.type is Type.ACTION and target.action_object else None
     return {"constraint_id": target.id, "target_role": "subject",
-            "operations": {operation: {"strategies": sorted(STRATEGIES[operation]),
+            "operations": {operation: {"strategies": sorted(strategies(operation, target)),
                             "reference_role": reference if operation == "adjust_relation" else None}
                            for operation in sorted(operations)},
             "scope_modes": ["all", "subset"],
@@ -32,8 +72,8 @@ def plan_contract(target):
 def validate_edit_plan(plan, target, parent, observation, strategy=None):
     if plan is None:
         return None  # Legacy/default strategy path remains available.
-    def fail(message):
-        raise HarnessError(message, "invalid_edit_plan", {"allowed_plan": plan_contract(target)})
+    def fail(message, details=None):
+        raise HarnessError(message, "invalid_edit_plan", {"allowed_plan": plan_contract(target), **(details or {})})
     if not parent or not parent.verified or not repair_target(observation):
         fail("Plan requires a verified parent and usable repair target")
     if not isinstance(plan, dict) or set(plan) - {"operation", "target_role", "scope", "reference_role"}:
@@ -42,8 +82,10 @@ def validate_edit_plan(plan, target, parent, observation, strategy=None):
     allowed = plan_contract(target)["operations"]
     if operation not in allowed or plan.get("target_role") != "subject":
         fail("Plan operation/role does not match the frozen target")
-    if strategy is not None and strategy not in STRATEGIES[operation]:
-        fail("Strategy conflicts with the plan operation")
+    if strategy is not None and strategy not in strategies(operation, target):
+        allowed = sorted(strategies(operation, target))
+        fail(f"Strategy '{strategy}' is not valid for operation '{operation}'; allowed: {allowed}",
+             {"strategy": strategy, "operation": operation, "allowed_strategies": allowed})
     if operation == "repair_structure" and "ambiguous_instance_structure" not in observation.get("issues", []):
         fail("No reported structure defect")
     ref = "reference" if target.type is Type.SPATIAL else "object" if target.type is Type.ACTION and target.action_object else None

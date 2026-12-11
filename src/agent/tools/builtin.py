@@ -28,7 +28,7 @@ def build_tools(ctx):
         url = gen.generate(actual)
         return {"image": url, "executed_prompt": actual}
 
-    def edit(image, constraint_id, strategy="pose", instruction=None, details=None, plan=None):
+    def edit(image, constraint_id, strategy=None, instruction=None, details=None, plan=None):
         from ...editing.service import EditService
         editor = ctx.get("editor") or EditService(gen)
         return editor.execute(image, ctx["constraints"](), ctx.get("rounds", lambda: ())(),

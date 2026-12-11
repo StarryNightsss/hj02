@@ -40,6 +40,16 @@ def save(url, dest_dir, stem, retries=2):
     if not url:
         return ""
     os.makedirs(dest_dir, exist_ok=True)
+    from pathlib import Path
+    try:
+        local = Path(url).is_file()
+    except (OSError, ValueError):
+        local = False
+    if local:
+        dest = os.path.join(dest_dir, stem + Path(url).suffix)
+        if Path(url).resolve() != Path(dest).resolve():
+            shutil.copyfile(url, dest)
+        return dest
     if url.startswith("data:image/"):
         import base64
         head, encoded = url.split(",", 1)

@@ -114,6 +114,8 @@ class Chat:
         return load_json(content)
 
     def vision_json(self, text, image_url):
+        from .images import as_image_ref
+        image_url = as_image_ref(image_url)
         msg = [{"role": "user", "content": [
             {"type": "text", "text": text},
             {"type": "image_url", "image_url": {"url": image_url}}]}]

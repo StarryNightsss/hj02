@@ -8,6 +8,7 @@
 
 from ..data.constraints import Constraint, Type
 from ..skills.registry import registry
+from ..skills.loader import render_template
 import json
 
 PRESERVE_TAIL = ("Use the input image as the foundation and change only what is needed. "
@@ -245,7 +246,8 @@ def _parse_hints(skill_name):
     """把 SKILL.md 里 `## key` + 正文段落解析成 {key: 段落}。"""
     out = {}
     try:
-        body = registry().get("repair", skill_name).body
+        skill = registry().get("repair", skill_name)
+        body = skill.ref("action-map.md") if skill_name == "action-hints" else skill.body
     except FileNotFoundError:
         return out
     key, buf = None, []
@@ -283,57 +285,28 @@ def _plural(w):
     return w + "s"
 
 
-def _one_or_more(n):
-    """1 用单数，其余用复数，避免 "1 more raccoons"。"""
-    return "1" if n == 1 else str(n)
+def _template(name, variant="default", **values):
+    return render_template(name, variant, preserve_subject=PRESERVE_SUBJECT,
+                           preserve_tail=PRESERVE_TAIL, **values)
 
 
 def add_object(c: Constraint):
-    """物体缺失时的指令。
-
-    exist 约束只要求至少出现一只，exact 约束才需要凑够数量——
-    两者混用会给出 "add 6 more" 这种把已有数量也算进去的错误指令。
-    """
-    obj = _plural(c.subject)
-    singular = c.subject or "object"
-    if c.is_existence:
-        return (f"Add a clearly visible {singular} to the scene so that at least one "
-                f"{singular} is present. {PRESERVE_SUBJECT} {PRESERVE_TAIL}")
-    n = max(c.target_n, 1)
-    if n == 1:
-        return (f"Add one more {singular} so that exactly one {singular} is visible. "
-                f"{PRESERVE_SUBJECT} {PRESERVE_TAIL}")
-    return (f"Add more {obj} until exactly {_one_or_more(n)} {obj} are visible, "
-            f"counting the ones already in the image. "
-            f"{PRESERVE_SUBJECT} {PRESERVE_TAIL}")
+    variant = "exist" if c.is_existence else "one" if max(c.target_n, 1) == 1 else "exact"
+    return _template("add-object", variant, object=c.subject or "object", objects=_plural(c.subject), n=max(c.target_n, 1))
 
 
 def remove_object(c: Constraint):
-    obj = _plural(c.subject)
-    return (f"Remove only the extra {c.subject}, preferring a secondary or background instance, "
-            f"so that {c.target_n} {obj} remain. Keep one clear {c.subject} as the main subject. "
-            f"{PRESERVE_SUBJECT} {PRESERVE_TAIL}")
+    return _template("remove-object", object=c.subject, objects=_plural(c.subject), n=c.target_n)
 
 
 def change_attribute(c: Constraint):
-    kind, val, subj = c.attr_kind, c.attr_value, c.subject
-    if kind == "color":
-        head = f"Change the {subj} so that it is {val}."
-    elif kind == "material":
-        hint = material_hints().get(val.strip().lower())
-        if hint:
-            head = f"Change the surface of the {subj}. {hint}"
-        else:
-            head = (f"Change the surface of the {subj} so that it clearly reads as {val}, "
-                    f"with the texture and highlights of that material.")
-    elif kind == "pattern":
-        head = f"Change the {subj} so that it has a {val} pattern."
-    elif kind == "shape":
-        head = f"Change the {subj} so that its shape clearly reads as {val}."
-    elif kind in ("pose", "state"):
-        head = f"Change the {subj}'s pose so that it is clearly {val}."
-    else:
-        head = f"Change the {subj}'s {kind or 'appearance'} so that it is {val}."
+    kind = c.attr_kind
+    hint = material_hints().get(c.attr_value.strip().lower(), "") if kind == "material" else ""
+    variant = "material_hint" if hint else "pose" if kind in ("pose", "state") else kind
+    if variant not in {"color", "material_hint", "material", "pattern", "shape", "pose"}:
+        variant = "default"
+    head = _template("change-attribute", variant, object=c.subject, value=c.attr_value,
+                     kind=kind or "appearance", hint=hint)
     return f"{head} {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
 
 
@@ -349,19 +322,13 @@ def change_action(c: Constraint):
         roles = f" Subject: {subj}." + (f" Bound object: {obj}." if obj else "")
         if c.action_relation:
             roles += f" Required action phrase: {c.action_phrase} relative to {obj}."
-        return f"{hint}{roles} {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
-    if obj:
-        head = f"Change the scene so that the {subj} is clearly {verb}ing the {obj}."
-    else:
-        head = f"Change the {subj} so that it is clearly {verb}ing."
-    return f"{head} {PRESERVE_SUBJECT} {PRESERVE_TAIL}"
+        return _template("change-action", "hint", hint=hint, roles=roles)
+    return _template("change-action", "object" if obj else "subject", subject=subj, verb=verb, object=obj)
 
 
 def change_relation(c: Constraint):
-    rel = c.relation.replace("_", " ")
-    return (f"Move the {_plural(c.subject)} so that they are clearly {rel} the "
-            f"{_plural(c.reference)}. "
-            f"Do not add or remove any subjects. {PRESERVE_TAIL}")
+    return _template("change-relation", objects=_plural(c.subject),
+                     relation=c.relation.replace("_", " "), references=_plural(c.reference))
 
 
 def default_instruction(c: Constraint):

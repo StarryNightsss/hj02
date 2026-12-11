@@ -19,9 +19,11 @@ class AgentError:
 
 
 class HarnessError(RuntimeError):
-    def __init__(self, message, code="harness_error"):
+    def __init__(self, message, code="harness_error", details=None):
         super().__init__(message)
         self.code = code
+        if details is not None:
+            self.details = details
 
 
 class BudgetExceeded(HarnessError):

@@ -59,6 +59,8 @@ class LoopPolicy:
     max_target_strategy_failures: int = 2
     max_branch_roots: int = 3
     target_routes: dict = field(default_factory=dict)
+    invalid_candidates: int = 0
+    max_invalid_candidates: int = 2
 
     def record_target(self, args, info):
         from copy import deepcopy

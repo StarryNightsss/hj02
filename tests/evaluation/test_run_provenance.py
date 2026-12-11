@@ -100,28 +100,21 @@ def test_nonsecret_config_token_limit_is_preserved():
     assert redact({"max_tokens": 1000, "access_token": "secret"}) == {"max_tokens": 1000, "access_token": "[REDACTED]"}
 
 
-def test_runagent_cli_records_actual_override_and_exact_selected_ids(tmp_path, monkeypatch):
-    import sys
-    from scripts import runagent
-    data = tmp_path / "one.jsonl"
-    data.write_text(json.dumps({"id": "x", "prompt": "p"}), encoding="utf-8")
-    cfg = Cfg({"generator": {"provider": "seedream"}, "runs": {"dir": str(tmp_path / "runs")}})
-    captured = {}
-    def gen(config, provider):
-        assert config.generator.provider == provider == "qwenimage"
-        return FakeGenerator()
-    class Runner:
-        def __init__(self, *args):
-            pass
-        def run(self, prompt, pid, **kwargs):
-            captured["task"] = (prompt, pid)
-    def meta(*args, **kwargs):
-        captured["meta"] = kwargs
-    monkeypatch.setattr(sys, "argv", ["runagent", "--exp", "offline", "--generator", "qwenimage", "--data", str(data), "--limit", "1"])
-    monkeypatch.setattr(runagent, "load_cfg", lambda _: cfg)
-    monkeypatch.setattr(runagent, "build_generator", gen)
-    monkeypatch.setattr(runagent, "build_chat", lambda _: object())
-    monkeypatch.setattr(runagent, "write_meta", meta)
-    monkeypatch.setattr(runagent, "Harness", Runner)
-    runagent.main()
-    assert captured["task"] == ("p", "x") and captured["meta"]["prompt_ids"] == ["x"]
+def test_runner_records_actual_override_and_exact_selected_ids(tmp_path):
+    from src.experiment import run_experiment
+    from src.core.config import load
+    from src.data.taskset import prepare_taskset
+    from tests.fakes import FakeParser, FakeJudge
+    from tests.support import one_count_constraint_list
+    cfg = load()
+    cfg["runs"]["dir"] = str(tmp_path / "runs")
+    taskset = tmp_path / "set"
+    prepare_taskset([{"id": "x", "prompt": "p"}, {"id": "y", "prompt": "q"}],
+                    FakeParser(one_count_constraint_list()), taskset)
+    outdir = run_experiment(cfg, taskset, "b0", "offline", generator="qwenimage", task_id="y",
+                            backends=(FakeGenerator(), FakeJudge(ok_every=1), None))
+    from pathlib import Path
+    meta = json.loads((Path(outdir) / "meta.json").read_text(encoding="utf-8"))
+    assert meta["generator"] == meta["effective_config"]["generator"]["provider"] == "qwenimage"
+    assert meta["provenance"]["prompt_ids"] == meta["selected_task_ids"] == ["y"]
+    assert sorted(p.stem for p in (Path(outdir) / "trajectories").glob("*.json")) == ["y"]

@@ -5,7 +5,7 @@ import pytest
 from src.agent.harness import Harness
 from src.agent.loop import AgentLoop, build_system_prompt, tool_declarations
 from src.agent.loop_policy import LoopPolicy, clamp_context
-from src.agent.runstate import Round, Workspace
+from src.runstate import Round, Workspace
 from src.agent.tools import build_tools
 from src.core.errors import BudgetExceeded, HarnessError
 from src.data.constraints import Constraint, Type
@@ -417,7 +417,7 @@ def test_success_stops_remaining_calls(tmp_path):
     ]}])
     gen = FakeGenerator()
     h = Harness(gen, FakeJudge(ok_every=2), FakeParser(), chat,
-                make_cfg(mode="loop", ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop"), str(tmp_path))
     ws = h.run("p", "p")
     assert ws.accepted and gen.n == 2
     assert ws.final_image == "fake://img_2"
@@ -428,7 +428,7 @@ def test_one_image_budget_does_not_ask_model(tmp_path):
     chat = ScriptedChat([])
     gen = FakeGenerator()
     h = Harness(gen, FakeJudge(ok_every=999), FakeParser(), chat,
-                make_cfg(mode="loop", budget=1, ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop", budget=1), str(tmp_path))
     ws = h.run("p", "p")
     assert ws.ledger.exec == gen.n == 1
     assert chat.calls == 0 and ws.stop_reason == "budget_exhausted"
@@ -443,7 +443,7 @@ def test_unverified_image_restores_verified_candidate(tmp_path):
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
         "image": "fake://img_1", "constraint_id": "c1"}}]}, {"tool_calls": []}])
     h = Harness(FakeGenerator(), FailNewJudge(ok_every=999), FakeParser(), chat,
-                make_cfg(mode="loop", ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop"), str(tmp_path))
     ws = h.run("p", "p")
     assert ws.final_image == "fake://img_1" and not ws.accepted
     assert len(ws.rounds) == 1
@@ -481,7 +481,7 @@ def test_offline_loop_changes_strategy_and_branches_without_extra_calls(tmp_path
     ])
     gen, judge = FakeGenerator(), Judge()
     h = Harness(gen, judge, FakeParser([c]), chat,
-                make_cfg(mode="loop", budget=4, ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop", budget=4), str(tmp_path))
     ws = h.run("generic action", "offline")
     assert ws.stop_reason == "budget_exhausted" and gen.n == ws.ledger.exec == 4
     assert judge.calls == 4  # 没有隐式重判、额外质量或相似度模型调用。
@@ -504,7 +504,7 @@ def test_loop_best_image_uses_same_progress_ranking_as_final_selection(tmp_path)
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
         "image": "fake://img_1", "constraint_id": "c1", "strategy": "pose"}}]}])
     h = Harness(FakeGenerator(), Judge(), FakeParser([c]), chat,
-                make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop", budget=2), str(tmp_path))
     ws = h.run("visible action", "offline")
     assert not ws.accepted and ws.final_image == "fake://img_2"
     assert ws.selection_notes["selected_round"] == 1

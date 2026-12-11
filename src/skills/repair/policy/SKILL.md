@@ -1,62 +1,17 @@
 ---
 name: policy
-description: 根据阻塞约束与诊断结果选择下一步动作。给出选择依据，供 LLM 决策策略使用。
+description: 提供冻结目标的编辑指令及构图策略参考；规则与模型循环共用。
 ---
 
-# 修复决策规则
+# 修复指令资源
 
-本文件的edit/resample/accept用于旧planner/rule入口；主loop使用实际tool schema的edit/generate及系统验收。不可将两套工具名混用。
+编辑只改变冻结目标所要求的内容，保留其他约束；完整任务决定验收。
+程序根据目标类型与已验证观察选择下列资源，不由模型重新定义目标。
 
-## 动作空间
+- 每次编辑使用 [grounded-edit.md](references/grounded-edit.md)。
+- 追随类动作使用 [chase-edit.md](references/chase-edit.md)；数量结构歧义使用 [structure-edit.md](references/structure-edit.md)。
+- 策略分别读取 [pose](references/strategy-pose.md)、[layout](references/strategy-layout.md)、[emphasize](references/strategy-emphasize.md)。
+- 动作目标需要时再读取 [pose-action](references/strategy-pose-action.md) 或 [layout-action](references/strategy-layout-action.md)。
 
-| 动作 | 效果 | 消耗 |
-|---|---|---|
-| `edit` | 对当前图做局部修改 | 1 次图像执行 |
-| `resample` | 重新生成整张图 | 1 次图像执行 |
-| `accept` | 结束，返回当前图 | 0 |
-
-## 默认动作是 edit
-
-图已经在了，在它上面改最省。重来会丢掉这张图上已经满足的约束。
-
-**以下是旧规则入口评估resample的路线信号，不是对所有场景的硬性充分/必要条件：**
-
-| # | 条件 | 判据 |
-|---|---|---|
-| ① | 修不完 | 阻塞条数 > 剩余图像执行次数 |
-| ② | 底图太差 | 覆盖率 < 30% 且不止一条待修 |
-| ③ | 改不动 | 同一约束 edit 达上限且分数无提升 |
-| ④ | 删实例 | 数量偏多且可靠观察不足以支持有界删除，或存在明显依赖风险 |
-
-其他情况优先评估合法edit；没有可靠目标、报告错误或预算不允许时解释停止，不强行用满额度。数量偏多若有有效清单可定位，可先尝试受控删除。
-
-## 目标选择：三级排序
-
-```
-① 严重度：violated 优先于 uncertain
-② 家族顺序：count > spatial > attribute > action
-③ 分数：低分优先
-```
-
-**家族顺序是依赖性的**：
-
-| 顺序 | 原因 |
-|---|---|
-| count 最先 | 物体都不存在，改属性毫无意义 |
-| spatial 第二 | 重排布局会移动实例，可能作废之前的属性编辑 |
-| attribute 第三 | 局部精修，依赖物体已就位 |
-| action 第四 | 同样依赖物体 |
-
-## 进展判定
-
-以有效目标观察的改善、其他要求回归和历史突破为依据，不单凭分数上涨判收益；格式恢复、背景锐化和历史状态恢复不是新突破。群体可比较已支持成员数，但不假定不同图片相同i1是同一个物体。实际路线与预算由代码控制。
-
-## 输出
-
-```json
-{"kind": "edit", "constraint_id": "c2", "instruction": "...", "reason": "..."}
-```
-
-`reason` 写清为什么选这个动作，会进轨迹。
-
-参考：`references/routing-examples.md`
+是否编辑或重采样由 rule 或 loop 决定；合法操作、角色与策略组合以程序提供的计划约束为准。
+不要从失败的观察报告猜测图片缺陷，不用格式修复冒充视觉改善。

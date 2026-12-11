@@ -278,24 +278,13 @@ BACKOFF = 1.5
 
 
 def _retry(fn):
-    """可重试错误（5xx / timeout / 连接断开）自动重试。"""
-    import time
-
-    from ..core.errors import classify
-    last = None
-    for attempt in range(RETRY + 1):
-        try:
-            return fn()
-        except Exception as e:
-            last = e
-            if classify(e, "judge").retryable and attempt < RETRY:
-                time.sleep(BACKOFF)
-                continue
-            raise
-    raise last
+    from ..core.retry import retry_call
+    return retry_call(fn, stage="judge", attempts=RETRY + 1, delay=BACKOFF)
 
 
 class VLMJudge:
+    manages_retries = True
+
     def __init__(self, chat):
         self.chat = chat
         self.traces = []
@@ -316,9 +305,11 @@ class VLMJudge:
             return out
         try:
             verdicts = parse_output(_retry(request), constraints, require_grounding=True)
+            from .grounding import box_errors
             trace.update(status="completed", verdicts=redact_response([v.to_dict() for v in verdicts]),
                          validation=[{"constraint_id": v.constraint_id, "category": issue_category(v),
                                       "issues": list(v.issues),
+                                      "box_errors": box_errors(v.observation),
                                       "corrections": deepcopy(v.corrections),
                                       "decision_source": v.observation.get("decision_source", "model_checks")}
                                      for v in verdicts])

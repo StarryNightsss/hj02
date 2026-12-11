@@ -32,18 +32,8 @@ _PLACEHOLDER = {"unknown", "n/a", "none", "null", "unspecified", "unknown value"
 
 
 def _retry(fn, *args):
-    """可重试错误自动重试；终态错误直接抛出。"""
-    import time
-
-    from ..core.errors import classify
-    for attempt in range(RETRY + 1):
-        try:
-            return fn(*args)
-        except Exception as e:
-            if classify(e, "parse").retryable and attempt < RETRY:
-                time.sleep(BACKOFF)
-                continue
-            raise
+    from ..core.retry import retry_call
+    return retry_call(fn, *args, stage="parse", attempts=RETRY + 1, delay=BACKOFF)
 
 
 class Parser:

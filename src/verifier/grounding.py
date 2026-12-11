@@ -5,6 +5,24 @@ from .evidence import usable_observation
 PROTOCOL = "grounded-v2"
 LEGACY_PROTOCOL = "grounded-v1"
 PROTOCOLS = {PROTOCOL, LEGACY_PROTOCOL}
+
+
+def box_errors(observation):
+    """Locate bad reported coordinates without guessing pixels or denominators."""
+    errors = []
+    def visit(value, path):
+        if isinstance(value, dict):
+            for key, child in value.items():
+                location = f"{path}.{key}"
+                if key == "bbox" and not valid_box(child):
+                    errors.append({"path": location, "value": child,
+                                   "expected": "finite [x1,y1,x2,y2], 0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1"})
+                visit(child, location)
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                visit(child, f"{path}[{index}]")
+    visit(observation, "observation")
+    return errors
 PURSUIT = {"chase", "chasing", "follow", "following", "run after", "running after"}
 BASIS = {
     "roles": {"identity", "role_assignment"},

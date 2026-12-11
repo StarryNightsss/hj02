@@ -161,3 +161,12 @@ def apply_history(diagnoses, history):
             d.recommendation = "switch_strategy_or_parent"
             d.reason += "; two recent attempts show no observed target gain; not proof of impossibility"
     return diagnoses
+def diagnose_vector(diagnoser, vector, constraints, history=(), enabled=True):
+    """Keep report errors out of image repair while preserving history feedback."""
+    from ..verifier.observation import repair_target
+    blocking = [v for v in vector.blocking() if repair_target(v)] if enabled else []
+    if not blocking:
+        return []
+    diagnosed = diagnoser.diagnose([v.to_dict() for v in blocking], list(constraints))
+    ids = {v.constraint_id for v in blocking}
+    return apply_history([d for d in diagnosed if d.constraint_id in ids], history)

@@ -45,6 +45,8 @@ def final_selection(constraints, rounds, image):
         if image and row.get("image") == image:
             verdicts = row.get("verdicts") or []
             result = assess(constraints, verdicts)
+            if row.get("verified") is False:
+                result = Acceptance(False, False, "candidate_unverified")
             return {"selected_round_id": row.get("round_id", f"round_{index}"),
                     "final_verdicts": verdicts, "accepted": result.accepted,
                     "final_validation": result.to_dict()}

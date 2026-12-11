@@ -38,3 +38,24 @@ def load(path="config/config.yaml"):
     load_env()
     with open(_resolve(path), encoding="utf-8") as f:
         return Cfg(yaml.safe_load(f))
+
+
+def validate(cfg, method):
+    if method not in {"b0", "b1", "rule", "loop"}:
+        raise ValueError("Unknown experiment method")
+    for label, value in (("agent.budget", cfg.agent.budget), ("baseline.n", cfg.baseline.n)):
+        if type(value) is not int or value < 1:
+            raise ValueError(f"{label} must be a positive integer")
+    if cfg.agent.budget != cfg.baseline.n:
+        raise ValueError("baseline.n must equal agent.budget for equal-budget experiments")
+    validate_agent(cfg.agent)
+
+
+def validate_agent(agent):
+    from ..editing.local_editor import settings
+    settings(agent.get("local_edit", {}))
+    ablation = agent.get("ablation", {})
+    if ablation.get("planner") or ablation.get("random_policy") or agent.get("rewrite_policy", "original") != "original":
+        raise ValueError("Retired strategy requested; its implementation is archived under tmp/retired")
+    if agent.get("uncertainty_override", False):
+        raise ValueError("Boolean uncertainty override has been retired")

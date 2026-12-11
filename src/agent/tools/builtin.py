@@ -5,10 +5,10 @@
 """
 
 from .base import ARR, INT, STR, Tool, schema
-from ..instructions import grounded_edit, source_verdict, DETAILS
-from ...core.errors import HarnessError
+from ..instructions import DETAILS
 from ...core.execution import ImageExecutor
-from ..plans import validate_edit_plan, OPERATIONS
+from ..plans import OPERATIONS
+from ...verifier.service import VerificationService
 
 
 def build_tools(ctx):
@@ -30,35 +30,23 @@ def build_tools(ctx):
         return {"image": url, "executed_prompt": actual}
 
     def edit(image, constraint_id, strategy="pose", instruction=None, details=None, plan=None):
-        constraints = ctx["constraints"]()
-        target = next((c for c in constraints if c.id == constraint_id), None)
-        if target is None:
-            raise HarnessError("目标约束不存在", "invalid_constraint")
-        observed = source_verdict(ctx.get("rounds", lambda: ())(), image, constraint_id)
-        parent = next((r for r in reversed(ctx.get("rounds", lambda: ())()) if r.image == image and r.verified), None)
-        validated = validate_edit_plan(plan, target, parent, observed, strategy)
-        actual = grounded_edit(target, constraints, strategy, details, observation=observed, validated_plan=validated)
-        url = gen.edit(image, actual)
-        return {"image": url, "constraint_id": constraint_id,
-                "executed_instruction": actual, "validated_plan": validated,
-                "plan_adjustments": [], "plan_source": "validated" if validated else "legacy_strategy"}
+        from ...editing.service import EditService
+        editor = ctx.get("editor") or EditService(gen)
+        return editor.execute(image, ctx["constraints"](), ctx.get("rounds", lambda: ())(),
+                              constraint_id, strategy, details, plan)
 
     def inspect(image, constraint_ids):
         """只判指定约束——用于确认某个失败是否真的还在。"""
-        wanted = [c for c in ctx["constraints"]() if c.id in set(constraint_ids)]
-        if not wanted:
-            raise ValueError(f"没有匹配的约束: {constraint_ids}")
-        verdicts = judge.verify(image, wanted)
+        verdicts = VerificationService(judge).verify(image, ctx["constraints"](), constraint_ids)
         _call()
         return {"verdicts": [v.to_dict() for v in verdicts]}
 
     def compare(image_a, image_b, constraint_ids=None):
         """判两张图，给出各自覆盖数与平均分，供模型判断哪张更好。"""
         cons = ctx["constraints"]()
-        if constraint_ids:
-            keep = set(constraint_ids)
-            cons = [c for c in cons if c.id in keep]
-        va, vb = judge.verify(image_a, cons), judge.verify(image_b, cons)
+        verifier = VerificationService(judge)
+        va = verifier.verify(image_a, cons, constraint_ids)
+        vb = verifier.verify(image_b, cons, constraint_ids)
         _call()
         _call()
         return {

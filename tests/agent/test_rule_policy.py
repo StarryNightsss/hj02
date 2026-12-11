@@ -1,8 +1,8 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
 from src.agent.diagnosis import Diagnosis
-from src.agent.runstate import Round, Workspace
-from src.agent.strategy import RandomPolicy, RulePolicy
+from src.runstate import Round, Workspace
+from src.agent.strategy import RulePolicy
 from src.agent.strategy.base import rank_blocking
 from src.agent.strategy.rule import RulePolicy
 from src.data.constraints import Constraint, Type
@@ -171,8 +171,6 @@ def test_rank_violated_before_uncertain():
     assert ranked[0]["constraint_id"] == "c2"
 
 
-def test_random_policy_accepts_when_ok():
-    assert RandomPolicy().choose(_ws([]), [_v("c1", "satisfied", 1.0)]).kind == "accept"
 
 
 def test_edit_count_resets_after_resample():

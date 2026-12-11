@@ -4,11 +4,13 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .test_tmp*/
+# Local backups and scratch work; never commit.
+/tmp/
 .env
 
-# regenerable from data/raw/geneval2_data.jsonl
-data/raw/gen_eval2.jsonl
+# Derived splits and frozen tasksets; the raw dataset is tracked once.
 data/processed/
+data/prepared/
 
 # experiment artifacts: never tracked
 outputs/

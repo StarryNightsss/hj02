@@ -1,29 +1,23 @@
 import dataclasses
 import json
-import os
 import time
 
 from ..core.errors import HarnessError, classify
 from ..core.execution import bind_executor
-from ..core.images import mirror
+from ..core.rundir import save_trajectory
 from ..verifier.vector import SatisfactionVector
 from ..verifier.acceptance import assess, final_selection
 from ..verifier.observation import target_change, protocol_blocked, repair_feedback
 from ..verifier.quality import QualityReviewer
-from .instructions import grounded_edit, source_verdict
-from .auditor import UncertaintyAuditor, apply_override
-from .diagnosis import LLMDiagnoser, RuleDiagnoser
+from .diagnosis import LLMDiagnoser, RuleDiagnoser, diagnose_vector
 from .loop import AgentLoop
 from .loop_policy import LoopPolicy
-from .modules import ParseModule, RepairModule, VerifyDiagnoseModule
-from .rewrite import IdentityRewriter, Rewriter, validate_rewrites
-from .runstate import Round, Workspace
-from .strategy import Planner, RandomPolicy, RulePolicy
+from ..data.constraints import freeze
+from ..verifier.service import VerificationService
+from .strategy.base import choose_repair
+from ..runstate import Round, Workspace
+from .strategy import RulePolicy
 from .tools import build_tools
-
-PRESERVE = ("Only change what is needed. Keep the existing subjects, framing, "
-            "background and lighting consistent.")
-
 
 class Harness:
     """编排三个核心模块；修复阶段可切换规则策略或模型驱动的循环。
@@ -35,45 +29,32 @@ class Harness:
 
     def __init__(self, gen, judge, parser, chat, cfg, outdir, ledger=None):
         self.acfg = cfg.agent
+        from ..core.config import validate_agent
+        validate_agent(self.acfg)
         self.backend = gen
         self.gen = gen
         self.judge = judge
         self.chat = chat
         self.outdir = outdir
+        from ..editing.service import EditService
+        import os
+        self.editor = EditService(gen, os.path.join(outdir, "local_edits"), self.acfg.get("local_edit", {}))
         self.external_ledger = ledger
         self.mode = str(self.acfg.get("mode", "rule")).lower()
-        self.rewrite_policy = self.acfg.get("rewrite_policy", "guarded")
-        if self.rewrite_policy not in ("original", "guarded"):
-            raise ValueError("rewrite_policy must be original or guarded")
-
         use_llm_diag = self.acfg.get("llm_diagnose", False)
-        ab = self.acfg.ablation
-        if self.mode == "loop" and chat is None:
-            raise ValueError("agent.mode=loop 需要真实 chat")
-        if (ab.planner or use_llm_diag) and chat is None:
-            raise ValueError("planner / llm_diagnose 需要真实 chat")
-
-        self.rewriter = Rewriter(chat, self.acfg.rewrites) if chat else IdentityRewriter()
+        if (self.mode == "loop" or use_llm_diag) and chat is None:
+            raise ValueError("loop / llm_diagnose requires chat")
+        self.parser = parser
+        self.verifier = VerificationService(judge)
         self.diagnoser = LLMDiagnoser(chat) if use_llm_diag else RuleDiagnoser()
-
-        self.parse_mod = ParseModule(parser)
-        self.verify_mod = VerifyDiagnoseModule(judge, self.diagnoser,
-                                               enabled=not ab.no_diagnose)
-        self.repair_mod = RepairModule(
-            Planner(chat) if ab.planner
-            else RandomPolicy() if ab.random_policy
-            else RulePolicy(self.acfg.max_repair))
-
-        self.validate_final = self.acfg.get("validate_final", True)
+        self.decider = RulePolicy(self.acfg.max_repair)
         self.llm_diagnose = use_llm_diag
-        self.auditor = (UncertaintyAuditor(chat, self.acfg.get("audit_rounds", 2))
-                        if self.acfg.get("uncertainty_override", True) else None)
         self.ctx = {"gen": gen, "judge": judge, "constraints": lambda: (),
                     "rounds": lambda: (), "ledger": lambda: None}
 
     # ------------------------------------------------------------------ run
 
-    def run(self, prompt, prompt_id="", method="agent", atom_count=None, initial_image="", initial_constraints=None):
+    def run(self, prompt, prompt_id="", method="agent", atom_count=None, initial_image="", initial_constraints=None, task_metadata=None, prepared_task=None):
         ws = Workspace(prompt, ledger=self.external_ledger)
         if hasattr(self.judge, "traces"):
             self.judge.traces = []
@@ -83,19 +64,25 @@ class Harness:
         ws.provenance = {"prompt_sha256": digest_json(prompt), "initial_source": "reused" if initial_image else "generated",
                          "initial_image_reference_sha256": digest_json(initial_image) if initial_image else None,
                          "initial_image_sha256": digest_file(initial_image) if initial_image else None,
-                         "configured_image_budget": ws.budget, "rewrites": []}
+                         "configured_image_budget": ws.budget}
+        ws.provenance.update(task_metadata or {})
         if initial_image:
             # The reused initial image reserves one comparison slot, but is not
             # misreported as a new paid request.
             ws.budget = max(ws.budget - 1, 0)
         ws.provenance["actual_request_limit"] = ws.budget
-        ws.provenance["rewrite_policy"] = self.rewrite_policy
         from ..core.images import as_image_ref
         ws._initial_image = as_image_ref(initial_image) if initial_image else ""
         ws._initial_constraints = initial_constraints
+        ws._prepared_task = prepared_task
         self._bind_ledger(ws.ledger)
         ws.ledger.record("run_started", mode=self.mode, budget=ws.budget)
         self.gen = bind_executor(self.backend, ws.ledger, ws.budget)
+        from ..editing.service import EditService
+        import os
+        self.editor = EditService(self.gen, os.path.join(self.outdir, "local_edits"),
+                                  self.acfg.get("local_edit", {}))
+        self.ctx["editor"] = self.editor
         qcfg = self.acfg.get("quality", {})
         self.quality = QualityReviewer(self.chat, ws.ledger, qcfg.get("enabled", False), qcfg.get("max_calls", 0))
         self.ctx["gen"] = self.gen
@@ -147,15 +134,14 @@ class Harness:
         # ① 约束解析（一次 → 冻结）
         print("[parse] extracting constraints", flush=True)
         if ws._initial_constraints is not None:
-            from .modules.parse import freeze
             ws.constraints = freeze(ws._initial_constraints)
         else:
-            ws.constraints = self._safe("parse", lambda: self.parse_mod.run(ws.prompt), (), ws)
+            ws.constraints = self._safe("parse", lambda: freeze(self.parser.parse(ws.prompt)), (), ws)
             self._record_call(ws)
         if ws._initial_constraints is None:
-            ws.entities = list(getattr(self.parse_mod.parser, "last_entities", []))
+            ws.entities = list(getattr(self.parser, "last_entities", []))
             from copy import deepcopy
-            ws.parse_trace = deepcopy(getattr(self.parse_mod.parser, "last_trace", {}))
+            ws.parse_trace = deepcopy(getattr(self.parser, "last_trace", {}))
         else:
             ws.parse_trace = {"status": "reused_constraints", "requests": []}
             entities = {}
@@ -164,8 +150,11 @@ class Harness:
                     if eid:
                         entities[eid] = {"entity_id": eid, "description": label, "kind": "reused_binding"}
             ws.entities = list(entities.values())
-        from ..core.provenance import digest_json
-        ws.provenance["constraints_sha256"] = digest_json([c.to_dict() for c in ws.constraints])
+        from ..data.taskset import constraint_signature
+        ws.provenance["constraints_sha256"] = constraint_signature(ws.constraints)
+        if ws._prepared_task:
+            ws.entities = ws._prepared_task.get("entities", [])
+            ws.parse_trace = {"status": "prepared", "taskset_sha256": ws.provenance.get("taskset_sha256")}
         if assess(ws.constraints, []).reason in ("empty_constraints", "duplicate_constraint_id", "invalid_id"):
             ws.stop_reason = "parse_failed"
             return
@@ -173,12 +162,7 @@ class Harness:
         self.ctx["rounds"] = lambda: list(ws.rounds)
         self.ctx["ledger"] = lambda: ws.ledger
 
-        if not self.acfg.ablation.no_rewrites and not ws._initial_image and self.rewrite_policy == "guarded":
-            proposed = self._safe("rewrite", lambda: self.rewriter.rewrite(ws.prompt), [], ws)
-            self._record_call(ws)
-            ws.rewrites, ws.provenance["rewrites"] = validate_rewrites(ws.prompt, proposed)
-
-        initial_prompt = ws.best_rewrite() or ws.prompt
+        initial_prompt = ws.prompt
         ws.provenance["initial_executed_prompt"] = initial_prompt if not ws._initial_image else None
         image = ws._initial_image or self._generate_with_retry(ws, initial_prompt)
         ws.final_image = image
@@ -192,21 +176,9 @@ class Harness:
             self._run_rule_loop(ws, image)
 
     def _generate_with_retry(self, ws, prompt, times=2):
-        """初始生成失败重试：网络抖动不该报废整条实验。
-
-        每次尝试都真实调用了一次图像模型，所以逐次记账——
-        重试花掉的也是钱，不能只记一次。
-        """
-        for attempt in range(times):
-            if ws.ledger.exec >= ws.budget:
-                break
-            print(f"[generate] attempt={attempt + 1} used={ws.ledger.exec}/{ws.budget}", flush=True)
-            img = self._safe("generate", lambda: self.gen.generate(prompt), "", ws)
-            if img:
-                return img
-            if attempt + 1 < times:
-                time.sleep(1.5)
-        return ""
+        from ..core.retry import retry_call
+        return self._safe("generate", lambda: retry_call(lambda: self.gen.generate(prompt),
+                          stage="generate", attempts=times), "", ws)
 
     # ------------------------------------------------- 模型驱动（主路径）
 
@@ -215,7 +187,7 @@ class Harness:
         loop = AgentLoop(self.chat, tools, LoopPolicy())
 
         vector = self._safe("verify",
-                            lambda: self.verify_mod.check(image, ws.constraints),
+                            lambda: SatisfactionVector.from_verdicts(self.verifier.verify(image, ws.constraints)),
                             SatisfactionVector(), ws)
         self._record_call(ws)
         if not assess(ws.constraints, vector).complete:
@@ -232,7 +204,7 @@ class Harness:
         policy.best_image = image
         loop.policy = policy
         diagnoses = self._safe("diagnose",
-                               lambda: self.verify_mod.diagnose(vector, ws.constraints, ws.transitions), [], ws)
+                               lambda: self._diagnose(ws, vector), [], ws)
         policy.observe(vector.coverage_ratio(), len(vector.blocking()),
                        _count_unlocalizable(diagnoses))
         ws.rounds.append(Round(0, image, vector.to_dicts(), {"kind": "initial"},
@@ -287,7 +259,7 @@ class Harness:
                 return info
             parent_image = (args or {}).get("image", ws.current_feedback.get("image", ""))
             previous = records.get(parent_image, ws.current_feedback)
-            v = self._safe("verify", lambda: self.verify_mod.check(img, ws.constraints),
+            v = self._safe("verify", lambda: SatisfactionVector.from_verdicts(self.verifier.verify(img, ws.constraints)),
                            SatisfactionVector(), ws)
             self._record_call(ws)
             validation = assess(ws.constraints, v)
@@ -296,9 +268,8 @@ class Harness:
                                  arguments=args or {}, reason=validation.reason)
                 return {"verified": False, "image": img,
                         "error": "New image verification failed; no old score is inherited"}
-            v = self._maybe_override(ws, img, v)
             d = self._safe("diagnose",
-                           lambda: self.verify_mod.diagnose(v, ws.constraints, ws.transitions), [], ws)
+                           lambda: self._diagnose(ws, v), [], ws)
             info = feedback(img, v, d, previous)
             cid = (args or {}).get("constraint_id")
             before_target = next((x for x in previous.get("verdicts", [])
@@ -316,10 +287,11 @@ class Harness:
                 note = f"{kind} → 覆盖率 {cov}/{len(v)}"
             ws.rounds.append(Round(len(ws.rounds), img, v.to_dicts(),
                                    {"kind": kind, "arguments": args or {},
+                                    "local_edit": (args or {}).get("local_edit"),
                                     "constraint_id": (args or {}).get("constraint_id", "")},
                                    v.blocking_ids(), [x.to_dict() for x in d], note,
                                    parent_image=parent_image, regressed=info["regressed"],
-                                   target_progress=info["target_progress"]))
+                                   target_progress=info["target_progress"], verified=not info["observation_invalid"]))
             ws.rounds[-1].quality = self.quality.review(img)
             ws.final_image = img
             ws.accepted = info["accepted"]
@@ -357,7 +329,7 @@ class Harness:
         action = {"kind": "initial"}
         parent = ""
         for rnd in range(self.acfg.max_rounds + 1):
-            vector = self._safe("verify", lambda: self.verify_mod.check(image, ws.constraints),
+            vector = self._safe("verify", lambda: SatisfactionVector.from_verdicts(self.verifier.verify(image, ws.constraints)),
                                 SatisfactionVector(), ws)
             self._record_call(ws)
             if not assess(ws.constraints, vector).complete:
@@ -365,8 +337,7 @@ class Harness:
                     ws.record_transition(parent, action, image)
                 ws.stop_reason = "verify_failed"
                 break
-            vector = self._maybe_override(ws, image, vector)
-            diagnoses = self._safe("diagnose", lambda: self.verify_mod.diagnose(vector, ws.constraints, ws.transitions), [], ws)
+            diagnoses = self._safe("diagnose", lambda: self._diagnose(ws, vector), [], ws)
             if self.llm_diagnose and vector.blocking():
                 self._record_call(ws)
             if parent:
@@ -383,8 +354,6 @@ class Harness:
                 ws.stop_reason = "observation_invalid"
                 ws.ledger.record("observation_protocol_failed", image=image)
                 break
-            if action["kind"] == "resample":
-                ws.record_rewrite(action.get("executed_prompt", ""), ws.geomean_score(ws.rounds[-1]))
             if self._validate(ws, vector):
                 ws.accepted, ws.final_image, ws.stop_reason = True, image, "accepted"
                 return
@@ -394,20 +363,10 @@ class Harness:
             if rnd >= self.acfg.max_rounds:
                 ws.stop_reason = "max_rounds"
                 break
-            chosen = self.repair_mod.run(ws, vector, diagnoses)
+            chosen = choose_repair(self.decider, ws, vector, diagnoses)
             action = dataclasses.asdict(chosen)
             parent = image
-            if chosen.kind == "edit":
-                target = next((c for c in ws.constraints if c.id == chosen.constraint_id), None)
-                if target is None:
-                    raise HarnessError("Unknown edit target", "invalid_constraint")
-                actual = grounded_edit(target, ws.constraints, observation=source_verdict(ws.rounds, parent, target.id))
-                action["executed_instruction"] = actual
-                image = self._safe("edit", lambda: self.gen.edit(parent, actual), "", ws)
-            else:
-                rewrite = ws.best_rewrite() or ws.prompt
-                action["executed_prompt"] = rewrite
-                image = self._safe("generate", lambda: self.gen.generate(rewrite), "", ws)
+            image, action = self._execute_action(ws, parent, chosen)
             if not image:
                 ws.record_transition(parent, action, error="image_execution_failed")
                 ws.stop_reason = "generate_failed"
@@ -415,15 +374,23 @@ class Harness:
         best = ws.best_round()
         ws.final_image = best.image if best else ""
 
-    def _step(self, ws, image, action):
-        # Shared frozen-target construction also protects direct/legacy callers.
-        if action.kind == "edit":
-            target = next((c for c in ws.constraints if c.id == action.constraint_id), None)
-            if target is None:
-                raise HarnessError("Unknown edit target", "invalid_constraint")
-            actual = grounded_edit(target, ws.constraints, observation=source_verdict(ws.rounds, image, target.id))
-            return self._safe("edit", lambda: self.gen.edit(image, actual), "", ws)
-        return self._safe("generate", lambda: self.gen.generate(ws.best_rewrite() or ws.prompt), "", ws)
+    def _execute_action(self, ws, image, chosen):
+        action = dataclasses.asdict(chosen)
+        if chosen.kind == "edit":
+            result = self._safe("edit", lambda: self.editor.execute(
+                image, ws.constraints, ws.rounds, chosen.constraint_id), None, ws)
+            if not result:
+                return "", action
+            action.update({key: value for key, value in result.items() if key != "image"})
+            result = result["image"]
+        else:
+            action["executed_prompt"] = ws.prompt
+            result = self._safe("generate", lambda: self.gen.generate(ws.prompt), "", ws)
+        return result, action
+
+    def _diagnose(self, ws, vector):
+        return diagnose_vector(self.diagnoser, vector, ws.constraints, ws.transitions,
+                               enabled=not self.acfg.get("ablation", {}).get("no_diagnose", False))
 
     # -------------------------------------------------------------- helpers
 
@@ -440,30 +407,6 @@ class Harness:
                              duration_ms=round((time.perf_counter() - started) * 1000, 3))
             return default
 
-    def _maybe_override(self, ws, image, vector):
-        """受限存疑覆盖：连续多轮全是 uncertain 时，交给独立复核者裁决。"""
-        if self.auditor is None:
-            return vector
-        if any(v.issues for v in vector.blocking()):
-            ws.ledger.record("audit_skipped", reason="invalid_or_conflicting_observation")
-            return vector
-        if any(v.observation.get("protocol") in {"grounded-v1", "grounded-v2"} for v in vector.blocking()):
-            ws.ledger.record("audit_skipped", reason="grounded_uncertainty_requires_observation_not_boolean_override")
-            return vector
-        try:
-            result = self.auditor.audit(ws, image, ws.constraints, vector)
-        except Exception as e:
-            ws.errors.append(str(classify(e, stage="audit")))
-            return vector
-        if not result.passed:
-            if result.reason and result.reason != "无持续 uncertain":
-                ws.errors.append(f"audit: {result.reason}")
-            return vector
-        self._record_call(ws)
-        ws.audits.append({"image": image, "flipped": result.flipped,
-                          "reason": result.reason})
-        return apply_override(vector, result.flipped)
-
     def _validate(self, ws, vector):
         result = assess(ws.constraints, vector)
         if not result.complete:
@@ -479,9 +422,6 @@ class Harness:
             self.chat.ledger = ledger
 
     def save(self, ws, prompt_id, method):
-        d = os.path.join(self.outdir, "trajectories")
-        os.makedirs(d, exist_ok=True)
-        stem = prompt_id or str(int(time.time() * 1000))
         rounds = [dataclasses.asdict(r) for r in ws.rounds]
         for index, row in enumerate(rounds):
             row["round_id"] = f"round_{index}"
@@ -496,50 +436,20 @@ class Harness:
             "mode": self.mode,
             "prompt": ws.prompt,
             "atom_count": ws.atom_count,
-            "strategy": self.repair_mod.strategy if self.mode == "rule" else "model",
+            "strategy": self.decider.name if self.mode == "rule" else "model",
             "config": {
                 "budget": self.acfg.budget,
                 "max_rounds": self.acfg.max_rounds,
-                "rewrites": self.acfg.rewrites,
                 "max_repair": self.acfg.max_repair,
                 "llm_diagnose": self.llm_diagnose,
-                "validate_final": self.validate_final,
+                "local_edit": dict(self.editor.config),
                 "ablation": dict(self.acfg.ablation),
             },
             **ws.snapshot(),
             "rounds": rounds,
             "final_local": final_local,
         }
-        path = os.path.join(d, f"{stem}.json")
-
-        def checkpoint():
-            traj["events"] = list(ws.ledger.events)
-            traj["errors"] = list(ws.errors)
-            with open(path + ".tmp", "w", encoding="utf-8") as f:
-                json.dump(traj, f, ensure_ascii=False)
-            os.replace(path + ".tmp", path)
-
-        checkpoint()  # 先保存证据，下载失败不能抹掉轨迹。
-        try:
-            traj["rounds"] = self._mirror_rounds(ws, stem)
-            traj["final_local"] = next((r["local"] for r in reversed(traj["rounds"])
-                                        if r["image"] == ws.final_image), "")
-        except Exception as exc:
-            ws.errors.append(str(classify(exc, "mirror")))
-            ws.ledger.record("mirror_failed", error=classify(exc, "mirror").to_dict())
-        checkpoint()
-
-    def _mirror_rounds(self, ws, stem):
-        """每轮的图按「第几轮」编号存进 images/，轨迹里记下相对路径。"""
-        out = []
-        for index, r in enumerate(ws.rounds):
-            item = dataclasses.asdict(r)
-            item["round_id"] = f"round_{index}"
-            item["local"] = mirror(r.image, self.outdir, f"{stem}_r{r.round_no}")
-            if r.image and not item["local"]:
-                ws.ledger.record("artifact_missing", image=r.image, round_id=item["round_id"])
-            out.append(item)
-        return out
+        return save_trajectory(self.outdir, traj, ws.ledger)
 
 
 def _count_unlocalizable(diagnoses):

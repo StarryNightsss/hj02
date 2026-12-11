@@ -9,27 +9,41 @@ from ..verifier.grounding import count_repair_plan
 
 OPERATIONS = ["adjust_pose", "adjust_relation", "adjust_count", "clarify_property", "repair_structure"]
 
+STRATEGIES = {"adjust_pose": {"pose", "emphasize"}, "adjust_relation": {"layout", "emphasize"},
+              "adjust_count": {"layout", "emphasize"}, "clarify_property": {"pose", "layout", "emphasize"},
+              "repair_structure": {"layout", "emphasize"}}
+
+
+def plan_contract(target):
+    operations = {Type.COUNT: {"adjust_count", "repair_structure"}, Type.SPATIAL: {"adjust_relation"},
+                  Type.ATTRIBUTE: {"clarify_property"}, Type.ACTION: {"adjust_pose", "adjust_relation"}}[target.type]
+    if target.type is Type.ATTRIBUTE and target.attr_kind == "pose":
+        operations = operations | {"adjust_pose"}
+    if target.type is Type.ACTION and not target.action_object:
+        operations = operations - {"adjust_relation"}
+    reference = "reference" if target.type is Type.SPATIAL else "object" if target.type is Type.ACTION and target.action_object else None
+    return {"constraint_id": target.id, "target_role": "subject",
+            "operations": {operation: {"strategies": sorted(STRATEGIES[operation]),
+                            "reference_role": reference if operation == "adjust_relation" else None}
+                           for operation in sorted(operations)},
+            "scope_modes": ["all", "subset"],
+            "evidence_conditions": "subset requires a complete parent inventory; repair_structure requires a reported defect"}
+
 
 def validate_edit_plan(plan, target, parent, observation, strategy=None):
     if plan is None:
         return None  # Legacy/default strategy path remains available.
     def fail(message):
-        raise HarnessError(message, "invalid_edit_plan")
+        raise HarnessError(message, "invalid_edit_plan", {"allowed_plan": plan_contract(target)})
     if not parent or not parent.verified or not repair_target(observation):
         fail("Plan requires a verified parent and usable repair target")
     if not isinstance(plan, dict) or set(plan) - {"operation", "target_role", "scope", "reference_role"}:
         fail("Unknown plan fields")
     operation, scope = plan.get("operation"), plan.get("scope")
-    allowed = {Type.COUNT: {"adjust_count", "repair_structure"}, Type.SPATIAL: {"adjust_relation"},
-               Type.ATTRIBUTE: {"clarify_property"}, Type.ACTION: {"adjust_pose", "adjust_relation"}}[target.type]
-    if target.type is Type.ATTRIBUTE and target.attr_kind == "pose":
-        allowed = allowed | {"adjust_pose"}
+    allowed = plan_contract(target)["operations"]
     if operation not in allowed or plan.get("target_role") != "subject":
         fail("Plan operation/role does not match the frozen target")
-    strategies = {"adjust_pose": {"pose", "emphasize"}, "adjust_relation": {"layout", "emphasize"},
-                  "adjust_count": {"layout", "emphasize"}, "clarify_property": {"pose", "layout", "emphasize"},
-                  "repair_structure": {"layout", "emphasize"}}
-    if strategy is not None and strategy not in strategies[operation]:
+    if strategy is not None and strategy not in STRATEGIES[operation]:
         fail("Strategy conflicts with the plan operation")
     if operation == "repair_structure" and "ambiguous_instance_structure" not in observation.get("issues", []):
         fail("No reported structure defect")

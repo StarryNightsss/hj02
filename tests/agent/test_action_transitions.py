@@ -1,7 +1,7 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
 import pytest
-from src.agent.runstate import Round, Workspace
+from src.runstate import Round, Workspace
 from tests.support import legacy_verdict
 
 

@@ -1,32 +1,35 @@
 ---
 name: tool-guide
-description: 六个工具的参数、适用范围与执行回执；实际schema及预算为准。
+description: 六个工具的职责、证据范围和执行回执；参数以每轮 schema 与允许计划为准。
 ---
 
 # 工具说明
 
 ## edit
 
-image、constraint_id必填，strategy为pose/layout/emphasize。可提供plan，真正要执行的细节不能只写在thinking中。instruction仅历史建议，不直接执行。
+绑定 image 和 constraint_id，选择 strategy，可提供结构化 plan。
+每轮“允许计划”由实际校验代码产生，列出目标可用的 operation、strategy 和 reference_role；不自行发明组合。
+plan 只能选择执行方式，不能改目标值、关系、对象或坐标。target_role 为 subject。
 
-plan只允许operation、target_role、scope、可选reference_role。target_role当前仅subject。scope含mode=all/subset，subset含当前父图有效完整清单的唯一instance_ids；all不填ID。operation为adjust_pose、adjust_relation、adjust_count、clarify_property或repair_structure，必须匹配目标类型。关系操作的reference_role必须匹配冻结角色（空间reference、动作object）；无对象姿态操作不填关系角色。不允许重写动词、关系词、数量、对象或输入任意新坐标。显式计划的操作/策略须一致：adjust_relation、adjust_count、repair_structure使用layout或emphasize；adjust_pose使用pose或emphasize；clarify_property可用三种策略。冲突会拒绝，不默默替换策略。
+scope=all 不填实例 ID；subset 必须使用当前父图有效完整清单中的实例。
+结构歧义不支持猜测局部成员；有可靠数量清单时可执行有界增减，不因数量过多一律重采样。
+details 只使用 schema 里的枚举。自由 instruction 仅留痕；实际执行查看 executed_instruction、validated_plan、plan_source。
 
-一次编辑绑定一条约束，允许修该约束中一组或部分成员，但复判仍检查完整冻结目标。目标必要的姿态/位置可以改变，保护其他约束，不要求全体姿态位置绝对不变。有可靠数量清单时可尝试有界删除；融合或来源不可靠时不要编造可删实例。结构歧义可用整体repair_structure，不从不可靠清单选择成员。
-
-工具返回validated_plan、executed_instruction、plan_adjustments和plan_source。未提供plan时沿用受控strategy路径并标为legacy_strategy；不要把thinking中的意图当作执行结果。工具不替模型偷偷改一个不合法计划，而会拒绝并说明原因。
+执行回执中的 local_edit 说明实际使用 crop_composite 还是 whole_image。局部执行由程序按当前父图构建区域，不允许模型提供 mask 路径或猜测跨图实例 ID。当前局部能力限于属性及可靠多余实例删除；复杂位置/动作或不安全区域可能在 auto 模式使用有记录的整图路径，required 模式则拒绝。局部合成成功不表示任务通过；新完整图片仍需全任务验证。local_geometry_changed、local_context_changed 和 local_no_change 表示该候选已拒绝，已发送的图像请求仍计入预算。
 
 ## generate
 
-用固定原始任务换底图，prompt建议不改变冻结要求。局部路线缺证据、已尝试无收益或全局布局难修时可评估，是否允许及额度以实际状态为准；数量过多不自动意味着必须重生成。
+基于固定原始要求换底图。是否允许以状态中的配额和路线为准，不用改写 prompt 绕过冻结要求。
 
 ## inspect / compare
 
-inspect(image,constraint_ids)重新检查指定约束，compare(image_a,image_b,constraint_ids可选)对比候选；分别消耗1/2次视觉LLM请求，即使不计图像预算也不是免费。不要重复检查相同信息。compare的覆盖率比较不是独立质量真值，最终仍检查完整任务。
+inspect 返回指定约束的判定；compare 比较两个候选。程序在完整任务上下文中验证后才筛选返回值，保留数量、实体和共享证据依赖。
+两者分别发起一次或两次视觉校验，每次请求的失败重试也有成本；不计图像生成预算不代表免费。
+局部结果不代替完整任务验收，也不自动刷新主候选判定。
 
 ## rollback / give_up
 
-rollback(round_no)恢复已有候选。明显回归时优先保留较可靠历史图，不在坏图叠加编辑。give_up(reason)说明已尝试路线和继续无益的依据；无可执行目标、报告错误或预算限制不应通过强制修图凑尝试次数。模型也可返回空tool_calls结束，最终选择由系统完成。
+rollback 恢复已验证历史图及其匹配反馈，不重新判图。give_up 说明停止依据。
+模型也可以返回空 tool_calls 结束；最后交付哪张图及是否接受由系统决定。
 
-## 额外边界
-
-图片引用必须来自状态。repairable依据所选父图；report_errors不是图片缺陷。details仅允许schema列出的枚举，不能覆盖冻结目标；参数、计划成员范围改变不自动清空策略失败或新增预算。
+拒绝时读具体错误和 allowed_plan，修正真实参数，不只改 thinking 或措辞。

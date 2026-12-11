@@ -4,7 +4,7 @@ import pytest
 from src.agent.harness import Harness
 from src.agent.instructions import grounded_edit
 from src.agent.loop_policy import edit_key
-from src.agent.runstate import Round, Workspace
+from src.runstate import Round, Workspace
 from src.agent.strategy.base import Action
 from src.agent.tools import build_tools
 from src.core.errors import HarnessError
@@ -234,9 +234,9 @@ def test_loop_and_rule_execute_identical_grounded_command(tmp_path):
     gen = RecordingGenerator()
     tools = build_tools({"gen": gen, "judge": FakeJudge(), "constraints": lambda: [c]})
     tools["edit"].run(image="source", constraint_id="c1", instruction="replace target with a ball")
-    from src.agent.runstate import Workspace
+    from src.runstate import Workspace
     h = Harness(gen, FakeJudge(), None, None, make_cfg(), str(tmp_path))
-    h._step(Workspace("task", constraints=[c]), "source", Action("edit", "c1", "replace target with a ball"))
+    h._execute_action(Workspace("task", constraints=[c]), "source", Action("edit", "c1", "replace target with a ball"))
     assert len(gen.commands) == 2 and gen.commands[0] == gen.commands[1]
     assert "replace target with a ball" not in gen.commands[0]
 
@@ -267,7 +267,7 @@ def test_reported_regions_follow_actual_parent_in_both_edit_paths(tmp_path):
     tools = build_tools({"gen": gen, "judge": FakeJudge(), "constraints": lambda: [c], "rounds": lambda: rounds})
     tools["edit"].run(image="parent_a", constraint_id=c.id)
     ws = Workspace("task", constraints=[c], rounds=rounds)
-    Harness(gen, FakeJudge(), None, None, make_cfg(), str(tmp_path))._step(ws, "parent_a", Action("edit", c.id))
+    Harness(gen, FakeJudge(), None, None, make_cfg(), str(tmp_path))._execute_action(ws, "parent_a", Action("edit", c.id))
     assert gen.commands[0] == gen.commands[1]
     assert '"reported_boxes"' in gen.commands[0] and "[0.7, 0.1, 0.9, 0.3]" not in gen.commands[0]
     assert "replace everything with a ball" not in gen.commands[0]

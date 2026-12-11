@@ -18,7 +18,14 @@ judge:
   temperature: 0
 
 agent:
-  rewrite_policy: original  # original: no rewrite call; guarded: strict token-identity guard
+  local_edit:
+    mode: auto              # off: original whole-image edits; required: reject nonlocal routes
+    padding: 0.25           # context outside reported target boxes
+    max_mask_fraction: 0.45 # larger edits use the explicitly recorded whole-image fallback
+    max_context_error: 0.04 # normalized RGB difference in protected crop context
+    aspect_tolerance: 0.015
+    min_context_fraction: 0.20
+    feather_pixels: 2      # blend inward, never expand the editable support
   quality:
     enabled: false
     max_calls: 0  # independent extra vision-request cap; failures count
@@ -28,17 +35,10 @@ agent:
   mode: loop             # loop（模型自主调用工具）| rule（依赖感知规则）
   budget: 8              # 每 prompt 图像调用上限
   max_rounds: 8          # 不能小于 budget，否则 agent 用不满预算，B1 的等预算对比不成立
-  rewrites: 4            # 保义改写池大小 M
   max_repair: 2          # 同一约束连续修复上限，超过则重采样
   llm_diagnose: false    # true 时用 LLM 诊断，false 用规则诊断
-  validate_final: true   # 接受前再校验一次：约束非空、条数一致、无 uncertain
-  uncertainty_override: true  # 连续多轮存疑时交给独立复核者裁决
-  audit_rounds: 2             # 连续几轮 uncertain 才触发复核
   ablation:
-    no_rewrites: false
     no_diagnose: false
-    random_policy: false
-    planner: false       # true 时用 LLM 决策器替代规则决策器
 
 baseline:
   n: 8                   # best-of-N，与 agent 预算对齐

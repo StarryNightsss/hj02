@@ -1,13 +1,13 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
-import json
 import pytest
 from src.baselines.baselines import run_bestofn, run_direct
 from src.core.errors import HarnessError
 from src.core.execution import bind_executor
 from src.core.ledger import Ledger
 from src.data.constraints import Constraint, Type
-from src.verifier.state import State
+from src.verifier.state import State, Verdict
+from src.verifier.judge import VLMJudge
 from tests.fakes import FakeGenerator, FakeJudge
 from tests.support import one_count_constraint_list
 
@@ -119,36 +119,27 @@ def test_b0_cannot_borrow_extra_allowance_from_existing_executor():
     assert gen.n == ledger.exec == 1 and executor.remaining == 0
 
 
-def test_standalone_baseline_entry_uses_common_acceptance(tmp_path, monkeypatch):
-    from tools import oneprompt
-    from src.core.config import Cfg
-    cfg = Cfg({"generator": {"provider": "fake"}, "baseline": {"n": 1},
-               "runs": {"dir": "runs"}})
-    class Chat:
-        ledger = None
-    class Parser:
-        def __init__(self, chat):
-            pass
-        def parse(self, prompt):
-            return one_count_constraint_list()
-    class EmptyJudge:
-        def __init__(self, chat):
-            pass
+
+
+def test_bestofn_keeps_verified_candidate_when_later_judge_fails():
+    c = Constraint("c1", Type.COUNT, "one cat", "cat", {"mode": "exact", "n": 1})
+    class Judge:
         def verify(self, image, constraints):
-            return []
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "data/processed").mkdir(parents=True)
-    (tmp_path / "data/processed/one.jsonl").write_text(
-        json.dumps({"id": "offline", "prompt": "p"}), encoding="utf-8")
-    monkeypatch.setattr(oneprompt, "load_cfg", lambda _: cfg)
-    monkeypatch.setattr(oneprompt, "build_generator", lambda *args: FakeGenerator())
-    monkeypatch.setattr(oneprompt, "build_chat", lambda _: Chat())
-    monkeypatch.setattr(oneprompt, "Parser", Parser)
-    monkeypatch.setattr(oneprompt, "VLMJudge", EmptyJudge)
-    monkeypatch.setattr(oneprompt, "root", lambda path: str(tmp_path / path))
-    monkeypatch.setattr(oneprompt, "write_meta", lambda *args, **kwargs: None)
-    monkeypatch.setattr(oneprompt, "mirror", lambda *args: "")
-    oneprompt.baseline("unused", "b0", "offline")
-    saved = json.loads(next((tmp_path / "runs").rglob("offline.json")).read_text(encoding="utf-8"))
-    assert not saved["accepted"] and saved["selected_round_id"] == "round_0"
-    assert saved["final_validation"]["reason"] == "verdict_id_mismatch"
+            if image == "fake://img_1":
+                return [Verdict("c1", State.SAT)]
+            raise ValueError("later judge returned malformed JSON")
+    image, candidates = run_bestofn(FakeGenerator(), Judge(), "one cat", [c], 2, Ledger())
+    assert image == "fake://img_1" and len(candidates) == 1
+
+def test_baseline_judge_retries_are_not_multiplied(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    class Vision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            raise TimeoutError("temporary judge outage")
+    vision = Vision()
+    c = Constraint("c1", Type.COUNT, "one cat", "cat", {"mode": "exact", "n": 1})
+    with pytest.raises(HarnessError):
+        run_bestofn(FakeGenerator(), VLMJudge(vision), "one cat", [c], 1, Ledger())
+    assert vision.calls == 3, f"Expected one retry policy (3 attempts); observed {vision.calls}"

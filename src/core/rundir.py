@@ -46,7 +46,6 @@ def write_meta(run_dir, cfg, experiment, extra=None, data_path=None, prompt_ids=
         "mode": cfg.agent.get("mode"),
         "budget": cfg.agent.get("budget"),
         "max_rounds": cfg.agent.get("max_rounds"),
-        "rewrites": cfg.agent.get("rewrites"),
         "max_repair": cfg.agent.get("max_repair"),
         "ablation": dict(cfg.agent.get("ablation") or {}),
         "git_commit": _git("rev-parse", "--short", "HEAD"),
@@ -54,7 +53,7 @@ def write_meta(run_dir, cfg, experiment, extra=None, data_path=None, prompt_ids=
         "effective_config": (dict(cfg) if isinstance(cfg, dict) else
                              {k: dict(getattr(cfg, k)) for k in ("generator", "judge", "agent")}),
         "image_budget_unit": "request_attempt_including_failed_retry",
-        "implementation_round": "round3_observation_reuse_and_group_evidence",
+        "result_schema": "prepared-v1",
         "judge_observation_protocol": "grounded-v2",
         "provenance": collect_provenance(data_path, prompt_ids),
     }
@@ -67,6 +66,41 @@ def write_meta(run_dir, cfg, experiment, extra=None, data_path=None, prompt_ids=
     with open(os.path.join(run_dir, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
     return meta
+
+
+def save_trajectory(run_dir, trajectory, ledger=None):
+    """Checkpoint evidence before mirroring; an image download cannot erase it."""
+    from .images import mirror
+    from .errors import classify
+    from ..data.taskset import safe_id
+    directory = os.path.join(run_dir, "trajectories")
+    os.makedirs(directory, exist_ok=True)
+    stem = safe_id(trajectory["prompt_id"] or str(time.time_ns()))
+    path = os.path.join(directory, stem + ".json")
+
+    def checkpoint():
+        if ledger is not None:
+            trajectory["events"] = list(ledger.events)
+            trajectory["ledger"] = ledger.summary()
+        with open(path + ".tmp", "w", encoding="utf-8") as stream:
+            json.dump(trajectory, stream, ensure_ascii=False)
+        os.replace(path + ".tmp", path)
+
+    checkpoint()
+    try:
+        for index, row in enumerate(trajectory.get("rounds", [])):
+            row["round_id"] = f"round_{index}"
+            row["local"] = mirror(row["image"], run_dir, f"{stem}_r{index}")
+            if row["image"] and not row["local"] and ledger is not None:
+                ledger.record("artifact_missing", image=row["image"], round_id=row["round_id"])
+        trajectory["final_local"] = next((row.get("local", "") for row in reversed(trajectory.get("rounds", []))
+                                         if row["image"] == trajectory.get("final_image")), "")
+    except Exception as exc:
+        trajectory.setdefault("errors", []).append(str(classify(exc, "mirror")))
+        if ledger is not None:
+            ledger.record("mirror_failed", error=classify(exc, "mirror").to_dict())
+    checkpoint()
+    return trajectory
 
 
 def _experiment_of(dirname):

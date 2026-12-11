@@ -38,3 +38,8 @@ def test_final_selection_latest_matching_record_and_missing_reference():
     missing = final_selection(one_count_constraint_list(), rounds, "missing")
     assert not missing["accepted"] and not missing["final_verdicts"]
     assert missing["final_validation"]["reason"] == "final_image_not_found"
+def test_unverified_candidate_cannot_claim_acceptance():
+    from src.verifier.acceptance import final_selection
+    result = final_selection([{"id": "c1"}], [{"image": "a", "verified": False,
+                             "verdicts": [{"constraint_id": "c1", "state": "satisfied"}]}], "a")
+    assert not result["accepted"] and result["final_validation"]["reason"] == "candidate_unverified"

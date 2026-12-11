@@ -5,7 +5,7 @@ import os
 from src.core.config import load as load_cfg, root
 from src.core.rundir import find_runs
 from src.eval.metrics import final_verdicts
-from src.eval.report import load_trajectories
+from src.eval.loader import load_trajectories
 
 
 def main():

@@ -1,77 +1,71 @@
-# HJ02 · Visual Director for Constraint-Satisfying Story Images
+# HJ02 · Visual Director
 
-AIMS5701 学期项目：把场景描述转成可逐条校验的约束，用闭环 agent 把图修到全部满足，
-并与直接提示（B0）、等预算 best-of-N（B1）对比。
+AIMS5701 项目：参考 EPIC，把单张图片的场景描述解析为数量、属性、空间和动作约束，逐条校验并诊断，
+再选择编辑或重采样；与直接生成 B0、等预算 best-of-N B1 对比满足度和成本。
 
-## 快速开始
+## 安装与离线检查
 
 ```powershell
 uv venv --python 3.12
-.\.venv\Scripts\Activate.ps1        # PowerShell；cmd 用 .venv\Scripts\activate.bat
+.\.venv\Scripts\Activate.ps1
 uv pip install -r requirements.txt
-
-python -m tools.doctor              # API 自检，5 项全 PASS 才能开跑
-python -m pytest -q                 # 160 个用例，不联网
+python -m pytest tests -q
 ```
 
-跑实验：
+复制 `config/.env.example` 为 `config/.env`，填写所需服务凭据。
+模型、预算和数据划分统一配置于 `config/config.yaml`。
+
+## 实验入口
+
+在仓库根目录执行。`scripts/run.py` 是统一运行入口，`src/experiment.py` 负责组装四种方法。
+流程为：划分数据 → 解析并冻结任务 → 运行 B0/B1/rule/loop → 汇总比较。
 
 ```powershell
-python -m scripts.dataset                                        # GenEval2 -> dev 20 / test 80
-python -m scripts.runbaseline --exp b0_dev --split dev --method b0 --limit 10
-python -m scripts.runbaseline --exp b1_dev --split dev --method b1 --limit 10
-python -m scripts.runagent    --exp main_loop --split dev --limit 10
-python -m scripts.runagent    --exp main_rule --split dev --limit 10 --config config/config.rule.yaml
-python -m scripts.summary     --runs b0_dev b1_dev main_loop main_rule --baseline b0_dev
+python -m scripts.dataset
+python -m scripts.prepare --taskset dev_v1 --split dev --limit 10
+python -m scripts.run --taskset data/prepared/dev_v1 --method b0 --exp b0_dev
+python -m scripts.run --taskset data/prepared/dev_v1 --method b1 --exp b1_dev
+python -m scripts.run --taskset data/prepared/dev_v1 --method rule --exp rule_dev
+python -m scripts.run --taskset data/prepared/dev_v1 --method loop --exp loop_dev
+python -m scripts.summary --runs b0_dev b1_dev rule_dev loop_dev --baseline b1_dev
 ```
 
-`--limit N` 只跑前 N 条。每次运行产生带时间戳的独立目录，不会覆盖之前的实验。
+`dataset` 只做本地数据转换与划分；`prepare` 和 `run` 会调用配置的模型服务。
+每个任务集准备一次，四种方法加载同一份冻结约束；任务集已存在时可直接运行，重新解析需换名称。
+B0 每个任务最多请求 1 张图；B1、rule、loop 各自使用相同的 N 次预算，由配置控制。
+失败和重试也计入图像请求次数，满足后可提前停止；共同的解析成本另计。
 
-## 配置
+运行轨迹与图片保存在 `outputs/runs/`，汇总表和可比性检查保存在 `outputs/tables/`。
 
-`config/config.yaml`
+## 当前目录与数据
 
-| 字段 | 取值 |
-|---|---|
-| `generator.provider` | `seedream` / `qwenimage` |
-| `judge.provider` | `dashscope` |
-| `agent.mode` | `loop`（模型自主）/ `rule`（规则策略） |
-| `agent.budget` | 每 prompt 图像调用上限，`baseline.n` 与之严格对齐 |
-
-`config/config.rule.yaml` 是 `mode: rule` 的副本，用于跑规则策略对照组。
-`config/.env`：`DASHSCOPE_API_KEY`、`VOLC_ARK_API_KEY`（已 gitignore）
-
-## 目录
-
-```
-src/core/        配置 · 错误 · 预算 · LLM 客户端 · 记账 · 图片下载 · 运行目录
-src/skills/      ★ 所有 prompt 外置（15 个 SKILL.md + 14 references + 5 模板）
-src/data/        约束定义 · 确定性展开 · 数据加载 · 解析编排
-src/gen/         生成器工厂 + seedream/qwenimage
-src/verifier/    三态判定 · 满足度向量 · 判官
-src/agent/       modules（提案三模块）· loop（模型驱动）· tools（六工具）
-                 strategy（规则策略）· auditor（存疑复核）· harness · 诊断
-src/baselines/   B0 / B1
-src/eval/        指标 · 成本 · 报告
-scripts/         实验入口          tools/  辅助工具          tests/  测试
-docs/DEVELOPMENT.md  开发文档（架构 · 实验协议 · 运行手册）
+```text
+hj02/
+├── config/                     公共配置与凭据模板
+├── data/                       实际数据
+│   ├── raw/geneval2_data.jsonl  唯一原始数据，800 条
+│   ├── processed/              dataset 生成 dev.jsonl 和 test.jsonl
+│   └── prepared/               prepare 时生成冻结任务集
+├── scripts/                    数据准备、运行、汇总与人工标注入口
+├── src/                        实现代码；skills/ 为运行时提示资产
+├── tests/                      离线回归测试
+├── tools/                      环境诊断与运行结果检查
+├── docs/                       架构、实验协议与当前状态
+├── outputs/                    运行和汇总时生成的结果
+└── tmp/                        本地备份与临时文件
 ```
 
-## 核心设计
+原始数据只保留一份，转换时不再另存完整副本；`processed/` 是当前固定子集，
+`prepared/` 增加了解析后的约束和记录，供四种方法共用。
+`src/data/` 存放解析、加载和约束代码，`tests/data/` 存放对应测试，不是数据副本。
 
-**约束冻结**：解析一次即固定，迭代中不可修改 —— 这是本方案与迭代式重写方案的关键差异。
+`data/processed/`、`data/prepared/`、`outputs/` 和 `tmp/` 均由 Git 忽略。
+旧代码、旧数据划分、过时说明和历史实验资料保存在本地 `tmp/retired/`，不随仓库提交，运行也不依赖它们。
 
-**满足度向量**：每条约束返回 `state`（三态）+ `score ∈ [0,1]`，用于排序、接受门与回退排名。
+## 详细说明
 
-**根因诊断**：输出 `failure_type` + `localizable`，修复决策完全依赖后者。
-
-**默认是编辑，不是重来**：图已经在手，在它上面改最省。只有四种情况才重采样
-（修不完 / 底图太差 / 改不动 / 删实例）。
-
-**两种修复模式**：
-- `loop`：模型通过六个工具自主决策（`generate`/`edit`/`inspect`/`compare`/`rollback`/`give_up`）
-- `rule`：人预先规定的编辑/重采样边界
-
-两者约束冻结、满足度向量、诊断完全相同，只有「谁决定下一步动作」不同。
-
-详见 [开发文档](docs/DEVELOPMENT.md)。
+- [架构与数据流](docs/ARCHITECTURE.md)：职责边界、Skill 和归档。
+- [局部编辑](docs/LOCAL_EDITING.md)：区域编辑、像素保护、配置开关与实验边界。
+- [实验协议](docs/EXPERIMENTS.md)：预算、指标、单样本及初图复用。
+- [当前状态](docs/STATUS.md)：已有证据和待验证问题。
+- [测试入口](tests/README.md)。

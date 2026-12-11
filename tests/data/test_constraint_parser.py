@@ -12,7 +12,7 @@ from src.data.spatial import SpatialSourceError
     ("look", "looking at", "at", "box"), ("run", "running after", "after", "box"),
     ("play", "playing with", "with", "box"), ("hold", "holding", None, "box"), ("jump", "jumping", None, "")])
 def test_action_relation_survives_binding_render_and_freeze(verb, phrase, relation, obj):
-    from src.agent.modules.parse import freeze
+    from src.data.constraints import freeze
     row = {"type": "action", "subject": "cats", "subject_id": "e1", "params": {"action": verb, "object": obj}}
     objects = [{"label": "cat", "count": 3}] + ([{"label": "box", "count": 1}] if obj else [])
     parser = Parser(FakeChat(objects=objects, action=[row]))

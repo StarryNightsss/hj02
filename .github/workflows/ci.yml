@@ -33,11 +33,11 @@ jobs:
 
       - name: Import smoke
         run: |
-          python -c "import src.agent.harness, src.agent.loop, src.agent.auditor"
+          python -c "import src.experiment, src.runstate, src.agent.harness, src.agent.loop"
           python -c "import src.skills.registry as r; assert len(r.registry().catalog()) > 0"
 
       - name: Run tests
-        run: python -m pytest -q -p no:cacheprovider
+        run: python -m pytest tests -q -p no:cacheprovider
 
   skills:
     name: Skill 完整性

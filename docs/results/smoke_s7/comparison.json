@@ -1,0 +1,20 @@
+{
+  "baseline": "b1_s7",
+  "comparisons": {
+    "loop_s7": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 5
+    },
+    "rule_s7": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 5
+    },
+    "b0_s7_v2": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 5
+    }
+  }
+}

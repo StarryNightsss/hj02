@@ -1,8 +1,5 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
-from copy import deepcopy
-from pathlib import Path
-import json
 import pytest
 from src.agent.instructions import grounded_edit
 from src.data.constraints import Constraint, Type
@@ -205,23 +202,6 @@ def test_inconsistent_readable_names_for_same_id_are_rejected():
             Constraint("b", Type.ATTRIBUTE, "red", "robot", {"value": "red"}, "e1")]
     with pytest.raises(ValueError, match="inconsistent"):
         validate_bindings(rows)
-
-
-def test_actual_previous_run_shape_is_normalized_without_rejudgment():
-    path = Path("outputs/runs/20261102-125558_phase2c_ge2_0616/trajectories/ge2_0616.json")
-    if not path.is_file():
-        pytest.skip("Optional local trajectory unavailable; generic ID-variant regressions remain required")
-    t = json.loads(path.read_text(encoding="utf-8"))
-    action = deepcopy(next(c for c in t["constraints"] if c["type"] == "action"))
-    # Reconstruct the observed ID-in-name output BEFORE the old faulty binder.
-    action.pop("subject_id"); action.pop("object_id")
-    objects = [{**r, "label": r["label"]} for r in t["entities"] if r["kind"] == "group"]
-    entities = EntityTable(objects)
-    entities.bind([action])
-    validate_bindings([action])
-    assert action["subject_id"] == "e1" and action["object_id"] == "e2"
-    assert len(entities.rows) == len(objects)
-    assert not action["subject"].startswith("e1") and not action["params"]["object"].startswith("e2")
 
 
 def test_alias_normalization_does_not_swap_action_roles():

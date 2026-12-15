@@ -12,6 +12,7 @@
 """
 
 from copy import deepcopy
+import re
 
 from ..core.provenance import redact
 from ..skills.registry import registry
@@ -29,6 +30,58 @@ BACKOFF = 1.5
 
 # LLM 有时会产出「有个属性但值是未知」的条目，这些不该变成约束
 _PLACEHOLDER = {"unknown", "n/a", "none", "null", "unspecified", "unknown value"}
+
+# Conservative spelling variants: the attribute lexicon normalizes wooden→wood etc.
+_ATTRIBUTE_VARIANTS = {
+    "wood": ("wood", "wooden"), "wooden": ("wood", "wooden"),
+    "gold": ("gold", "golden"), "golden": ("gold", "golden"),
+    "grey": ("grey", "gray"), "gray": ("grey", "gray"),
+    "metal": ("metal", "metallic"), "glass": ("glass", "glassy"),
+    "stone": ("stone", "stony"), "silver": ("silver", "silvery"),
+}
+
+
+def _stem(word):
+    word = word.lower()
+    for suffix in ("ing", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            word = word[:-len(suffix)]
+            break
+    if len(word) >= 3 and word[-1] == word[-2] and word[-1] not in "aeiou":
+        word = word[:-1]
+    return word
+
+
+def _value_in_prompt(prompt, value):
+    """The attribute value (or a conservative spelling variant) must appear in the prompt."""
+    text = " ".join(str(prompt or "").lower().split())
+    v = " ".join(str(value or "").lower().split())
+    if not v:
+        return False
+    if re.search(r"\b" + re.escape(v) + r"\b", text):
+        return True
+    if any(re.search(r"\b" + re.escape(form) + r"\b", text)
+           for form in _ATTRIBUTE_VARIANTS.get(v, ())):
+        return True
+    stems = {_stem(word) for word in re.findall(r"[a-z]+", text)}
+    return _stem(v) in stems
+
+
+def _parseable_count(value):
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return True
+    word = str(value or "").strip().lower()
+    return word.isdigit() or word in expand.NUMERALS
+
+
+def _prompt_numeral(prompt, label):
+    """Recover a missing/unparsed count from the numeral next to the entity name."""
+    text = " ".join(str(prompt or "").lower().split())
+    numeral = "|".join(sorted(expand.NUMERALS, key=len, reverse=True))
+    forms = {label.lower(), expand.plural(label).lower()}
+    noun = "|".join(re.escape(f) for f in sorted(forms, key=len, reverse=True))
+    match = re.search(r"\b(" + numeral + r")\b(?:\s+[a-z]+){0,3}\s+(?:" + noun + r")\b", text)
+    return expand.NUMERALS[match.group(1)] if match else None
 
 
 def _retry(fn, *args):
@@ -75,10 +128,21 @@ class Parser:
 
         objects = _retry(self._objects, prompt, reg.get(*OBJECTS_SKILL))
         table = EntityTable(objects)
+        count_fixes = []
+        for row in table.rows:
+            if _parseable_count(row.get("count")):
+                continue
+            derived = _prompt_numeral(prompt, row.get("label", ""))
+            count_fixes.append({"entity": row.get("label"), "raw": row.get("count"), "fixed": derived})
+            if derived is not None:
+                row["count"] = derived
+        if count_fixes:
+            self.last_trace["count_source"] = count_fixes
         self.last_trace["entities"] = redact(deepcopy(table.rows))
         raw = list(expand.expand_count([{**r, "label": r["description"]} for r in table.rows]))
         context = table.payload(prompt)
 
+        rejected_attributes = []
         for a in _retry(self._attributes, context, reg.get(*ATTRIBUTE_SKILL)):
             params = a.get("params") if isinstance(a.get("params"), dict) else a
             attr = str(params.get("attr") or "").strip()
@@ -88,9 +152,15 @@ class Parser:
             # 丢弃信息不全的提取：没有主体、没有值、或值是占位词的都算无效
             if (not subject and not subject_id) or not attr or not value or value.lower() in _PLACEHOLDER:
                 continue
+            if not _value_in_prompt(prompt, value):
+                rejected_attributes.append({"subject": subject, "attr": attr, "value": value,
+                                            "reason": "no_explicit_source_value"})
+                continue
             raw.append({"type": "attribute", "subject": subject,
                         "subject_id": subject_id,
                         "params": {"attr": attr, "value": value}})
+        if rejected_attributes:
+            self.last_trace["attribute_source"] = {"rejected": rejected_attributes}
 
         rels = _retry(self._relations, context, reg.get(*SPATIAL_SKILL))
         raw.extend(expand.expand_spatial(rels))

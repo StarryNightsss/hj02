@@ -235,3 +235,36 @@ def test_parser_without_chat_failure_raises():
 def test_mock_parser_returns_fixed():
     cs = FakeParser().parse("anything")
     assert cs[0].id == "c1"
+
+
+def test_attribute_without_prompt_source_is_dropped():
+    chat = FakeChat(objects=[{"label": "umbrella", "count": 1}],
+                    attributes=[{"subject": "umbrella", "params": {"attr": "color", "value": "white"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a umbrella")
+    assert not [c for c in cs if c.type is Type.ATTRIBUTE]
+    assert parser.last_trace["attribute_source"]["rejected"][0]["reason"] == "no_explicit_source_value"
+
+
+def test_attribute_keeps_spelling_variant_that_appears_in_prompt():
+    chat = FakeChat(objects=[{"label": "table", "count": 1}],
+                    attributes=[{"subject": "table", "params": {"attr": "material", "value": "wood"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a wooden table")
+    assert [c.attr_value for c in cs if c.type is Type.ATTRIBUTE] == ["wood"]
+
+
+def test_missing_count_falls_back_to_prompt_numeral():
+    chat = FakeChat(objects=[{"label": "raccoon"}])
+    parser = Parser(chat)
+    cs = parser.parse("six stone raccoons")
+    exact = [c for c in cs if c.type is Type.COUNT and c.mode == "exact"]
+    assert exact and exact[0].target_n == 6
+    assert parser.last_trace["count_source"][0]["fixed"] == 6
+
+
+def test_missing_count_without_prompt_numeral_is_recorded():
+    chat = FakeChat(objects=[{"label": "raccoon"}])
+    parser = Parser(chat)
+    parser.parse("raccoons everywhere")
+    assert parser.last_trace["count_source"][0]["fixed"] is None

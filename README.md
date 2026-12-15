@@ -66,7 +66,24 @@ hj02/
 - 约束审计：`python -m tools.audit_extraction --taskset data/prepared/dev_s132_v1 --processed data/processed/dev.jsonl` → `aligned=True`
 - 上一版 seed 7 的完整 dev-100 任务集 `data/prepared/dev_s7_100_v4/` 也保留在仓库
 
-`data/processed/`、`data/prepared/`、`outputs/` 和 `tmp/` 中的其余内容仍由 Git 忽略。
+`data/processed/`、`data/prepared/` 和 `tmp/` 中的其余内容仍由 Git 忽略。
+`outputs/`（全部运行结果：图片、轨迹、汇总）已纳入版本控制，约 140 MB。
+
+### 克隆时排除 outputs
+
+如果不想下载运行产物，可以用稀疏检出：
+
+```powershell
+git clone --filter=blob:none --no-checkout https://github.com/StarryNightsss/hj02.git
+cd hj02
+git sparse-checkout init --no-cone
+git sparse-checkout set "/*" "!/outputs/"
+git checkout codex/local-editing
+```
+
+`--filter=blob:none` 让 git 按需下载文件内容；排除 `outputs/` 后这些图片和轨迹不会被拉取。
+之后需要时再运行 `git sparse-checkout add outputs/` 即可补回。
+
 旧代码、旧数据划分、过时说明和历史实验资料保存在本地 `tmp/retired/`，不随仓库提交，运行也不依赖它们。
 
 ## 详细说明

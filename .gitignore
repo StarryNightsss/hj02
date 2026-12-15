@@ -12,9 +12,6 @@ __pycache__/
 data/processed/
 data/prepared/
 
-# experiment artifacts: never tracked
-outputs/
-
 # scratch files
 _m*.txt
 _*.py

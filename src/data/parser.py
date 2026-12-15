@@ -52,19 +52,38 @@ def _stem(word):
     return word
 
 
-def _value_in_prompt(prompt, value):
-    """The attribute value (or a conservative spelling variant) must appear in the prompt."""
+def _value_in_prompt(prompt, value, subject=""):
+    """The attribute value must appear in the prompt, next to the entity it modifies."""
     text = " ".join(str(prompt or "").lower().split())
     v = " ".join(str(value or "").lower().split())
     if not v:
         return False
-    if re.search(r"\b" + re.escape(v) + r"\b", text):
+    forms = set(_ATTRIBUTE_VARIANTS.get(v, (v,)))
+    matched = [form for form in forms if re.search(r"\b" + re.escape(form) + r"\b", text)]
+    if not matched:
+        stems = {_stem(word) for word in re.findall(r"[a-z]+", text)}
+        if _stem(v) not in stems:
+            return False
+        matched = [v]
+    if not subject:
         return True
-    if any(re.search(r"\b" + re.escape(form) + r"\b", text)
-           for form in _ATTRIBUTE_VARIANTS.get(v, ())):
+    subject_forms = {subject.lower(), expand.plural(subject).lower()}
+    sub_re = r"\b(?:" + "|".join(re.escape(form) for form in subject_forms) + r")\b"
+    if not re.search(sub_re, text):
+        # The subject label itself is absent: leave the mismatch to binding.
         return True
-    stems = {_stem(word) for word in re.findall(r"[a-z]+", text)}
-    return _stem(v) in stems
+    val_re = r"\b(?:" + "|".join(re.escape(form) for form in matched) + r")\b"
+    for value_match in re.finditer(val_re, text):
+        for subject_match in re.finditer(sub_re, text):
+            if subject_match.start() >= value_match.end():
+                gap = len(text[value_match.end():subject_match.start()].split())
+            elif value_match.start() >= subject_match.end():
+                gap = len(text[subject_match.end():value_match.start()].split())
+            else:
+                continue
+            if gap <= 3:
+                return True
+    return False
 
 
 def _parseable_count(value):
@@ -152,7 +171,7 @@ class Parser:
             # 丢弃信息不全的提取：没有主体、没有值、或值是占位词的都算无效
             if (not subject and not subject_id) or not attr or not value or value.lower() in _PLACEHOLDER:
                 continue
-            if not _value_in_prompt(prompt, value):
+            if not _value_in_prompt(prompt, value, subject):
                 rejected_attributes.append({"subject": subject, "attr": attr, "value": value,
                                             "reason": "no_explicit_source_value"})
                 continue

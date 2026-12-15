@@ -38,6 +38,18 @@ def test_action_relation_does_not_silently_lose_or_invent_source_roles(defect):
         Parser(FakeChat(objects=[{"label": "cat", "count": 1}, {"label": "box", "count": 1}], action=[row])).parse(prompt)
 
 
+def test_unsupported_action_relation_is_dropped_not_fatal():
+    row = {"type": "action", "subject": "cat",
+           "params": {"action": "chase", "object": "horse", "action_relation": "in front of"}}
+    objects = [{"label": "cat", "count": 3}, {"label": "horse", "count": 4}, {"label": "violin", "count": 4}]
+    relations = [{"subject": "horse", "relation": "in_front_of", "reference": "violin"}]
+    parser = Parser(FakeChat(objects=objects, relations=relations, action=[row]))
+    cs = parser.parse("three striped cats chasing four horses in front of four wooden violins")
+    action = next(c for c in cs if c.type is Type.ACTION)
+    assert action.action_relation is None
+    assert action.action_verb == "chase" and action.action_object == "horse"
+
+
 @pytest.mark.parametrize("phrase,relation", [("behind", "behind"), ("in front of", "in_front_of"),
     ("under", "below"), ("on top of", "above"), ("above", "above"), ("near", "near"),
     ("inside", "inside"), ("to the right of", "right_of"), ("on the left of", "left_of")])
@@ -252,6 +264,19 @@ def test_attribute_keeps_spelling_variant_that_appears_in_prompt():
     parser = Parser(chat)
     cs = parser.parse("a wooden table")
     assert [c.attr_value for c in cs if c.type is Type.ATTRIBUTE] == ["wood"]
+
+
+def test_attribute_value_must_be_near_its_subject():
+    chat = FakeChat(
+        objects=[{"label": "raccoon", "count": 6}, {"label": "koala", "count": 2},
+                 {"label": "umbrella", "count": 1}],
+        attributes=[{"subject": "raccoon", "params": {"attr": "material", "value": "stone"}},
+                    {"subject": "umbrella", "params": {"attr": "material", "value": "stone"}}],
+        relations=[{"subject": "koala", "relation": "above", "reference": "umbrella"}])
+    parser = Parser(chat)
+    cs = parser.parse("six stone raccoons playing with two koalas on top of a umbrella")
+    assert [c.subject for c in cs if c.type is Type.ATTRIBUTE] == ["raccoon"]
+    assert parser.last_trace["attribute_source"]["rejected"][0]["subject"] == "umbrella"
 
 
 def test_missing_count_falls_back_to_prompt_numeral():

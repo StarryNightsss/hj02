@@ -59,7 +59,13 @@ hj02/
 `prepared/` 增加了解析后的约束和记录，供四种方法共用。
 `src/data/` 存放解析、加载和约束代码，`tests/data/` 存放对应测试，不是数据副本。
 
-`data/processed/`、`data/prepared/`、`outputs/` 和 `tmp/` 均由 Git 忽略。
+当前实验输入已纳入版本控制：
+
+- `data/processed/dev.jsonl`（100 条）、`data/processed/test.jsonl`（200 条），seed 7
+- `data/prepared/dev_s7_100_v4/`（100 条，含 `tasks.jsonl`、`manifest.json`、`parse_traces.jsonl`）
+- 约束审计：`python -m tools.audit_extraction --taskset data/prepared/dev_s7_100_v4 --processed data/processed/dev.jsonl` → `aligned=True`
+
+`data/processed/`、`data/prepared/`、`outputs/` 和 `tmp/` 中的其余内容仍由 Git 忽略。
 旧代码、旧数据划分、过时说明和历史实验资料保存在本地 `tmp/retired/`，不随仓库提交，运行也不依赖它们。
 
 ## 详细说明

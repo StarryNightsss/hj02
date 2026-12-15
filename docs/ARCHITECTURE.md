@@ -17,12 +17,27 @@ flowchart LR
     I --> J[条件核对与实验汇总]
 ```
 
+## 约束解析与审计
+
+`prepare` 对每个 prompt 调用四路 LLM 提取（objects / attributes / relations / actions），
+再由代码做确定性展开与兜底：count 一定产出 exact+exist；attributes 校验原文有源与就近，
+并按闭词表补回 LLM 漏掉的属性；spatial/action 按原文短语核对；pose 被同主语动作覆盖时去重。
+解析结果连同 `parse_traces.jsonl` 一起冻结进任务集。
+
+`tools/audit_extraction.py` 对照数据集自带的 `vqa_list` 审计任务集，按类型报告多生成/漏生成、
+数量偏差、属性值缺失和解析失败；只有 `aligned=True` 的任务集才作为比较基准。
+
+当前实验输入（seed 7 的 dev 100 / test 200 切分与审计通过的 `dev_s7_100_v4` 任务集）
+已纳入版本控制；其余历史/中间任务集只保留在本地。
+
 ## 文件职责
 
 | 位置 | 职责 |
 |---|---|
 | `scripts/dataset.py` | 数据转换与固定划分 |
 | `scripts/prepare.py`、`src/data/taskset.py` | 保存原文、实体、冻结约束、解析失败及版本签名 |
+| `src/data/parser.py`、`spatial.py`、`actions.py` | 约束解析：四路 LLM + 确定性展开/有源核对/词表兜底/pose 去重 |
+| `tools/audit_extraction.py` | 约束审计：对照 `vqa_list` 的多生成、漏生成、数量偏差、属性值缺失与解析失败 |
 | `scripts/run.py`、`src/experiment.py` | 四方法共用的组装、任务选择和结果保存 |
 | `src/runstate.py` | 候选、当前反馈、动作轨迹和最终引用 |
 | `src/core/execution.py` | 每次图像请求前预占额度，失败和重试也记账 |

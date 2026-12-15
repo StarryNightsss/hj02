@@ -2,6 +2,10 @@
 
 日期：2026-12-12。同一冻结任务集上跑 loop / rule / b1 / b0。**n=5 且生成随机，只作冒烟与趋势参考，不是显著结论。**
 
+> 注：本记录使用旧的 dev 20 切分（`data/prepared/dev_s7_v2`）。当前实验输入已改为
+> dev 100 / test 200（seed 7），见 [当前状态](../STATUS.md) 与
+> [dev 100 约束审计](../constraint_audit_dev100.md)。
+
 ## 设置
 
 - seed 7，`dev` 切分前 5 个样本（`data/prepared/dev_s7_v2`）

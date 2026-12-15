@@ -18,7 +18,7 @@ from ..core.provenance import redact
 from ..skills.registry import registry
 from . import expand
 from .constraints import Type
-from .entities import EntityTable, validate_conflicts, validate_bindings, binding_id
+from .entities import EntityTable, validate_conflicts, validate_bindings, binding_id, norm
 
 OBJECTS_SKILL = ("extract", "objects")
 ATTRIBUTE_SKILL = ("extract", "attribute")
@@ -103,6 +103,107 @@ def _prompt_numeral(prompt, label):
     return expand.NUMERALS[match.group(1)] if match else None
 
 
+_ATTRIBUTE_LEXICON = None
+
+
+def _attribute_lexicon():
+    """Parse the closed attribute lexicon (word -> attr kind) from the skill reference."""
+    global _ATTRIBUTE_LEXICON
+    if _ATTRIBUTE_LEXICON is None:
+        try:
+            text = registry().get(*ATTRIBUTE_SKILL).ref("attribute-lexicon.md") or ""
+        except Exception:
+            text = ""
+        lex = {}
+        kind = None
+        for line in text.splitlines():
+            match = re.match(r"##\s*[^（(]*[（(](\w+)[）)]", line)
+            if match:
+                kind = match.group(1)
+                continue
+            if kind is None or not line.strip():
+                continue
+            if line.lstrip().startswith(("-", "*", "|", "`", "#")):
+                continue
+            if re.search(r"[\u4e00-\u9fff]", line):
+                continue
+            for part in re.split(r"[,，/]", line):
+                word = part.strip().lower()
+                if word and re.fullmatch(r"[a-z][a-z -]*", word):
+                    lex[word] = kind
+        _ATTRIBUTE_LEXICON = lex
+    return _ATTRIBUTE_LEXICON
+
+
+def _entity_attr_kinds(constraints, entity):
+    label = norm(entity.get("label"))
+    plural = norm(expand.plural(entity.get("label")))
+    kinds = set()
+    for c in constraints:
+        if c.get("type") != "attribute":
+            continue
+        params = c.get("params") or {}
+        if c.get("subject_id") == entity.get("entity_id") or (
+                not c.get("subject_id") and norm(c.get("subject")) in {label, plural}):
+            kinds.add(params.get("attr"))
+    return kinds
+
+
+def _fallback_attributes(prompt, entities, constraints):
+    """Deterministically recover lexicon attribute words the LLM missed next to an entity."""
+    from .spatial import entity_mentions
+    lexicon = _attribute_lexicon()
+    if not lexicon:
+        return []
+    text = norm(prompt)
+    tokens = list(re.finditer(r"[a-z]+(?:-[a-z]+)*", text))
+    out = []
+    for start, _end, ids in entity_mentions(prompt, entities):
+        before = [t for t in tokens if t.end() <= start]
+        if not before:
+            continue
+        word = before[-1].group()
+        kind = lexicon.get(word)
+        if not kind:
+            continue
+        for entity_id in ids:
+            entity = next((e for e in entities if e.get("entity_id") == entity_id), None)
+            if entity is None or kind in _entity_attr_kinds(constraints, entity):
+                continue
+            out.append({"type": "attribute", "subject": entity["label"], "subject_id": entity_id,
+                        "params": {"attr": kind, "value": word}})
+    return out
+
+
+def _pose_verb(value, verb):
+    """Whether a pose adjective ('jumping') is just the -ing form of an action verb."""
+    v, verb = (value or "").lower().strip(), (verb or "").lower().strip()
+    if not v or not verb or " " in v:
+        return False
+    forms = {verb, verb + "ing", verb + "s", verb + "ed"}
+    if len(verb) > 1:
+        forms.add(verb + verb[-1] + "ing")
+    if verb.endswith("e"):
+        forms.add(verb[:-1] + "ing")
+    return v in forms
+
+
+def _drop_pose_covered_by_action(constraints):
+    actions = [c for c in constraints if c.get("type") == "action"]
+    if not actions:
+        return []
+    dropped = []
+    for c in constraints:
+        params = c.get("params") or {}
+        if c.get("type") != "attribute" or params.get("attr") != "pose":
+            continue
+        if any(a.get("subject_id") == c.get("subject_id")
+               and _pose_verb(params.get("value"), (a.get("params") or {}).get("action"))
+               for a in actions):
+            dropped.append(c)
+    return dropped
+
+
 def _retry(fn, *args):
     from ..core.retry import retry_call
     return retry_call(fn, *args, stage="parse", attempts=RETRY + 1, delay=BACKOFF)
@@ -181,6 +282,11 @@ class Parser:
         if rejected_attributes:
             self.last_trace["attribute_source"] = {"rejected": rejected_attributes}
 
+        fallback_attributes = _fallback_attributes(prompt, table.rows, raw)
+        if fallback_attributes:
+            self.last_trace["attribute_fallback"] = fallback_attributes
+            raw.extend(fallback_attributes)
+
         rels = _retry(self._relations, context, reg.get(*SPATIAL_SKILL))
         raw.extend(expand.expand_spatial(rels))
 
@@ -199,6 +305,11 @@ class Parser:
         for row in bound:
             if row.get("type") == "action":
                 preserve_action(prompt, row, table.rows, action_changes)
+        dropped_pose = _drop_pose_covered_by_action(bound)
+        if dropped_pose:
+            self.last_trace["pose_action_dedupe"] = dropped_pose
+            dropped_ids = {id(row) for row in dropped_pose}
+            bound = [row for row in bound if id(row) not in dropped_ids]
         validate_bindings(bound)
         validate_conflicts(bound)
         from .spatial import filter_spatial

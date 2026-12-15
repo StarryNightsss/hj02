@@ -39,7 +39,7 @@ lying down, upside down
 
 ## 状态（state）
 
-open, closed, broken, intact, wet, dry, full, empty
+open, closed, broken, intact, wet, dry, full, empty, sparkling
 
 ## 判定陷阱汇总
 

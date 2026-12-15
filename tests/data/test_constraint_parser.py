@@ -293,3 +293,35 @@ def test_missing_count_without_prompt_numeral_is_recorded():
     parser = Parser(chat)
     parser.parse("raccoons everywhere")
     assert parser.last_trace["count_source"][0]["fixed"] is None
+
+
+def test_attribute_fallback_recovers_lexicon_word_next_to_entity():
+    chat = FakeChat(objects=[{"label": "chair", "count": 1}], attributes=[])
+    parser = Parser(chat)
+    cs = parser.parse("a plastic chair")
+    attrs = [c for c in cs if c.type is Type.ATTRIBUTE]
+    assert len(attrs) == 1
+    assert attrs[0].subject == "chair"
+    assert attrs[0].attr_kind == "material" and attrs[0].attr_value == "plastic"
+    assert parser.last_trace["attribute_fallback"]
+
+
+def test_attribute_fallback_does_not_duplicate_llm_attribute():
+    chat = FakeChat(objects=[{"label": "chair", "count": 1}],
+                    attributes=[{"subject": "chair", "params": {"attr": "material", "value": "plastic"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a plastic chair")
+    attrs = [c for c in cs if c.type is Type.ATTRIBUTE]
+    assert len(attrs) == 1
+    assert "attribute_fallback" not in parser.last_trace
+
+
+def test_pose_attribute_covered_by_action_is_dropped():
+    objects = [{"label": "cow", "count": 4}, {"label": "bird", "count": 1}]
+    actions = [{"type": "action", "subject": "cow", "params": {"action": "jump", "object": "bird"}}]
+    attributes = [{"subject": "cow", "params": {"attr": "pose", "value": "jumping"}}]
+    parser = Parser(FakeChat(objects=objects, attributes=attributes, action=actions))
+    cs = parser.parse("four wooden cows jumping over a red bird")
+    assert not [c for c in cs if c.type is Type.ATTRIBUTE and c.attr_kind == "pose"]
+    assert any(c.type is Type.ACTION and c.action_verb == "jump" for c in cs)
+    assert parser.last_trace["pose_action_dedupe"]

@@ -23,18 +23,22 @@
 
 ## 当前实验输入
 
-- seed 7：**dev 100 / test 200**（`config/config.yaml`）；`data/processed/dev.jsonl`（100 条）、
+- seed 132：**dev 100 / test 200**（`config/config.yaml`）；`data/processed/dev.jsonl`（100 条）、
   `test.jsonl`（200 条）已纳入版本控制。
-- 冻结任务集：`data/prepared/dev_s7_100_v4/`（100 条，100/100 解析成功；含
-  `tasks.jsonl`、`manifest.json`、`parse_traces.jsonl`）已纳入版本控制。
-- 约束审计（对照 `vqa_list`）：**aligned=True**；count 532/532、attribute 161/161、
-  spatial 87/87、action 11/11。
+- 冻结任务集：`data/prepared/dev_s132_v1/`（dev 100 前 5 条，5/5 解析成功；含
+  `tasks.jsonl`、`manifest.json`、`parse_traces.jsonl`），审计 aligned=True。
+- 上一版 seed 7 的完整 dev-100 任务集 `data/prepared/dev_s7_100_v4/` 仍保留在仓库
+  （审计 aligned=True：count 532/532、attribute 161/161、spatial 87/87、action 11/11），
+  对应 seed 7 切分。
 
 ## 已有实验证据
 
+- seed 132 五样本冒烟（dev 100 前 5 条，见 `docs/results/smoke_s132/README.md`）：
+  rule 5/5、loop 5/5、b1 5/5、b0 1/5；rule 用 8 次图像请求最少。约束审计 aligned=True；
+  图片与轨迹见 `docs/results/smoke_s132/outputs_s132.zip`。
 - seed 7 五样本冒烟（旧 dev 20 切分，见 `docs/results/smoke_s7/README.md`）：
   loop 5/5、rule 4/5、b1 4/5、b0 4/5；loop 是唯一通过 9 约束难题 `ge2_0533` 的方法。
-  注意：该冒烟使用的是旧的 dev 20 切分，当前实验输入已改为 dev 100 / test 200。
+  注意：该冒烟使用的是旧的 dev 20 切分。
 - 历史五样本测试（旧版本）：最终接受 3/5，初始接受 2/5，新增通过来自颜色修复；
   共 10 次图像请求、41 次模型请求。同批没有独立基线，不能据此声称优于 B1。
   见 [历史版本的测试摘要](https://github.com/StarryNightsss/hj02/blob/d41dc902cceae6730d8613a34d8dd6e80e859361/improve/round4/05-summary.json)。

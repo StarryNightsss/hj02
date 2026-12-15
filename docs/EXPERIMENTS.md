@@ -19,15 +19,15 @@ python -m scripts.summary --runs b0_dev b1_dev rule_dev loop_dev --baseline b1_d
 离线检查只运行测试和命令的 `--help`。
 
 原始数据只保留 `data/raw/geneval2_data.jsonl` 一份（800 条）。`dataset` 按配置中的数量和随机种子
-（当前 dev 100 / test 200，seed 7）生成 `data/processed/dev.jsonl`、`test.jsonl`，不另存完整转换副本。
+（当前 dev 100 / test 200，seed 132）生成 `data/processed/dev.jsonl`、`test.jsonl`，不另存完整转换副本。
 当前实验输入纳入版本控制：`data/processed/dev.jsonl`、`test.jsonl` 与审计通过的
-`data/prepared/dev_s7_100_v4/`（100 条）；其余历史/中间任务集仍只保留在本地。
+`data/prepared/dev_s132_v1/`（dev 100 前 5 条）；其余历史/中间任务集仍只保留在本地。
 冻结任务集增加了解析约束及记录，用于四组共用，不能用原始数据直接替代。
 
 准备后先跑约束审计，再进入图像实验：
 
 ```powershell
-python -m tools.audit_extraction --taskset data/prepared/dev_s7_100_v4 --processed data/processed/dev.jsonl
+python -m tools.audit_extraction --taskset data/prepared/dev_s132_v1 --processed data/processed/dev.jsonl
 ```
 
 审计对照数据集自带的 `vqa_list`，按类型报告多生成/漏生成、数量偏差、属性值缺失和解析失败；

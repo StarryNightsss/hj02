@@ -1,0 +1,18 @@
+flowchart TD
+    A["任务：prompt + 冻结约束"] --> B["初始图：generate(prompt)<br/>或复用 --initial-image"]
+    B --> C["逐条判定 → satisfaction vector"]
+    C --> D{"判定完整?"}
+    D -->|否| X["stop = verify_failed"]
+    D -->|是| E["诊断：RuleDiagnoser（或 LLM 诊断）<br/>给出阻塞目标"]
+    E --> F["记录 round + transition"]
+    F --> G{"协议合法?"}
+    G -->|否| Y["stop = observation_invalid"]
+    G -->|是| H{"全部 satisfied?"}
+    H -->|是| Z["accepted"]
+    H -->|否| I{"预算耗尽 / 轮数上限?"}
+    I -->|是| W["取历史最好图"]
+    I -->|否| J["RulePolicy 选择动作<br/>edit（目标+策略）或 resample"]
+    J -->|edit| K["EditService.execute<br/>局部编辑（满足条件）或整图 grounded_edit"]
+    J -->|resample| L["generate(原始 prompt)"]
+    K --> C
+    L --> C

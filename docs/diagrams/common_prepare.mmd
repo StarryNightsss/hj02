@@ -1,0 +1,4 @@
+flowchart LR
+    A["原始 prompt"] --> B["prepare：四路 LLM 提取<br/>objects / attributes / spatial / actions<br/>+ 确定性展开与兜底"]
+    B --> C["冻结约束 c1..cn<br/>tasks.jsonl + manifest"]
+    C --> D["四种方法共用这一份约束<br/>不再各自解析"]

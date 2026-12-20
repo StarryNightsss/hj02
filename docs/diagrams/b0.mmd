@@ -1,0 +1,7 @@
+flowchart TD
+    A["任务：prompt + 冻结约束"] --> B["账本；图像预算 = 1"]
+    B --> C["generate(prompt)<br/>失败自动重试（失败也计预算）"]
+    C -->|失败且无图| D["stop = error"]
+    C -->|成功| E["VLM 判官逐条判定<br/>satisfied / violated / uncertain"]
+    E --> F["记录 round 0（kind=b0）"]
+    F --> G["final_selection：全部 satisfied 才 accepted"]

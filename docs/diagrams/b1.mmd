@@ -1,0 +1,15 @@
+flowchart TD
+    A["任务：prompt + 冻结约束"] --> B["账本；图像预算 = N（当前 8）"]
+    B --> C{"剩余预算 > 0?"}
+    C -->|是| D["generate(prompt)"]
+    D -->|失败| E{"已有候选?"}
+    E -->|是| H["停止采样"]
+    E -->|否| X["stop = error"]
+    D -->|成功| F["逐条判定 + 完整性检查"]
+    F -->|不完整 / 协议无效| G["记录 candidate_unverified，丢弃该张"]
+    G --> C
+    F -->|完整| I["加入候选<br/>满足数、质量评审"]
+    I --> C
+    C -->|否| H
+    H --> J["选最佳候选<br/>有质量评审→choose_candidate；否则按满足数、最新"]
+    J --> K["final_selection"]

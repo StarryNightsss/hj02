@@ -85,6 +85,11 @@ def test_report_adds_efficiency_columns(tmp_path):
     from src.eval.report import build_report
     a = _traj_with_atom(3, False)
     b = _traj_with_atom(3, True)
+    from src.core.provenance import digest_json
+    common = {"version": 1, "taskset_sha256": "same"}
+    for row in (a, b):
+        row["provenance"] = {"experiment_protocol": {"common": common, "common_sha256": digest_json(common),
+                                                    "method": "loop", "image_budget": 8}}
     rows = build_report({"b0": [a], "agent": [b]}, out_dir=str(tmp_path), baseline="b0")
     agent = next(r for r in rows if r["run"] == "agent")
     assert "dP_per_exec" in agent and agent["dP"] > 0

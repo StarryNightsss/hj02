@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 import pytest
 from src.agent.diagnosis import Diagnosis, LLMDiagnoser, RuleDiagnoser, apply_history
-from src.agent.runstate import FAMILY_ORDER
+from src.data.constraints import FAMILY_ORDER
 from src.data.constraints import Constraint, Type
 from tests.support import carrying_constraint, chase_constraint, legacy_verdict
 

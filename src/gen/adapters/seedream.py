@@ -31,5 +31,7 @@ class SeedreamGenerator:
         return self._call({"model": self.model, "prompt": prompt, "size": self.size})
 
     def edit(self, image_ref, instruction):
+        from ...core.images import as_image_ref
+        image_ref = as_image_ref(image_ref)
         return self._call({"model": self.model, "prompt": instruction,
                            "size": self.size, "image": image_ref})

@@ -65,8 +65,8 @@ def filter_spatial(prompt, constraints, entities, trace):
             kept.append(row)
             continue
         relation = row["params"]["relation"]
-        matches = [p for p in phrases if p["relation"] == relation]
-        evidence = [p for p in matches if p["subject_id"] == row["subject_id"]
+        evidence = [p for p in phrases if p["relation"] == relation
+                    and p["subject_id"] == row["subject_id"]
                     and p["reference_id"] == row["reference_id"]]
         if "source_text" in row:
             quote = row["source_text"]
@@ -75,8 +75,9 @@ def filter_spatial(prompt, constraints, entities, trace):
             if evidence and not any(p["source_text"] in norm(quote) for p in evidence):
                 raise SpatialSourceError("source_quote_role_mismatch", constraint=row)
         if not evidence:
-            if matches:
-                raise SpatialSourceError("relation_role_mismatch", constraint=row)
+            # The prompt assigns no phrase with these roles: drop the extra constraint
+            # instead of failing the whole task. A genuinely missing relation is still
+            # caught by the uncovered-phrase check below.
             rejected.append({"constraint": row, "reason": "no_explicit_source_phrase"})
             continue
         kept.append(row)

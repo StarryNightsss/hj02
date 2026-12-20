@@ -47,6 +47,26 @@ def thaw_value(value):
     return value
 
 
+class FrozenConstraints(tuple):
+    """Immutable task collection shared by preparation and every method."""
+
+    def ids(self):
+        return [c.id for c in self]
+
+    def by_id(self, cid):
+        return next((c for c in self if c.id == cid), None)
+
+    def of_type(self, constraint_type):
+        return [c for c in self if c.type == constraint_type]
+
+
+def freeze(constraints):
+    from .entities import validate_bindings
+    constraints = tuple(constraints)
+    validate_bindings(constraints)
+    return FrozenConstraints(constraints)
+
+
 @dataclass(frozen=True)
 class Constraint:
     id: str
@@ -77,10 +97,6 @@ class Constraint:
                    d.get("subject_id", ""), d.get("reference_id", ""), d.get("object_id", ""))
 
     # ---- 语义访问器：策略和诊断都靠这几个判断，避免到处 `.get("params")` ----
-
-    @property
-    def family_rank(self):
-        return FAMILY_RANK.get(self.type, len(FAMILY_RANK))
 
     @property
     def mode(self):

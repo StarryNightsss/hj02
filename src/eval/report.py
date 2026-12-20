@@ -4,20 +4,11 @@ import os
 
 from .cost import aggregate_cost
 from .metrics import aggregate
+from .loader import load_trajectories  # noqa: F401 - historical import compatibility
+from .comparison import compare_runs
 
 BASE_COLUMNS = ["run", "n", "prompt_rate", "exec", "calls", "in_tokens", "out_tokens", "secs",
                 "exec_avg", "calls_avg", "in_tokens_avg", "out_tokens_avg", "secs_avg"]
-
-
-def load_trajectories(run_dir):
-    d = os.path.join(run_dir, "trajectories")
-    trajs = []
-    if os.path.isdir(d):
-        for fn in sorted(os.listdir(d)):
-            if fn.endswith(".json"):
-                with open(os.path.join(d, fn), encoding="utf-8") as f:
-                    trajs.append(json.load(f))
-    return trajs
 
 
 def efficiency(baseline_rate, row):
@@ -65,27 +56,19 @@ def build_report(runs, out_dir="outputs/tables", baseline=None):
 
     ref_name = baseline if baseline in {r["run"] for r in rows} else rows[0]["run"]
     ref_rate = next(r["prompt_rate"] for r in rows if r["run"] == ref_name)
-    def identities(items):
-        return [(t.get("prompt_id"), t.get("prompt")) for t in items]
-    def protocol(items):
-        return {(t.get("prompt_id"), t.get("provenance", {}).get("initial_source", "generated"),
-                 (t.get("provenance", {}).get("initial_image_sha256") or
-                  t.get("provenance", {}).get("initial_image_reference_sha256"))
-                 if t.get("provenance", {}).get("initial_source") == "reused" else None) for t in items}
-    ref_ids = identities(runs[ref_name])
-    for r in rows:
-        if r["run"] == ref_name:
+    comparisons = {}
+    for row in rows:
+        if row["run"] == ref_name:
             continue
-        ids = identities(runs[r["run"]])
-        comparable = (all(pid and prompt for pid, prompt in ids + ref_ids) and
-                      len(set(ids)) == len(ids) and len(set(ref_ids)) == len(ref_ids) and
-                      set(ids) == set(ref_ids))
-        same_protocol = protocol(runs[r["run"]]) == protocol(runs[ref_name])
-        r["comparison_status"] = ("unmatched_or_duplicate_tasks" if not comparable else
-                                  "initial_protocol_mismatch" if not same_protocol else "matched_tasks")
-        comparable = comparable and same_protocol
-        if comparable:
-            r.update(efficiency(ref_rate, r))
+        result = compare_runs(runs[ref_name], runs[row["run"]])
+        comparisons[row["run"]] = result
+        row["comparison_status"] = result["status"]
+        if result.get("editing_policy_interventions"):
+            row["editing_policy_interventions"] = json.dumps(result["editing_policy_interventions"], ensure_ascii=False)
+        if result["comparable"]:
+            row.update(efficiency(ref_rate, row))
+    with open(os.path.join(out_dir, "comparison.json"), "w", encoding="utf-8") as stream:
+        json.dump({"baseline": ref_name, "comparisons": comparisons}, stream, ensure_ascii=False, indent=2)
 
     for r in rows:
         for k in r:

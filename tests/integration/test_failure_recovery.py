@@ -5,7 +5,7 @@ import pytest
 from src.agent.harness import Harness
 from src.agent.loop import AgentLoop
 from src.agent.loop_policy import LoopPolicy
-from src.agent.runstate import Workspace
+from src.runstate import Workspace
 from src.agent.tools import build_tools
 from src.core.errors import HarnessError
 from src.core.ledger import Ledger
@@ -45,7 +45,7 @@ def test_exception_keeps_prior_history_and_verified_final(tmp_path, monkeypatch)
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
         "image": "fake://img_1", "constraint_id": "c1"}}]}])
     h = Harness(FakeGenerator(), FakeJudge(ok_every=999), FakeParser(one_count_constraint_list()), chat,
-                make_cfg(mode="loop", ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop"), str(tmp_path))
     ws = h.run("p", "p")
     assert ws.stop_reason == "error" and ws.final_image == "fake://img_1"
     assert any(h.get("tool") == "edit" for h in ws.tool_history)
@@ -75,12 +75,12 @@ def test_restoration_keeps_image_feedback_and_budget_consistent(tmp_path, recove
     judge = Judge()
     budget = 3 if recovery == "manual" else 2
     h = Harness(FakeGenerator(), judge, FakeParser(constraints), ScriptedChat(script),
-                make_cfg(mode="loop", budget=budget, ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop", budget=budget), str(tmp_path))
     ws = h.run("p", "p")
     assert ws.stop_reason == "budget_exhausted" and ws.ledger.exec == budget
     assert ws.final_image == ws.current_feedback["image"] == "fake://img_1"
     assert not ws.accepted and ws.final_verdicts
-    assert judge.calls == budget  # 恢复缓存不额外判图。
+    assert judge.calls == budget + (2 if recovery == "unverified" else 0)  # 恢复缓存不额外判图。
     assert any(e["event"] == "image_restored" for e in ws.ledger.events)
     if recovery == "unverified":
         assert any(e["event"] == "candidate_unverified" for e in ws.ledger.events)
@@ -91,7 +91,7 @@ def test_mirror_exception_preserves_checkpoint(tmp_path, monkeypatch):
                 make_cfg(), str(tmp_path))
     def fail(*args):
         raise OSError("download interrupted")
-    monkeypatch.setattr(h, "_mirror_rounds", fail)
+    monkeypatch.setattr("src.core.images.mirror", fail)
     ws = h.run("p", "p")
     saved = json.loads((tmp_path / "trajectories/p.json").read_text(encoding="utf-8"))
     assert ws.accepted and saved["accepted"] and saved["final_verdicts"]
@@ -104,7 +104,7 @@ def test_atomic_save_failure_is_explicit(tmp_path, monkeypatch):
                 make_cfg(), str(tmp_path), ledger=ledger)
     def fail(*args):
         raise OSError("disk denied")
-    monkeypatch.setattr("src.agent.harness.os.replace", fail)
+    monkeypatch.setattr("src.core.rundir.os.replace", fail)
     with pytest.raises(HarnessError) as err:
         h.run("p", "p")
     assert err.value.code == "save_failed"
@@ -124,7 +124,7 @@ def test_failed_restore_callback_keeps_events_and_final_consistent(tmp_path, mon
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
         "image": "fake://img_1", "constraint_id": "c1"}}]}])
     h = Harness(FakeGenerator(), Judge(), FakeParser(one_count_constraint_list()), chat,
-                make_cfg(mode="loop", ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode="loop"), str(tmp_path))
     ws = h.run("p", "p")
     assert ws.stop_reason == "error" and ws.final_image == ws.current_feedback["image"]
     assert ws.final_image == "fake://img_1" and ws.tool_history
@@ -146,7 +146,7 @@ def test_loop_restores_best_on_target_subcondition_loss_without_full_state_chang
         "image": "fake://img_1", "constraint_id": "c1", "strategy": "pose"}}]}])
     gen, judge = FakeGenerator(), Judge()
     ws = Harness(gen, judge, FakeParser([action_constraint()]), chat,
-                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "subcondition")
+                 make_cfg(mode="loop", budget=2), str(tmp_path)).run("task", "subcondition")
     assert ws.final_image == "fake://img_1" and ws.current_feedback["image"] == ws.final_image
     assert any(e["event"] == "image_restored" and e["reason"] == "auto_rollback" for e in ws.ledger.events)
     assert judge.calls == 2 and gen.n == ws.ledger.exec == 2

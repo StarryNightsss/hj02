@@ -74,13 +74,20 @@ def load_json(text):
 class Chat:
     records_calls = True
 
-    def __init__(self, base_url, api_key, model, temperature=0, ledger=None):
+    def __init__(self, base_url, api_key, model, temperature=0, ledger=None,
+                 thinking=None, supports_json_mode=True):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.key, self.model, self.temperature = api_key, model, temperature
         self.ledger = ledger
+        self.thinking = thinking
+        self.supports_json_mode = supports_json_mode
 
     def _charge(self, usage):
         if self.ledger is not None:
+            add_usage = getattr(self.ledger, "add_usage", None)
+            if add_usage is not None:
+                add_usage(usage)
+                return
             if not usage or any(type(usage.get(k)) is not int for k in ("prompt_tokens", "completion_tokens")):
                 self.ledger.token_usage_complete = False
             for field, key in (("in_tokens", "prompt_tokens"), ("out_tokens", "completion_tokens")):
@@ -94,8 +101,10 @@ class Chat:
         if self.ledger is not None:
             self.ledger.add_call()
         body = {"model": self.model, "temperature": self.temperature, "messages": messages}
-        if json_mode:
+        if json_mode and self.supports_json_mode:
             body["response_format"] = {"type": "json_object"}
+        if self.thinking:
+            body["thinking"] = {"type": self.thinking} if isinstance(self.thinking, str) else self.thinking
         try:
             r = requests.post(self.url, headers={"Authorization": f"Bearer {self.key}"}, json=body, timeout=180)
             raise_for_status(r)
@@ -114,6 +123,8 @@ class Chat:
         return load_json(content)
 
     def vision_json(self, text, image_url):
+        from .images import as_image_ref
+        image_url = as_image_ref(image_url)
         msg = [{"role": "user", "content": [
             {"type": "text", "text": text},
             {"type": "image_url", "image_url": {"url": image_url}}]}]
@@ -123,18 +134,38 @@ class Chat:
 
 
 VOLC_BASE = "https://ark.cn-beijing.volces.com/api/v3"
+ZHIPU_BASE = "https://open.bigmodel.cn/api/paas/v4"
+DEEPSEEK_BASE = "https://api.deepseek.com"
+
+
+def build_chat_from_spec(spec):
+    """Build a Chat from a {provider, model, endpoint?, temperature?} mapping."""
+    provider = spec.get("provider", "dashscope")
+    temperature = spec.get("temperature", 0)
+    model = spec.get("model")
+    if not model:
+        raise ValueError("judge model is required")
+    if provider == "dashscope":
+        base = spec.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        key = _require_key("DASHSCOPE_API_KEY", provider)
+    elif provider == "volcengine":
+        base = spec.get("endpoint") or VOLC_BASE
+        key = _require_key("VOLC_ARK_API_KEY", provider)
+    elif provider == "zhipu":
+        base = spec.get("endpoint") or ZHIPU_BASE
+        key = _require_key("ZHIPU_API_KEY", provider)
+    elif provider == "deepseek":
+        base = spec.get("endpoint") or DEEPSEEK_BASE
+        key = _require_key("DEEPSEEK_API_KEY", provider)
+    else:
+        raise ValueError(f"未知 judge provider: {provider}")
+    return Chat(base, key, model, temperature,
+                thinking=spec.get("thinking"),
+                supports_json_mode=spec.get("supports_json_mode", True))
 
 
 def build_chat(cfg):
-    provider = cfg.judge.provider
-    if provider == "dashscope":
-        base = cfg.judge.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1"
-        return Chat(base, _require_key("DASHSCOPE_API_KEY", provider),
-                    cfg.judge.model, cfg.judge.temperature)
-    if provider == "volcengine":
-        return Chat(VOLC_BASE, _require_key("VOLC_ARK_API_KEY", provider),
-                    cfg.judge.model, cfg.judge.temperature)
-    raise ValueError(f"未知 judge provider: {provider}")
+    return build_chat_from_spec(dict(cfg.judge))
 
 
 def _require_key(name, provider):

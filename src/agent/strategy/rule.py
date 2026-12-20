@@ -14,7 +14,6 @@ resample 死循环。
 """
 
 from ...data.constraints import Type
-from .. import instructions
 from .base import Action, Decider, rank_blocking
 
 IMPROVE_EPS = 0.05
@@ -44,7 +43,7 @@ class RulePolicy(Decider):
         dmap = {d.constraint_id: d for d in (diagnoses or [])}
         target = self._pick_target(ws, ranked, cmap)
         cid = target["constraint_id"]
-        return self._edit(ws, cid, cmap.get(cid), dmap.get(cid))
+        return self._edit(cid, cmap.get(cid), dmap.get(cid))
 
     # ---------------------------------------------------------- 是否重来
 
@@ -105,19 +104,17 @@ class RulePolicy(Decider):
                 and r.action.get("constraint_id") == cid]
 
     def _resample_budget_left(self, ws):
-        """重采样还没被证明无效时，才允许再来一次。
+        """Allow up to max_resample consecutive resamples.
 
-        两条判据：连续次数没过上限；且之前每次重采样之后阻塞数确实变少了。
-        重采样后约束一条没变，说明换图解决不了这个问题，再换就是浪费预算。
+        A single non-improving draw is not proof that resampling cannot help,
+        so keep a bounded patience instead of stopping after one attempt.
         """
         streak = 0
         for r in reversed(ws.rounds):
             if r.action.get("kind") != "resample":
                 break
             streak += 1
-        if streak >= self.max_resample:
-            return False
-        return not self._resample_useless(ws)
+        return streak < self.max_resample
 
     @staticmethod
     def _resample_useless(ws):
@@ -165,12 +162,12 @@ class RulePolicy(Decider):
                 return v
         return pool[0]
 
-    def _edit(self, ws, cid, c, d):
+    @staticmethod
+    def _edit(cid, c, d):
         failure = d.failure_type if d else ""
-        instruction = instructions.build(c, failure, ws.constraints)
-        # LLM diagnosis remains advisory; the execution boundary uses grounded_edit.
+        # Only the shared executor renders the instruction sent to the backend.
         why = failure or (c.type.value if c is not None else "unknown")
-        return Action("edit", cid, instruction, reason=f"{cid} 诊断为 {why} → 定向编辑")
+        return Action("edit", cid, reason=f"{cid} 诊断为 {why} → 定向编辑")
 
     @staticmethod
     def _score_at(ws, cid, round_no):

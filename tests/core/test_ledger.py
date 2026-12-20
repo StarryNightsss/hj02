@@ -35,3 +35,21 @@ def test_ledger_mixed_exec_and_llm_counts():
     assert s["calls"] == 2
     assert s["in_tokens"] == 10 and s["out_tokens"] == 5
     assert s["secs"] >= 0
+
+
+def test_ledger_is_thread_safe_for_parallel_judges():
+    from concurrent.futures import ThreadPoolExecutor
+    led = Ledger()
+
+    def worker(_):
+        for _ in range(200):
+            led.add_call()
+            led.add_usage({"prompt_tokens": 3, "completion_tokens": 2})
+            led.record("usage", n=1)
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(worker, range(8)))
+    s = led.summary()
+    assert s["calls"] == 1600
+    assert s["in_tokens"] == 4800 and s["out_tokens"] == 3200
+    assert len(led.events) == 1600

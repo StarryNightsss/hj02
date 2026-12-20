@@ -49,7 +49,7 @@ def test_shared_image_gateway_counts_same_failure_sequence(tmp_path, monkeypatch
         chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
             "image": "fake://img_2", "constraint_id": "c1"}}]}])
         h = Harness(gen, FakeJudge(ok_every=3), FakeParser(one_count_constraint_list()), chat,
-                    make_cfg(mode=mode, budget=3, ablation={"no_rewrites": True}),
+                    make_cfg(mode=mode, budget=3),
                     str(tmp_path), ledger=ledger)
         ws = h.run("p", mode)
         assert ws.accepted and gen.n == ledger.exec == 3

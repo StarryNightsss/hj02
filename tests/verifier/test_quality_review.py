@@ -2,7 +2,7 @@
 
 import pytest
 from src.agent.harness import Harness
-from src.agent.runstate import Round
+from src.runstate import Round
 from src.core.ledger import Ledger
 from src.verifier.quality import DIMENSIONS, QualityReviewer, parse_quality
 from src.verifier.ranking import choose_candidate
@@ -56,7 +56,6 @@ def test_unknown_quality_not_perfect_or_penalized():
 def test_quality_budget_is_separate_from_image_budget_and_acceptance(tmp_path):
     cfg = make_cfg(budget=1, max_rounds=1)
     cfg["agent"]["quality"] = {"enabled": True, "max_calls": 1}
-    cfg["agent"]["ablation"]["no_rewrites"] = True
     chat = QualityChat(quality_response("fail"))
     ws = Harness(FakeGenerator(), FakeJudge(ok_every=1), FakeParser(), chat, cfg, str(tmp_path)).run("task", "quality")
     assert ws.accepted and ws.ledger.exec == 1
@@ -78,14 +77,6 @@ def test_baseline_quality_uses_same_budget_and_selected_image():
     assert ledger.exec == 2 and chat.calls == 2
 
 
-def test_baseline_rows_preserve_quality_selected_candidate(monkeypatch):
-    from scripts import runbaseline
-    from src.verifier.state import Verdict, State
-    monkeypatch.setattr(runbaseline, "mirror", lambda image, *args: image)
-    candidates = [{"index": i, "image": str(i), "verdicts": [Verdict("c1", State.VIO)],
-                   "satisfied": 0, "quality": parse_quality(quality_response())} for i in (1, 2)]
-    rows, local, index = runbaseline.candidate_rows(candidates, "unused", "unused", "2")
-    assert local == "2" and index == 2 and rows[1]["selected"] and not rows[0]["selected"]
 
 
 @pytest.mark.parametrize("cap", [-1, True, 1.5])

@@ -1,7 +1,7 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
 from copy import deepcopy
-from src.agent.runstate import Round, Workspace
+from src.runstate import Round, Workspace
 from src.data.constraints import Constraint, Type
 from src.verifier.ranking import choose_candidate
 from src.verifier.state import State, Verdict

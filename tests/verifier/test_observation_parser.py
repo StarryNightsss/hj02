@@ -2,7 +2,6 @@
 
 from copy import deepcopy
 import pytest
-from src.agent.auditor import apply_override
 from src.data.constraints import Constraint, Type
 from src.verifier.judge import build_prompt, parse_output
 from src.verifier.state import State, Verdict
@@ -720,12 +719,12 @@ def test_malformed_output_is_not_accepted(out):
     assert parse_output(out, [count_constraint()])[0].state is State.UNC
 
 
-def test_duplicate_verdict_and_auditor_cannot_bypass_invalid_observation():
+def test_duplicate_verdict_cannot_bypass_invalid_observation():
     v = parsed_verdict(count_constraint(), count_observation(2))
     raw = v.to_dict()
     duplicate = parse_output({"verdicts": [raw, raw]}, [count_constraint()])[0]
     assert duplicate.state is State.UNC and "duplicate_verdict" in duplicate.issues
-    vector = apply_override(SatisfactionVector([duplicate]), ["c1"])
+    vector = SatisfactionVector([duplicate])
     assert not vector.full()
 
 

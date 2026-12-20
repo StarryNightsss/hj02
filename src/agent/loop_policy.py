@@ -59,6 +59,8 @@ class LoopPolicy:
     max_target_strategy_failures: int = 2
     max_branch_roots: int = 3
     target_routes: dict = field(default_factory=dict)
+    invalid_candidates: int = 0
+    max_invalid_candidates: int = 2
 
     def record_target(self, args, info):
         from copy import deepcopy
@@ -148,6 +150,17 @@ class LoopPolicy:
     @property
     def stalled(self):
         return self.stall >= self.max_stall_rounds
+
+    def reset_branch(self, coverage=None, image=""):
+        """A fresh base starts a new branch: old stall, failures and branch best must not judge it."""
+        self.stall = 0
+        for route in self.target_routes.values():
+            route["failures"] = {}
+        if coverage is not None:
+            self.current_coverage = float(coverage)
+            self.best_coverage = float(coverage)
+        if image:
+            self.best_image = image
 
     @property
     def degraded(self):

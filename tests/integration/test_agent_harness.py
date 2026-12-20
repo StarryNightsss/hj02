@@ -3,7 +3,7 @@
 import json
 import pytest
 from src.agent.harness import Harness
-from src.agent.modules.parse import freeze
+from src.data.constraints import freeze
 from src.agent.tools import build_tools
 from src.core.errors import HarnessError
 from src.core.execution import bind_executor
@@ -46,7 +46,7 @@ def test_member_plan_executes_and_group_is_rechecked_completely(tmp_path, invali
         script.insert(0, bad)
     chat, vision, gen = ScriptedChat(script), Vision(), FakeGenerator()
     ws = Harness(gen, VLMJudge(vision), FakeParser([count, action]), chat,
-                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "member_plan")
+                 make_cfg(mode="loop", budget=2), str(tmp_path)).run("task", "member_plan")
     assert ws.accepted and gen.n == vision.calls == 2 and chat.calls == 1 + invalid_first
     assert ws.rounds[0].blocking == ["action"] and len(ws.transitions) == 1
     receipt = ws.transitions[0]["action"]
@@ -83,7 +83,7 @@ def test_reused_pose_and_shared_location_inventory_allow_count_edit(tmp_path):
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
         "image": "fake://img_1", "constraint_id": "count", "strategy": "layout"}}]}])
     ws = Harness(gen, VLMJudge(vision), FakeParser([count, pose, action]), chat,
-                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "pose_reuse")
+                 make_cfg(mode="loop", budget=2), str(tmp_path)).run("task", "pose_reuse")
     assert ws.accepted and vision.calls == gen.n == 2 and chat.calls == 1
     assert ws.rounds[0].blocking == ["count"] and len(ws.transitions) == 1
     assert next(v for v in ws.rounds[0].verdicts if v["constraint_id"] == "action")["observation"]["pose_source"] == "pose"
@@ -107,7 +107,7 @@ def test_mixed_report_error_keeps_valid_repair_route_without_false_acceptance(tm
     if reject_first:
         chat.script.insert(0, {"tool_calls": [{"name": "edit", "arguments": {
             "image": "fake://img_1", "constraint_id": "c2", "strategy": "pose"}}]})
-    cfg = make_cfg(mode=mode, budget=2, ablation={"no_rewrites": True})
+    cfg = make_cfg(mode=mode, budget=2)
     ws = Harness(gen, judge, FakeParser([valid, invalid]), chat, cfg, str(tmp_path)).run("task", "mixed")
     assert not ws.accepted and ws.stop_reason == "observation_invalid"
     assert gen.n == judge.calls == 2
@@ -149,7 +149,7 @@ def test_missing_redundant_metadata_does_not_prevent_a_valid_action_repair(tmp_p
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
         "image": "fake://img_1", "constraint_id": action.id, "strategy": "pose"}}]}])
     ws = Harness(gen, VLMJudge(vision), FakeParser([count, action, spatial]), chat,
-                 make_cfg(mode="loop", budget=2, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "metadata")
+                 make_cfg(mode="loop", budget=2), str(tmp_path)).run("task", "metadata")
     assert ws.accepted and ws.stop_reason == "accepted" and gen.n == vision.calls == 2 and chat.calls == 1
     assert ws.rounds[0].blocking == [action.id] and len(ws.transitions) == 1
     first = ws.rounds[0].verdicts
@@ -167,7 +167,7 @@ def test_judge_trace_is_saved_and_reset_between_runs(tmp_path):
             return {"verdicts": [raw_verdict(constraints[0], grounded_count_observation(constraints[0], 1))]}
     judge = VLMJudge(Chat())
     h = Harness(FakeGenerator(), judge, FakeParser(constraints), None,
-                make_cfg(ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(), str(tmp_path))
     for pid in ("first", "second"):
         ws = h.run("one cat", pid)
         saved = json.loads((tmp_path / f"trajectories/{pid}.json").read_text(encoding="utf-8"))
@@ -271,14 +271,9 @@ def test_edit_instruction_gets_preserve_clause(tmp_path):
     assert "Keep the existing subjects" in seen["instruction"]
 
 
-def test_rewrite_stats_recorded(tmp_path):
-    h = Harness(FakeGenerator(), FakeJudge(ok_every=999), FakeParser(), None,
-                make_cfg(budget=6, max_rounds=6), str(tmp_path))
-    ws = h.run("一只猫", "p8")
-    assert ws.rewrite_stats
 
 
-def test_planner_requires_chat():
+def test_retired_planner_config_is_rejected():
     try:
         Harness(FakeGenerator(), FakeJudge(), FakeParser(), None,
                 make_cfg(ablation={"planner": True}), "outputs/runs/_tmp")
@@ -342,7 +337,7 @@ def test_agent_rejects_incomplete_satisfied_vector(tmp_path, mode):
         def verify(self, image, constraints):
             return [Verdict("c1", State.SAT)]
     h = Harness(FakeGenerator(), LossyJudge(), FakeParser(constraints), ScriptedChat([]),
-                make_cfg(mode=mode, ablation={"no_rewrites": True}), str(tmp_path))
+                make_cfg(mode=mode), str(tmp_path))
     ws = h.run("p", mode)
     assert not ws.accepted and ws.stop_reason == "verify_failed"
     assert ws.final_validation["reason"] == "final_image_not_found"
@@ -362,7 +357,7 @@ def test_harness_does_not_double_wrap_existing_executor(tmp_path):
     ledger, gen = Ledger(), FakeGenerator()
     executor = bind_executor(gen, ledger, 1)
     h = Harness(executor, FakeJudge(ok_every=1), FakeParser(one_count_constraint_list()), None,
-                make_cfg(budget=1, ablation={"no_rewrites": True}), str(tmp_path), ledger=ledger)
+                make_cfg(budget=1), str(tmp_path), ledger=ledger)
     ws = h.run("p", "p")
     assert ws.accepted and gen.n == ledger.exec == 1 and h.gen is executor
 
@@ -410,12 +405,13 @@ def test_invalid_live_protocol_stops_without_image_repair_or_rejudgment(tmp_path
             return {"verdicts": [raw_verdict(c, count_observation(2))]}
     gen, vision, decisions = FakeGenerator(), Vision(), ScriptedChat([])
     ws = Harness(gen, VLMJudge(vision), FakeParser([c]), decisions if mode == "loop" else None,
-                 make_cfg(mode=mode, budget=4, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "bad_protocol")
+                 make_cfg(mode=mode, budget=4), str(tmp_path)).run("task", "bad_protocol")
     assert ws.stop_reason == "observation_invalid" and not ws.accepted
     assert gen.n == ws.ledger.exec == vision.calls == 1 and decisions.calls == 0
 
 
-def test_later_invalid_protocol_restores_prior_candidate_and_stops(tmp_path):
+@pytest.mark.parametrize("next_step", ["stop", "recover", "repeat_invalid"])
+def test_later_invalid_protocol_restores_prior_candidate_and_is_bounded(tmp_path, next_step):
     from src.verifier.judge import VLMJudge
     from tests.support import action_constraint, grounded_pursuit_observation
     c = action_constraint()
@@ -429,11 +425,22 @@ def test_later_invalid_protocol_restores_prior_candidate_and_stops(tmp_path):
                 obs["participants"]["object"]["members"][0]["direction"] = "right"
                 obs["checks"][-1]["state"] = "contradicted"
                 return {"verdicts": [raw_verdict(c, obs, "violated")]}
+            if self.calls == 3 and next_step == "recover":
+                return {"verdicts": [raw_verdict(c, grounded_pursuit_observation(c), "satisfied")]}
             return {"verdicts": [raw_verdict(c, count_observation(1))]}
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {"image": "fake://img_1", "constraint_id": c.id}}]}])
+    if next_step != "stop":
+        chat = ScriptedChat([
+            {"tool_calls": [{"name": "edit", "arguments": {"image": "fake://img_1", "constraint_id": c.id}}]},
+            {"tool_calls": [{"name": "edit", "arguments": {"image": "fake://img_1", "constraint_id": c.id, "strategy": "layout"}}]},
+        ])
     gen, vision = FakeGenerator(), Vision()
     ws = Harness(gen, VLMJudge(vision), FakeParser([c]), chat,
-                 make_cfg(mode="loop", budget=4, ablation={"no_rewrites": True}), str(tmp_path)).run("task", "later_protocol")
-    assert ws.stop_reason == "observation_invalid" and ws.final_image == "fake://img_1"
+                 make_cfg(mode="loop", budget=4), str(tmp_path)).run("task", "later_protocol")
+    expected = {"stop": "model_finished", "recover": "accepted", "repeat_invalid": "observation_invalid"}
+    assert ws.stop_reason == expected[next_step]
+    assert ws.final_image == ("fake://img_3" if next_step == "recover" else "fake://img_1")
     assert ws.current_feedback["image"] == ws.final_image
-    assert gen.n == vision.calls == 2 and chat.calls == 1
+    assert gen.n == vision.calls == (2 if next_step == "stop" else 3) and chat.calls == 2
+    assert ws.rounds[1].verified is False
+    assert any(event["event"] == "candidate_recovered" for event in ws.ledger.events)

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from ..core.errors import BudgetExceeded, HarnessError, classify
 from ..core.execution import ImageExecutor
+from ..core.retry import retry_call
 from ..skills.registry import registry
 from ..verifier.observation import target_change, repair_target, repair_feedback
 from .loop_policy import LoopPolicy, clamp_context
@@ -24,6 +25,7 @@ from .loop_policy import LoopPolicy, clamp_context
 MAX_TOOL_RETRY = 1
 RETRY_BACKOFF = 1.5
 MAX_CONSECUTIVE_REJECTS = 8
+RECOVERABLE_STOPS = frozenset({"repeated_rejection", "model_gave_up"})
 IMAGE_ARG_KEYS = ("image", "image_a", "image_b")
 
 REJECT_HINT = {
@@ -36,6 +38,10 @@ REJECT_HINT = {
     "give_up_too_early": "一次都没修就想放弃。先做一次 edit。",
     "target_stalled": "该目标重复策略未观测到收益。查看路线状态，选择未试策略或不同目标；必要时停止。",
     "branch_limit": "分支已达上限，复用已有父图或停止，不要继续扩展候选。",
+    "local_region_unavailable": "当前计划无法安全限定区域；选择其他目标或停止。不要猜测新坐标。",
+    "local_geometry_changed": "局部结果改变了裁剪比例，已拒绝且消耗一次图像请求。保留父图，换目标或停止。",
+    "local_context_changed": "局部结果改变了受保护的上下文，已拒绝。保留父图，换目标或停止。",
+    "local_no_change": "局部结果没有像素改动，不能算作修复。换目标或停止。",
 }
 
 
@@ -79,10 +85,40 @@ class LoopState:
     current_image: str = ""
     rejects: int = 0
     rejected_requests: set = field(default_factory=set)
+    turn_valid: bool = False
 
     def accept_image(self, image):
         self.current_image = image
         self.known_images.add(image)
+
+
+_EDIT_PLAN_KEYS = ("operation", "target_role", "reference_role", "scope")
+
+
+def _normalize_edit_args(name, args):
+    """Tolerate the two observed layer confusions without relaxing plan validation.
+
+    Models sometimes put plan fields at the top level, or put details inside plan.
+    Only these documented/observed shape errors are moved; every value is still
+    validated by the tool schema and validate_edit_plan afterwards.
+    """
+    if name != "edit" or not isinstance(args, dict):
+        return args, []
+    args = dict(args)
+    moved = []
+    if args.get("plan") in (None, {}, ""):
+        nested = {key: args.pop(key) for key in _EDIT_PLAN_KEYS if key in args}
+        if nested:
+            args["plan"] = nested
+            moved.extend(nested)
+    if isinstance(args.get("plan"), dict) and "details" in args["plan"]:
+        plan = dict(args["plan"])
+        details = plan.pop("details")
+        args["plan"] = plan
+        if isinstance(details, dict) and details and "details" not in args:
+            args["details"] = details
+        moved.append("details")
+    return args, moved
 
 
 class AgentLoop:
@@ -126,27 +162,39 @@ class AgentLoop:
             ws.ledger.record("decision", turn=self.policy.turns, output=step)
 
             calls = step.get("tool_calls") or []
+            stop = None
             if not isinstance(calls, list):
                 ws.ledger.record("tool_rejected", reason="tool_calls_not_array", arguments=calls)
                 if self._count_reject(st):
-                    return _out(st, "too_many_rejects")
-                continue
-            if not calls:
+                    stop = "too_many_rejects"
+            elif not calls:
                 if step.get("thinking"):
                     st.history.append({"type": "note", "content": step["thinking"]})
-                return _out(st, "model_finished")
-
-            for call in calls:
-                if not isinstance(call, dict) or not isinstance(call.get("arguments", {}), dict):
-                    ws.ledger.record("tool_rejected", reason="invalid_call_shape", arguments=call)
-                    st.messages.append(_tool_msg({"error": "Invalid tool call shape"}))
-                    if self._count_reject(st):
-                        return _out(st, "too_many_rejects")
-                    continue
-                verdict = self._call_tool(st, ws, call.get("name", ""),
-                                          call.get("arguments") or {})
-                if verdict:
-                    return _out(st, verdict)
+                stop = "model_finished"
+            else:
+                for call in calls:
+                    if not isinstance(call, dict) or not isinstance(call.get("arguments", {}), dict):
+                        ws.ledger.record("tool_rejected", reason="invalid_call_shape", arguments=call)
+                        st.messages.append(_tool_msg({"error": "Invalid tool call shape"}))
+                        if self._count_reject(st):
+                            stop = "too_many_rejects"
+                            break
+                        continue
+                    verdict = self._call_tool(st, ws, call.get("name", ""),
+                                              call.get("arguments") or {})
+                    if verdict:
+                        stop = verdict
+                        break
+            if not st.turn_valid:
+                self.policy.turns = max(0, self.policy.turns - 1)
+            st.turn_valid = False
+            if stop is None:
+                continue
+            if stop in RECOVERABLE_STOPS and self._try_recover(st, ws):
+                if ws.accepted:
+                    return _out(st, "accepted")
+                continue
+            return _out(st, stop)
 
     # ------------------------------------------------------------ 单次调用
 
@@ -160,6 +208,9 @@ class AgentLoop:
             ws.ledger.record("tool_rejected", reason="unknown_tool", **item)
             return self._count_reject(st)
 
+        args, normalized = _normalize_edit_args(name, args)
+        if normalized:
+            ws.ledger.record("tool_args_normalized", tool=name, normalized=normalized)
         reject = self._precheck(st, name, args)
         if reject:
             stop = self._remember_rejection(st, ws, name, args, reject)
@@ -170,6 +221,7 @@ class AgentLoop:
             counted = self._count_reject(st)
             return stop or counted
 
+        st.turn_valid = True
         source_image = args.get("image", st.current_image)
         result, err = self._execute(tool, args, ws)
         st.history.append({"tool": name, "arguments": args, "result": result,
@@ -208,14 +260,70 @@ class AgentLoop:
         repeated = fingerprint in st.rejected_requests
         st.rejected_requests.add(fingerprint)
         reject.update(repair_feedback(evidence))
-        reject["next_step"] = ("Use another repairable target or correct arguments; unchanged rejected requests stop on repetition. "
-                               "Report errors cannot be fixed by editing pixels.")
+        tips = [t for t in (self.policy.budget_hint(), self.policy.hint()) if t]
+        if tips:
+            reject["提示"] = " ".join(tips)
+        next_step = ("Use another repairable target or correct arguments; unchanged rejected requests stop on repetition. "
+                     "Report errors cannot be fixed by editing pixels.")
+        if reject.get("code") == "invalid_edit_plan":
+            next_step = self._invalid_plan_next_step(ws, args)
+        reject["next_step"] = next_step
         reason = "repeated_rejection" if repeated else None
         if reject["code"] == "unreliable_target_feedback" and evidence and not reject["repairable"]:
             reason = "no_repair_targets"
         ws.ledger.record("rejection_route", reason=reject["code"], repeated=repeated,
                          repairable=reject["repairable"], stop_reason=reason)
         return reason
+
+    def _invalid_plan_next_step(self, ws, args):
+        """After a malformed plan, point at untried legal strategies or the generate escape."""
+        from .plans import legal_strategies
+        target = next((c for c in ws.constraints if c.id == args.get("constraint_id")), None)
+        if target is None:
+            return "The plan is invalid for this target; correct the operation/strategy and retry once."
+        legal = legal_strategies(target)
+        failures = (self.policy.target_routes.get(target.id) or {}).get("failures", {})
+        tried = {s for s, n in failures.items() if n >= 1}
+        untried = sorted(legal - tried)
+        if untried:
+            return (f"Invalid strategy for this operation; untried legal strategies: {untried}. "
+                    "Use one of them or switch target; unchanged rejected requests stop on repetition.")
+        left = self.policy.generate_quota() - self.policy.generates
+        if left > 0:
+            return ("No untried legal edit strategy remains for this target. "
+                    f"generate is still available ({left} left); use it to get a new base image, or give_up.")
+        return "No untried legal edit strategy remains and generate is exhausted; give_up with the best image."
+
+    def _try_recover(self, st, ws):
+        """Before a stuck exit, spend one image attempt on a fresh base if a route remains."""
+        if self.policy.remaining_actions <= 0 or self.policy.blocking_count <= 0:
+            return False
+        if self.policy.generate_quota() - self.policy.generates <= 0:
+            return False
+        tool = self.tools.get("generate")
+        if tool is None:
+            return False
+        args = {"prompt": ws.prompt}
+        result, err = self._execute(tool, args, ws)
+        if err or not isinstance(result, dict) or not result.get("image"):
+            return False
+        self.policy.after_tool(tool, args)
+        image = result["image"]
+        info = self.on_verdict(image, "generate", args) if self.on_verdict else {"verified": True}
+        if self.on_verdict and not info.get("verified"):
+            ws.ledger.record("stuck_recovery_failed", image=image, error=info.get("error", ""))
+            return False
+        st.accept_image(image)
+        st.rejects = 0
+        if self.on_verdict:
+            ws.current_feedback = info
+            self.policy.observe(info["coverage"], len(info["blocking"]), info["unlocalizable"])
+            self.policy.reset_branch(info["coverage"], image)
+        ws.ledger.record("stuck_recovery", image=image, remaining=self.policy.remaining_actions)
+        st.messages.append(_tool_msg({"image": image, "current_image": image,
+                                      "recovered": "fresh_base_image",
+                                      "feedback": ws.current_feedback}))
+        return True
 
     def _precheck(self, st, name, args):
         """执行前的检查，返回拒绝载荷或 None。"""
@@ -249,16 +357,17 @@ class AgentLoop:
                         and args["constraint_id"] not in feedback["blocking"]):
                     return _reject_payload("invalid_constraint", "目标已满足，只能修复阻塞项")
                 if args.get("plan") is not None:
-                    from .plans import validate_edit_plan
+                    from .plans import validate_edit_plan, default_strategy
                     parent = next((r for r in reversed(self.workspace.rounds) if r.verified and r.image == args.get("image")), None)
                     observed = next((v for v in parent.verdicts if v["constraint_id"] == target.id), None) if parent else None
-                    validate_edit_plan(args["plan"], target, parent, observed, args.get("strategy", "pose"))
+                    validate_edit_plan(args["plan"], target, parent, observed,
+                                       args.get("strategy") or default_strategy(target, args["plan"]))
             self.policy.check_tool(self.tools[name], args)
             self.policy.before_tool(name, args)
         except BudgetExceeded as e:
             return _reject_payload(e.code, str(e))
         except HarnessError as e:
-            return _reject_payload(e.code, str(e))
+            return {**_reject_payload(e.code, str(e)), **getattr(e, "details", {})}
         return None
 
     def _count_reject(self, st):
@@ -281,7 +390,7 @@ class AgentLoop:
         if image and not restored:
             self.policy.note_progress()
             executed_args = {**args}
-            for key in ("executed_instruction", "executed_prompt", "validated_plan", "plan_adjustments", "plan_source"):
+            for key in ("executed_instruction", "executed_prompt", "validated_plan", "plan_adjustments", "plan_source", "local_edit"):
                 if key in result:
                     executed_args[key] = result[key]
             self._track_progress(st, ws, name, executed_args, image)
@@ -289,7 +398,7 @@ class AgentLoop:
             self._restore(st, ws, image, name)
         elif self.tools[name].costly:
             self.policy.note_idle()
-        payload = _project(name, result)
+        payload = dict(result)
         payload["current_image"] = st.current_image
         payload["feedback"] = ws.current_feedback
         tips = [t for t in (self.policy.budget_hint(), self.policy.hint()) if t]
@@ -322,11 +431,19 @@ class AgentLoop:
                       "historical_targets": historical_targets}
         if info.get("observation_invalid"):
             if name == "edit":
-                self.policy.record_target(args, route_info)
+                self.policy.record_target(args, {**route_info, "verified": False})
             ws.ledger.record("observation_protocol_failed", image=image)
             ws.accepted = False
             if self.policy.best_image:
                 self._restore(st, ws, self.policy.best_image, "restore_invalid_observation")
+                self.policy.invalid_candidates += 1
+                if (self.policy.invalid_candidates < self.policy.max_invalid_candidates
+                        and self.policy.remaining_actions > 0
+                        and self.policy.turns < self.policy.max_model_turns
+                        and ws.current_feedback.get("repairable")):
+                    ws.ledger.record("candidate_recovered", rejected_image=image,
+                                     parent=ws.final_image, remaining=self.policy.remaining_actions)
+                    return
             ws.stop_reason = "observation_invalid"
             return
         if not info.get("verified"):
@@ -378,12 +495,13 @@ class AgentLoop:
     def _execute(self, tool, args, ws):
         """可重试错误自动重试，返回 (result, error)。"""
         attempt = 0
-        while True:
+        def request():
+            nonlocal attempt
+            attempt += 1
             started = time.perf_counter()
-            ws.ledger.record("tool_attempt_started", tool=tool.name, attempt=attempt + 1,
+            ws.ledger.record("tool_attempt_started", tool=tool.name, attempt=attempt,
                              arguments=args, remaining=self.policy.remaining_actions)
             try:
-                tool.validate(args)
                 if tool.costly:
                     self.policy.check_tool(tool, args)
                     if tool.image_executor is None:
@@ -393,25 +511,28 @@ class AgentLoop:
                         result = tool.run(**args)
                 else:
                     result = tool.run(**args)
-                ws.ledger.record("tool_attempt_succeeded", tool=tool.name, attempt=attempt + 1,
+                ws.ledger.record("tool_attempt_succeeded", tool=tool.name, attempt=attempt,
                                  duration_ms=round((time.perf_counter() - started) * 1000, 3))
-                return result, None
+                return result
             except Exception as e:
                 err = classify(e, tool.name)
-                ws.ledger.record("tool_attempt_failed", tool=tool.name, attempt=attempt + 1,
+                ws.ledger.record("tool_attempt_failed", tool=tool.name, attempt=attempt,
                                  duration_ms=round((time.perf_counter() - started) * 1000, 3),
                                  error=err.to_dict(), remaining=self.policy.remaining_actions)
-                if err.retryable and attempt < MAX_TOOL_RETRY:
-                    attempt += 1
-                    time.sleep(RETRY_BACKOFF)
-                    continue
-                ws.errors.append(str(err))
-                return None, err
+                raise
             finally:
                 # 仅展示派生值，预算权限以共享执行器/账本为准。
                 self.policy.actions = ws.ledger.exec - self._initial_exec
 
+        try:
+            return retry_call(request, stage=tool.name, attempts=MAX_TOOL_RETRY + 1, delay=RETRY_BACKOFF), None
+        except Exception as exc:
+            error = classify(exc, tool.name)
+            ws.errors.append(str(error))
+            return None, error
+
     def _ask_model(self, messages, ws=None):
+        from .plans import plan_contract
         payload = {
             "可用工具": tool_declarations(self.tools),
             "当前状态": _status_text(self.policy, ws),
@@ -421,6 +542,7 @@ class AgentLoop:
             "最新完整反馈": ws.current_feedback if ws else {},
             "当前图片": ws.final_image if ws else "",
             "目标路线": self.policy.route_options(),
+            "允许计划": [plan_contract(c) for c in ws.constraints] if ws else [],
             "可用分支父图": ([{"round_no": r.round_no, "image": r.image,
                               "blocking": r.blocking} for r in ws.rounds if r.verified]
                             if ws else []),
@@ -466,14 +588,3 @@ def _unknown_image(args, known):
         if isinstance(val, str) and val and val not in known:
             return val
     return ""
-
-
-def _project(name, result):
-    """投影给模型看的字段：只保留决策需要的部分。"""
-    if not isinstance(result, dict):
-        return result
-    if name == "inspect":
-        return result
-    if name == "compare":
-        return {k: result.get(k) for k in ("a", "b", "better")}
-    return result

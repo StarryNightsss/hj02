@@ -6,7 +6,6 @@ import random
 from src.core.config import load as load_cfg, root
 
 SRC = "data/raw/geneval2_data.jsonl"
-DST = "data/raw/gen_eval2.jsonl"
 
 SKILL_MAP = {
     "object": "count",
@@ -52,7 +51,6 @@ def main():
         rows = [json.loads(line) for line in f if line.strip()]
 
     items = convert(rows)
-    dump(root(DST), items)
 
     dev_size, test_size, seed = cfg.data.dev_size, cfg.data.test_size, cfg.data.seed
     if len(items) < dev_size + test_size:
@@ -65,8 +63,8 @@ def main():
     os.makedirs(root("data/processed"), exist_ok=True)
     dump(root("data/processed/dev.jsonl"), dev)
     dump(root("data/processed/test.jsonl"), test)
-    print(f"converted {len(items)} -> {DST}")
-    print(f"dev={len(dev)} test={len(test)}")
+    print(f"source={SRC} ({len(items)} items)")
+    print(f"data/processed: dev={len(dev)} test={len(test)} seed={seed}")
 
 
 if __name__ == "__main__":

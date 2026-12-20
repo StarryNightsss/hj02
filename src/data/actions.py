@@ -19,7 +19,11 @@ def preserve_action(prompt, row, entities, changes):
             raise ValueError("unsupported_or_conflicting_action_phrase")
         explicit = words[1]
     if explicit is not None and explicit not in RELATIONS:
-        raise ValueError("unsupported_action_relation")
+        # A spatial preposition offered as an action particle: drop the particle,
+        # keep the verb; the spatial relation is captured by the spatial stage.
+        changes.append({"subject_id": row.get("subject_id"), "before": explicit,
+                        "after": None, "reason": "unsupported_action_relation"})
+        explicit = None
     forms = {verb, verb + "s", verb + "ed", verb + "ing", verb[:-1] + "ing" if verb.endswith("e") else verb + "ing"}
     forms.update({"run": {"running", "ran"}, "swim": {"swimming", "swam"}, "fly": {"flying", "flew"}}.get(verb, set()))
     text, mentions, candidates = norm(prompt), entity_mentions(prompt, entities), []

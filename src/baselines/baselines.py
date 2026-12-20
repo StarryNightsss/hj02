@@ -9,36 +9,38 @@ import time
 
 from ..core.errors import HarnessError, classify
 from ..core.execution import bind_executor
+from ..core.retry import retry_call
 from ..verifier.acceptance import assess
+from ..verifier.observation import protocol_blocked
 from ..verifier.state import State
+from ..verifier.service import VerificationService
 
 RETRY = 2
 BACKOFF = 1.5
 
 
 def _call(fn, ledger, field=None):
-    """带回退的调用，重试上限 RETRY 次。每次尝试都记账。"""
-    last = None
-    for attempt in range(RETRY + 1):
+    attempt = 0
+    def request():
+        nonlocal attempt
+        attempt += 1
         started = time.perf_counter()
-        ledger.record("baseline_attempt_started", attempt=attempt + 1, counter=field)
+        ledger.record("baseline_attempt_started", attempt=attempt, counter=field)
         try:
             if field:
                 getattr(ledger, field)()
             value = fn()
-            ledger.record("baseline_attempt_succeeded", attempt=attempt + 1,
+            ledger.record("baseline_attempt_succeeded", attempt=attempt,
                           duration_ms=round((time.perf_counter() - started) * 1000, 3))
-            return value, None
-        except Exception as e:
-            last = classify(e, "baseline")
-            ledger.record("baseline_attempt_failed", attempt=attempt + 1,
-                          error=last.to_dict(),
+            return value
+        except Exception as exc:
+            ledger.record("baseline_attempt_failed", attempt=attempt, error=classify(exc, "baseline").to_dict(),
                           duration_ms=round((time.perf_counter() - started) * 1000, 3))
-            if last.retryable and attempt < RETRY:
-                time.sleep(BACKOFF)
-                continue
-            return None, last
-    return None, last
+            raise
+    try:
+        return retry_call(request, stage="baseline", attempts=RETRY + 1, delay=BACKOFF), None
+    except Exception as exc:
+        return None, classify(exc, "baseline")
 
 
 def run_direct(gen, prompt, ledger):
@@ -51,11 +53,8 @@ def run_direct(gen, prompt, ledger):
 
 
 def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=None):
-    """B1：生成 n 张独立候选，按满足条数挑最高分。
-
-    返回 (选中的图, 全部候选)。总图像调用严格等于 n——
-    某个候选失败就原地重试那一个，不会把前面的候选重新生成一遍。
-    """
+    """B1：最多 n 次图像请求尝试内选择可靠候选；一旦出现完整判定且全部 satisfied
+    的候选立即停止采样（提前结束），后续失败不丢弃历史结果。"""
     gen = bind_executor(gen, ledger, n)
     cands = []
     while gen.remaining:
@@ -64,28 +63,38 @@ def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=Non
             if cands:
                 break
             raise HarnessError(str(err), err.code)
-        automatic = getattr(getattr(judge, "chat", None), "records_calls", False)
-        verdicts, err = _call(lambda: judge.verify(img, constraints), ledger,
-                              None if automatic else "add_call")
-        if err:
-            raise HarnessError(str(err), err.code)
-        validation = assess(constraints, verdicts)
-        if not validation.complete:
-            ledger.record("candidate_unverified", image=img, reason=validation.reason)
-            continue
+        verdicts, verified, accepted = [], False, False
+        try:
+            verdicts = VerificationService(judge, ledger).verify(img, constraints)
+        except Exception as exc:
+            ledger.record("candidate_unverified", image=img,
+                          error=classify(exc, "judge").to_dict())
+        else:
+            validation = assess(constraints, verdicts)
+            if validation.complete and not protocol_blocked(verdicts):
+                verified = True
+                accepted = validation.accepted
+            else:
+                ledger.record("candidate_unverified", image=img, reason=validation.reason)
         sat = sum(1 for v in verdicts if v.state is State.SAT)
-        quality = quality_reviewer.review(img) if quality_reviewer else {"status": "not_evaluated"}
+        quality = {"status": "not_evaluated"}
+        if quality_reviewer and verified:
+            quality = quality_reviewer.review(img)
         cands.append({"index": len(cands) + 1, "image": img, "verdicts": verdicts, "satisfied": sat,
-                      "quality": quality})
+                      "quality": quality, "verified": verified})
+        if accepted:
+            ledger.record("b1_early_stop", image=img, index=len(cands))
+            break
 
     if not cands:
-        raise HarnessError("没有完整判定的可用候选", "verify_failed")
+        raise HarnessError("没有生成的可用候选", "verify_failed")
     if quality_reviewer and quality_reviewer.enabled:
-        from ..agent.runstate import Round
+        from ..runstate import Round
         from ..verifier.ranking import choose_candidate
-        rows = [Round(c["index"], c["image"], [v.to_dict() for v in c["verdicts"]], quality=c["quality"])
-                for c in cands]
+        rows = [Round(c["index"], c["image"], [v.to_dict() for v in c["verdicts"]],
+                      quality=c["quality"], verified=c["verified"]) for c in cands]
         best, _ = choose_candidate(rows, constraints)
-        return best.image, cands
-    best = max(cands, key=lambda c: (c["satisfied"], -c["index"]))
+        if best is not None:
+            return best.image, cands
+    best = max(cands, key=lambda c: (c["verified"], c["satisfied"], -c["index"]))
     return best["image"], cands

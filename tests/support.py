@@ -1,7 +1,7 @@
 """Shared test factories and scripted backends; no imports from test modules."""
 
 from copy import deepcopy
-from src.agent.runstate import Round
+from src.runstate import Round
 from src.core.config import Cfg
 from src.data.constraints import Constraint, Type
 from src.data.entities import EntityTable
@@ -52,13 +52,12 @@ def grounded_pursuit_observation(c, direction="left"):
 
 
 def make_cfg(**agent):
-    ablation = {"no_rewrites": False, "no_diagnose": False,
-                "random_policy": False, "planner": False}
+    ablation = {"no_diagnose": False}
     ablation.update(agent.pop("ablation", {}))
     return Cfg({
         "agent": {
-            "budget": 8, "max_rounds": 8, "rewrites": 4, "max_repair": 2,
-            "llm_diagnose": False, "validate_final": True,
+            "budget": 8, "max_rounds": 8, "max_repair": 2,
+            "llm_diagnose": False,
             "ablation": ablation, **agent,
         },
         "runs": {"dir": "outputs/runs"},

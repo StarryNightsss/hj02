@@ -1,0 +1,6 @@
+flowchart TD
+    A["原始 prompt"] --> B["约束解析：四路 LLM 提取<br/>objects / attributes / spatial / actions<br/>+ 确定性展开与兜底"]
+    B --> C["冻结约束 c1..cn"]
+    C --> D["生成：用原始 prompt 生成 1 张图"]
+    D --> E["逐条判定"]
+    E --> F["final_selection：全部 satisfied 才 accepted"]

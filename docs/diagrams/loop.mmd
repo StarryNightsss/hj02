@@ -1,0 +1,33 @@
+flowchart TD
+    A["原始 prompt"] --> B["约束解析：四路 LLM 提取<br/>objects / attributes / spatial / actions<br/>+ 确定性展开与兜底"]
+    B --> C["冻结约束 c1..cn"]
+    C --> D["生成初始图（或复用初图）"]
+    D --> E["逐条判定"]
+    E --> F{"全部 satisfied?"}
+    F -->|是| Z["accepted"]
+    F -->|否| G{"还有图像预算?"}
+    G -->|否| T["交付历史最好图"]
+    G -->|是| H["构造状态：约束、当前图、判定、<br/>阻塞项、诊断、预算、工具清单"]
+    H --> I["模型决策：thinking + tool_calls"]
+    I -->|空 tool_calls| J["模型结束"]
+    I -->|有调用| K["检查调用是否可执行"]
+    K -->|被拒| L["回传原因"]
+    L -->|继续| H
+    L -->|重复被拒| R
+    K -->|通过| M{"工具"}
+    M -->|edit| N["按目标约束 + 策略改图"]
+    M -->|generate| O["用原始 prompt 重新生成"]
+    M -->|inspect / compare / rollback| P["只读：查询 / 对比 / 回退"]
+    M -->|give_up| Q["模型放弃"]
+    N --> S["新图 → 逐条判定"]
+    O --> S
+    S --> F2{"全部 satisfied?"}
+    F2 -->|是| Z
+    F2 -->|否| U["更新反馈与进度<br/>退化时回滚到历史最好图"]
+    U --> H
+    P --> H
+    J --> T
+    Q --> R{"可恢复且还有预算 / 配额?"}
+    R -->|是| V["有界恢复：再生成一张新底图"]
+    R -->|否| T
+    V --> S

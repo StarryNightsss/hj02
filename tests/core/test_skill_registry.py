@@ -38,7 +38,7 @@ def test_diagnose_skill():
 
 def test_repair_policy_and_templates():
     p = load_skill("repair", "policy")
-    assert "edit" in p.body and "resample" in p.body
+    assert p.ref("grounded-edit.md") and p.ref("structure-edit.md")
     from src.skills import loader
     import os
     tdir = os.path.join(loader.SKILL_ROOT, "repair", "templates")
@@ -58,8 +58,28 @@ def test_registry_catalog_lazy():
     cat = reg.catalog()
     # 4 extract + judge + auditor + rootcause + policy + rewriter
     # + action-hints + material-hints + director + tool-guide + reject-guide
-    assert len(cat) == 15  # Includes the optional independent quality reviewer.
+    assert len(cat) == 13  # Includes the optional independent quality reviewer.
     assert all("description" in c and "name" in c for c in cat)
+
+
+def test_catalog_does_not_load_prompt_bodies(monkeypatch):
+    def forbidden(*args):
+        raise AssertionError("Catalog must only read metadata")
+    monkeypatch.setattr("src.skills.registry.load_skill", forbidden)
+    monkeypatch.setattr("src.skills.registry.load_group", forbidden)
+    assert SkillRegistry().catalog()
+
+
+def test_used_template_is_loaded_from_asset(tmp_path, monkeypatch):
+    from src.skills import loader
+    from src.agent.instructions import change_relation
+    from src.data.constraints import Constraint, Type
+    directory = tmp_path / "repair/templates"
+    directory.mkdir(parents=True)
+    (directory / "change-relation.md").write_text("## default\n\n{objects} | {relation} | {references}", encoding="utf-8")
+    monkeypatch.setattr(loader, "SKILL_ROOT", str(tmp_path))
+    result = change_relation(Constraint("c1", Type.SPATIAL, "", "cat", {"relation": "left_of", "reference": "dog"}))
+    assert result == "cats | left of | dogs"
 
 
 def test_missing_skill_raises():

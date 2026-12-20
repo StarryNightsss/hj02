@@ -39,7 +39,7 @@ def collect_provenance(data_path=None, prompt_ids=None):
     sources = {str(p.relative_to(project)).replace("\\", "/"): digest_file(p)
                for base in ("src", "scripts", "tools") for p in sorted((project / base).rglob("*.py"))}
     versions = {}
-    for name in ("requests", "PyYAML", "pytest"):
+    for name in ("requests", "PyYAML", "pytest", "Pillow"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:

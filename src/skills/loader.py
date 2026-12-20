@@ -1,6 +1,8 @@
 """Skill 加载：SKILL.md + frontmatter + references，按需读取（渐进披露）。"""
 
 import os
+import re
+import yaml
 from dataclasses import dataclass, field
 
 SKILL_ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -38,12 +40,45 @@ def _parse_frontmatter(text):
     if text.startswith("---"):
         parts = text.split("---", 2)
         if len(parts) == 3:
-            for line in parts[1].strip().splitlines():
-                if ":" in line:
-                    k, v = line.split(":", 1)
-                    meta[k.strip()] = v.strip()
+            meta = yaml.safe_load(parts[1]) or {}
             body = parts[2].strip()
     return meta, body
+
+
+def render_template(name, variant="default", **values):
+    path = os.path.join(SKILL_ROOT, "repair", "templates", name + ".md")
+    with open(path, encoding="utf-8") as stream:
+        _, body = _parse_frontmatter(stream.read())
+    sections = re.split(r"^## (.+)$", body, flags=re.M)
+    variants = {sections[i].strip(): sections[i + 1].strip() for i in range(1, len(sections), 2)}
+    if variant not in variants:
+        raise ValueError(f"Missing template variant: {name}/{variant}")
+    return variants[variant].format_map(values)
+
+
+def catalog_entries(group):
+    """Read only frontmatter, without loading unused prompt bodies/references."""
+    directory = os.path.join(SKILL_ROOT, group)
+    if not os.path.isdir(directory):
+        return []
+    entries = []
+    for name in sorted(os.listdir(directory)):
+        path = os.path.join(directory, name, "SKILL.md")
+        if not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8-sig") as stream:
+            if stream.readline().strip() != "---":
+                raise ValueError(f"Missing skill frontmatter: {path}")
+            lines = []
+            for line in stream:
+                if line.strip() == "---":
+                    break
+                lines.append(line)
+        meta = yaml.safe_load("".join(lines)) or {}
+        if not meta.get("name") or not meta.get("description"):
+            raise ValueError(f"Missing skill metadata: {path}")
+        entries.append({"group": group, "name": meta["name"], "description": meta["description"]})
+    return entries
 
 
 def skill_path(group, name):

@@ -57,4 +57,6 @@ class QwenImageGenerator:
         return self._call([{"text": prompt}])
 
     def edit(self, image_ref, instruction):
+        from ...core.images import as_image_ref
+        image_ref = as_image_ref(image_ref)
         return self._call([{"image": image_ref}, {"text": instruction}])

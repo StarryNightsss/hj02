@@ -1,13 +1,13 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
-import json
 import pytest
 from src.baselines.baselines import run_bestofn, run_direct
 from src.core.errors import HarnessError
 from src.core.execution import bind_executor
 from src.core.ledger import Ledger
 from src.data.constraints import Constraint, Type
-from src.verifier.state import State
+from src.verifier.state import State, Verdict
+from src.verifier.judge import VLMJudge
 from tests.fakes import FakeGenerator, FakeJudge
 from tests.support import one_count_constraint_list
 
@@ -25,13 +25,20 @@ def test_run_direct_single_exec():
 
 def test_run_bestofn_budget():
     led = Ledger()
-    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 8, led)
+    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=999), "p", _cons(), 8, led)
     assert led.exec == 8 and led.calls == 8
     assert img and len(cands) == 8
 
 
+def test_bestofn_early_stops_on_first_accepted_candidate():
+    led = Ledger()
+    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 8, led)
+    assert img == "fake://img_3" and len(cands) == 3 and led.exec == 3
+    assert any(e.get("event") == "b1_early_stop" for e in led.events)
+
+
 def test_bestofn_returns_all_candidates():
-    _, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 4, Ledger())
+    _, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=999), "p", _cons(), 4, Ledger())
     assert [c["index"] for c in cands] == [1, 2, 3, 4]
     assert all(c["image"].startswith("fake://") for c in cands)
 
@@ -71,7 +78,7 @@ def test_retry_never_exceeds_budget():
     import src.baselines.baselines as B
     B.BACKOFF = 0
     gen, led = FlakyGen(fail_at=3), Ledger()
-    _, cands = run_bestofn(gen, FakeJudge(ok_every=3), "p", _cons(), 8, led)
+    _, cands = run_bestofn(gen, FakeJudge(ok_every=999), "p", _cons(), 8, led)
     assert len(cands) == 7
     assert led.exec == gen.calls == 8
 
@@ -98,13 +105,18 @@ def test_direct_retry_is_charged():
     assert led.exec == 1
 
 
-def test_baseline_does_not_select_incomplete_candidate():
+def test_baseline_keeps_incomplete_candidate_as_unverified():
     class EmptyJudge:
         def verify(self, image, constraints):
             return []
-    with pytest.raises(HarnessError) as err:
-        run_bestofn(FakeGenerator(), EmptyJudge(), "p", one_count_constraint_list(), 2, Ledger())
-    assert err.value.code == "verify_failed"
+    image, cands = run_bestofn(FakeGenerator(), EmptyJudge(), "p", one_count_constraint_list(), 2, Ledger())
+    assert image == cands[0]["image"] and len(cands) == 2
+    assert all(c["verified"] is False for c in cands)
+    from src.verifier.acceptance import final_selection
+    rows = [{"image": c["image"], "verdicts": [v.to_dict() for v in c["verdicts"]],
+             "verified": c["verified"]} for c in cands]
+    result = final_selection(one_count_constraint_list(), rows, image)
+    assert not result["accepted"] and result["final_validation"]["reason"] == "candidate_unverified"
 
 
 def test_b0_cannot_borrow_extra_allowance_from_existing_executor():
@@ -119,36 +131,28 @@ def test_b0_cannot_borrow_extra_allowance_from_existing_executor():
     assert gen.n == ledger.exec == 1 and executor.remaining == 0
 
 
-def test_standalone_baseline_entry_uses_common_acceptance(tmp_path, monkeypatch):
-    from tools import oneprompt
-    from src.core.config import Cfg
-    cfg = Cfg({"generator": {"provider": "fake"}, "baseline": {"n": 1},
-               "runs": {"dir": "runs"}})
-    class Chat:
-        ledger = None
-    class Parser:
-        def __init__(self, chat):
-            pass
-        def parse(self, prompt):
-            return one_count_constraint_list()
-    class EmptyJudge:
-        def __init__(self, chat):
-            pass
+
+
+def test_bestofn_keeps_verified_candidate_when_later_judge_fails():
+    c = Constraint("c1", Type.COUNT, "one cat", "cat", {"mode": "exact", "n": 1})
+    class Judge:
         def verify(self, image, constraints):
-            return []
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "data/processed").mkdir(parents=True)
-    (tmp_path / "data/processed/one.jsonl").write_text(
-        json.dumps({"id": "offline", "prompt": "p"}), encoding="utf-8")
-    monkeypatch.setattr(oneprompt, "load_cfg", lambda _: cfg)
-    monkeypatch.setattr(oneprompt, "build_generator", lambda *args: FakeGenerator())
-    monkeypatch.setattr(oneprompt, "build_chat", lambda _: Chat())
-    monkeypatch.setattr(oneprompt, "Parser", Parser)
-    monkeypatch.setattr(oneprompt, "VLMJudge", EmptyJudge)
-    monkeypatch.setattr(oneprompt, "root", lambda path: str(tmp_path / path))
-    monkeypatch.setattr(oneprompt, "write_meta", lambda *args, **kwargs: None)
-    monkeypatch.setattr(oneprompt, "mirror", lambda *args: "")
-    oneprompt.baseline("unused", "b0", "offline")
-    saved = json.loads(next((tmp_path / "runs").rglob("offline.json")).read_text(encoding="utf-8"))
-    assert not saved["accepted"] and saved["selected_round_id"] == "round_0"
-    assert saved["final_validation"]["reason"] == "verdict_id_mismatch"
+            if image == "fake://img_1":
+                return [Verdict("c1", State.VIO)]
+            raise ValueError("later judge returned malformed JSON")
+    image, candidates = run_bestofn(FakeGenerator(), Judge(), "one cat", [c], 2, Ledger())
+    assert image == "fake://img_1" and len(candidates) == 2
+    assert candidates[0]["verified"] and not candidates[1]["verified"]
+
+def test_baseline_judge_retries_are_not_multiplied(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    class Vision:
+        calls = 0
+        def vision_json(self, text, image):
+            self.calls += 1
+            raise TimeoutError("temporary judge outage")
+    vision = Vision()
+    c = Constraint("c1", Type.COUNT, "one cat", "cat", {"mode": "exact", "n": 1})
+    image, candidates = run_bestofn(FakeGenerator(), VLMJudge(vision), "one cat", [c], 1, Ledger())
+    assert image and len(candidates) == 1 and candidates[0]["verified"] is False
+    assert vision.calls == 3, f"Expected one retry policy (3 attempts); observed {vision.calls}"

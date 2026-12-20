@@ -1,6 +1,6 @@
 """Functional regression tests; shared setup lives in tests.support."""
 
-from src.agent.runstate import Round, Workspace
+from src.runstate import Round, Workspace
 
 
 def test_best_round():

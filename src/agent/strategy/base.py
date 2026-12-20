@@ -11,7 +11,7 @@ SEVERITY = {"violated": 0, "uncertain": 1, "satisfied": 2}
 class Action:
     kind: str
     constraint_id: str = ""
-    instruction: str = ""
+    instruction: str = ""  # Legacy suggestion only; never an execution command.
     reason: str = ""
 
 
@@ -20,6 +20,22 @@ class Decider:
 
     def choose(self, ws, verdicts, diagnoses=None) -> Action:
         raise NotImplementedError
+
+
+def choose_repair(decider, ws, vector, diagnoses):
+    """Only reliable image defects may become edit targets."""
+    from ...verifier.observation import repair_target
+    from ...core.errors import HarnessError
+    rows = vector.to_dicts()
+    actionable = [v for v in rows if v["state"] == "satisfied" or repair_target(v)]
+    if any(v["state"] != "satisfied" for v in rows) and not any(repair_target(v) for v in rows):
+        raise HarnessError("No reliable image-repair target", "unreliable_target_feedback")
+    action = decider.choose(ws, actionable, diagnoses)
+    if not isinstance(action, Action):
+        raise TypeError(f"Invalid repair action: {action!r}")
+    if action.kind == "edit" and action.constraint_id not in {v["constraint_id"] for v in rows if repair_target(v)}:
+        raise HarnessError("Unreliable edit target", "unreliable_target_feedback")
+    return action
 
 
 def rank_blocking(verdicts, constraints):

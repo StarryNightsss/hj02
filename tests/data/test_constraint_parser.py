@@ -12,7 +12,7 @@ from src.data.spatial import SpatialSourceError
     ("look", "looking at", "at", "box"), ("run", "running after", "after", "box"),
     ("play", "playing with", "with", "box"), ("hold", "holding", None, "box"), ("jump", "jumping", None, "")])
 def test_action_relation_survives_binding_render_and_freeze(verb, phrase, relation, obj):
-    from src.agent.modules.parse import freeze
+    from src.data.constraints import freeze
     row = {"type": "action", "subject": "cats", "subject_id": "e1", "params": {"action": verb, "object": obj}}
     objects = [{"label": "cat", "count": 3}] + ([{"label": "box", "count": 1}] if obj else [])
     parser = Parser(FakeChat(objects=objects, action=[row]))
@@ -36,6 +36,18 @@ def test_action_relation_does_not_silently_lose_or_invent_source_roles(defect):
         prompt += " and a cat jumping through a box"
     with pytest.raises(ValueError, match="action"):
         Parser(FakeChat(objects=[{"label": "cat", "count": 1}, {"label": "box", "count": 1}], action=[row])).parse(prompt)
+
+
+def test_unsupported_action_relation_is_dropped_not_fatal():
+    row = {"type": "action", "subject": "cat",
+           "params": {"action": "chase", "object": "horse", "action_relation": "in front of"}}
+    objects = [{"label": "cat", "count": 3}, {"label": "horse", "count": 4}, {"label": "violin", "count": 4}]
+    relations = [{"subject": "horse", "relation": "in_front_of", "reference": "violin"}]
+    parser = Parser(FakeChat(objects=objects, relations=relations, action=[row]))
+    cs = parser.parse("three striped cats chasing four horses in front of four wooden violins")
+    action = next(c for c in cs if c.type is Type.ACTION)
+    assert action.action_relation is None
+    assert action.action_verb == "chase" and action.action_object == "horse"
 
 
 @pytest.mark.parametrize("phrase,relation", [("behind", "behind"), ("in front of", "in_front_of"),
@@ -64,6 +76,21 @@ def test_spatial_source_excludes_inferred_extra_without_losing_explicit_requirem
     rejected = parser.last_trace["spatial_source"]["rejected"]
     assert len(rejected) == 1 and rejected[0]["constraint"]["params"]["relation"] == "in_front_of"
     assert len(parser.last_trace["requests"][2]["response"]["constraints"]) == 2
+
+
+def test_spatial_source_drops_extra_role_sharing_the_same_relation():
+    """ge2_0533: 'koalas on top of a umbrella' is explicit; 'raccoons above umbrella' is inferred."""
+    chat = FakeChat(
+        objects=[{"label": "raccoon", "count": 6}, {"label": "koala", "count": 2},
+                 {"label": "umbrella", "count": 1}],
+        relations=[{"subject": "raccoon", "relation": "above", "reference": "umbrella"},
+                   {"subject": "koala", "relation": "above", "reference": "umbrella"}])
+    parser = Parser(chat)
+    cs = parser.parse("six raccoons playing with two koalas on top of an umbrella")
+    spatial = [c for c in cs if c.type is Type.SPATIAL]
+    assert [c.subject for c in spatial] == ["koala"]
+    rejected = parser.last_trace["spatial_source"]["rejected"]
+    assert len(rejected) == 1 and rejected[0]["constraint"]["subject"] == "raccoon"
 
 
 @pytest.mark.parametrize("defect", ["reversed", "missing", "invented_quote", "partial_quote", "negated"])
@@ -220,3 +247,81 @@ def test_parser_without_chat_failure_raises():
 def test_mock_parser_returns_fixed():
     cs = FakeParser().parse("anything")
     assert cs[0].id == "c1"
+
+
+def test_attribute_without_prompt_source_is_dropped():
+    chat = FakeChat(objects=[{"label": "umbrella", "count": 1}],
+                    attributes=[{"subject": "umbrella", "params": {"attr": "color", "value": "white"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a umbrella")
+    assert not [c for c in cs if c.type is Type.ATTRIBUTE]
+    assert parser.last_trace["attribute_source"]["rejected"][0]["reason"] == "no_explicit_source_value"
+
+
+def test_attribute_keeps_spelling_variant_that_appears_in_prompt():
+    chat = FakeChat(objects=[{"label": "table", "count": 1}],
+                    attributes=[{"subject": "table", "params": {"attr": "material", "value": "wood"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a wooden table")
+    assert [c.attr_value for c in cs if c.type is Type.ATTRIBUTE] == ["wood"]
+
+
+def test_attribute_value_must_be_near_its_subject():
+    chat = FakeChat(
+        objects=[{"label": "raccoon", "count": 6}, {"label": "koala", "count": 2},
+                 {"label": "umbrella", "count": 1}],
+        attributes=[{"subject": "raccoon", "params": {"attr": "material", "value": "stone"}},
+                    {"subject": "umbrella", "params": {"attr": "material", "value": "stone"}}],
+        relations=[{"subject": "koala", "relation": "above", "reference": "umbrella"}])
+    parser = Parser(chat)
+    cs = parser.parse("six stone raccoons playing with two koalas on top of a umbrella")
+    assert [c.subject for c in cs if c.type is Type.ATTRIBUTE] == ["raccoon"]
+    assert parser.last_trace["attribute_source"]["rejected"][0]["subject"] == "umbrella"
+
+
+def test_missing_count_falls_back_to_prompt_numeral():
+    chat = FakeChat(objects=[{"label": "raccoon"}])
+    parser = Parser(chat)
+    cs = parser.parse("six stone raccoons")
+    exact = [c for c in cs if c.type is Type.COUNT and c.mode == "exact"]
+    assert exact and exact[0].target_n == 6
+    assert parser.last_trace["count_source"][0]["fixed"] == 6
+
+
+def test_missing_count_without_prompt_numeral_is_recorded():
+    chat = FakeChat(objects=[{"label": "raccoon"}])
+    parser = Parser(chat)
+    parser.parse("raccoons everywhere")
+    assert parser.last_trace["count_source"][0]["fixed"] is None
+
+
+def test_attribute_fallback_recovers_lexicon_word_next_to_entity():
+    chat = FakeChat(objects=[{"label": "chair", "count": 1}], attributes=[])
+    parser = Parser(chat)
+    cs = parser.parse("a plastic chair")
+    attrs = [c for c in cs if c.type is Type.ATTRIBUTE]
+    assert len(attrs) == 1
+    assert attrs[0].subject == "chair"
+    assert attrs[0].attr_kind == "material" and attrs[0].attr_value == "plastic"
+    assert parser.last_trace["attribute_fallback"]
+
+
+def test_attribute_fallback_does_not_duplicate_llm_attribute():
+    chat = FakeChat(objects=[{"label": "chair", "count": 1}],
+                    attributes=[{"subject": "chair", "params": {"attr": "material", "value": "plastic"}}])
+    parser = Parser(chat)
+    cs = parser.parse("a plastic chair")
+    attrs = [c for c in cs if c.type is Type.ATTRIBUTE]
+    assert len(attrs) == 1
+    assert "attribute_fallback" not in parser.last_trace
+
+
+def test_pose_attribute_covered_by_action_is_dropped():
+    objects = [{"label": "cow", "count": 4}, {"label": "bird", "count": 1}]
+    actions = [{"type": "action", "subject": "cow", "params": {"action": "jump", "object": "bird"}}]
+    attributes = [{"subject": "cow", "params": {"attr": "pose", "value": "jumping"}}]
+    parser = Parser(FakeChat(objects=objects, attributes=attributes, action=actions))
+    cs = parser.parse("four wooden cows jumping over a red bird")
+    assert not [c for c in cs if c.type is Type.ATTRIBUTE and c.attr_kind == "pose"]
+    assert any(c.type is Type.ACTION and c.action_verb == "jump" for c in cs)
+    assert parser.last_trace["pose_action_dedupe"]

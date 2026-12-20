@@ -25,13 +25,20 @@ def test_run_direct_single_exec():
 
 def test_run_bestofn_budget():
     led = Ledger()
-    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 8, led)
+    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=999), "p", _cons(), 8, led)
     assert led.exec == 8 and led.calls == 8
     assert img and len(cands) == 8
 
 
+def test_bestofn_early_stops_on_first_accepted_candidate():
+    led = Ledger()
+    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 8, led)
+    assert img == "fake://img_3" and len(cands) == 3 and led.exec == 3
+    assert any(e.get("event") == "b1_early_stop" for e in led.events)
+
+
 def test_bestofn_returns_all_candidates():
-    _, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 4, Ledger())
+    _, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=999), "p", _cons(), 4, Ledger())
     assert [c["index"] for c in cands] == [1, 2, 3, 4]
     assert all(c["image"].startswith("fake://") for c in cands)
 
@@ -71,7 +78,7 @@ def test_retry_never_exceeds_budget():
     import src.baselines.baselines as B
     B.BACKOFF = 0
     gen, led = FlakyGen(fail_at=3), Ledger()
-    _, cands = run_bestofn(gen, FakeJudge(ok_every=3), "p", _cons(), 8, led)
+    _, cands = run_bestofn(gen, FakeJudge(ok_every=999), "p", _cons(), 8, led)
     assert len(cands) == 7
     assert led.exec == gen.calls == 8
 
@@ -131,7 +138,7 @@ def test_bestofn_keeps_verified_candidate_when_later_judge_fails():
     class Judge:
         def verify(self, image, constraints):
             if image == "fake://img_1":
-                return [Verdict("c1", State.SAT)]
+                return [Verdict("c1", State.VIO)]
             raise ValueError("later judge returned malformed JSON")
     image, candidates = run_bestofn(FakeGenerator(), Judge(), "one cat", [c], 2, Ledger())
     assert image == "fake://img_1" and len(candidates) == 2

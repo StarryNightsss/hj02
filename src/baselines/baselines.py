@@ -53,7 +53,8 @@ def run_direct(gen, prompt, ledger):
 
 
 def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=None):
-    """B1：在 n 次图像请求尝试内选择可靠候选；后续失败不丢弃历史结果。"""
+    """B1：最多 n 次图像请求尝试内选择可靠候选；一旦出现完整判定且全部 satisfied
+    的候选立即停止采样（提前结束），后续失败不丢弃历史结果。"""
     gen = bind_executor(gen, ledger, n)
     cands = []
     while gen.remaining:
@@ -62,7 +63,7 @@ def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=Non
             if cands:
                 break
             raise HarnessError(str(err), err.code)
-        verdicts, verified = [], False
+        verdicts, verified, accepted = [], False, False
         try:
             verdicts = VerificationService(judge, ledger).verify(img, constraints)
         except Exception as exc:
@@ -72,6 +73,7 @@ def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=Non
             validation = assess(constraints, verdicts)
             if validation.complete and not protocol_blocked(verdicts):
                 verified = True
+                accepted = validation.accepted
             else:
                 ledger.record("candidate_unverified", image=img, reason=validation.reason)
         sat = sum(1 for v in verdicts if v.state is State.SAT)
@@ -80,6 +82,9 @@ def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=Non
             quality = quality_reviewer.review(img)
         cands.append({"index": len(cands) + 1, "image": img, "verdicts": verdicts, "satisfied": sat,
                       "quality": quality, "verified": verified})
+        if accepted:
+            ledger.record("b1_early_stop", image=img, index=len(cands))
+            break
 
     if not cands:
         raise HarnessError("没有生成的可用候选", "verify_failed")

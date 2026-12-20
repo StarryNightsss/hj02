@@ -28,7 +28,7 @@ def test_all_four_methods_share_frozen_task_and_valid_artifacts(tmp_path):
         rows = load_trajectories(directory)
         runs[method] = rows
         assert rows[0]["accepted"] and not check_trajectory(rows[0])
-        assert rows[0]["ledger"]["exec"] == (2 if method == "b1" else 1)
+        assert rows[0]["ledger"]["exec"] == 1
         assert rows[0]["parse_trace"]["status"] == "prepared"
         assert (Path(directory) / "meta.json").exists()
     for method in ("b0", "rule", "loop"):

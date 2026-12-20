@@ -1,10 +1,8 @@
 # 生图流程图
 
-四种方法共享同一份冻结约束。PNG 由 mermaid 渲染，源文件为同名 .mmd。
+四种方法各自的完整流程（约束解析等公共步骤写在每张图里）。PNG 由 mermaid 渲染，源文件为同名 .mmd。
 
-## common_prepare
-
-![common_prepare](common_prepare.png)
+> 图中只画策略流程。所有图像/判定调用都有失败重试，失败尝试也计入图像预算（工程细节不展开）。
 
 ## b0
 

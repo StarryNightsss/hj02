@@ -1,7 +1,6 @@
 flowchart TD
-    A["任务：prompt + 冻结约束"] --> B["账本；图像预算 = 1"]
-    B --> C["generate(prompt)<br/>失败自动重试（失败也计预算）"]
-    C -->|失败且无图| D["stop = error"]
-    C -->|成功| E["VLM 判官逐条判定<br/>satisfied / violated / uncertain"]
-    E --> F["记录 round 0（kind=b0）"]
-    F --> G["final_selection：全部 satisfied 才 accepted"]
+    A["原始 prompt"] --> B["约束解析：四路 LLM 提取<br/>objects / attributes / spatial / actions<br/>+ 确定性展开与兜底"]
+    B --> C["冻结约束 c1..cn"]
+    C --> D["生成：用原始 prompt 生成 1 张图"]
+    D --> E["逐条判定"]
+    E --> F["final_selection：全部 satisfied 才 accepted"]

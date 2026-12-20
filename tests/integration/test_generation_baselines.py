@@ -30,6 +30,26 @@ def test_run_bestofn_budget():
     assert img and len(cands) == 8
 
 
+def test_bestofn_stops_at_first_fully_accepted_candidate():
+    ledger = Ledger()
+    img, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 8,
+                            ledger, stop_on_success=True)
+    assert ledger.exec == ledger.calls == 3 and len(cands) == 3
+    assert img == cands[-1]["image"]
+    assert any(e["event"] == "baseline_early_stop" for e in ledger.events)
+
+
+def test_bestofn_early_stop_still_uses_full_cap_without_success():
+    class NeverSatisfied:
+        def verify(self, image, constraints):
+            return [Verdict("c1", State.VIO)]
+    ledger = Ledger()
+    _, cands = run_bestofn(FakeGenerator(), NeverSatisfied(), "p", _cons(), 3,
+                          ledger, stop_on_success=True)
+    assert ledger.exec == 3 and len(cands) == 3
+    assert not any(e["event"] == "baseline_early_stop" for e in ledger.events)
+
+
 def test_bestofn_returns_all_candidates():
     _, cands = run_bestofn(FakeGenerator(), FakeJudge(ok_every=3), "p", _cons(), 4, Ledger())
     assert [c["index"] for c in cands] == [1, 2, 3, 4]
@@ -142,4 +162,4 @@ def test_baseline_judge_retries_are_not_multiplied(monkeypatch):
     c = Constraint("c1", Type.COUNT, "one cat", "cat", {"mode": "exact", "n": 1})
     with pytest.raises(HarnessError):
         run_bestofn(FakeGenerator(), VLMJudge(vision), "one cat", [c], 1, Ledger())
-    assert vision.calls == 3, f"Expected one retry policy (3 attempts); observed {vision.calls}"
+    assert vision.calls == 2, f"Expected one retry policy (2 attempts); observed {vision.calls}"

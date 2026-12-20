@@ -19,6 +19,36 @@ def _attribute_without_state():
     return c, {"constraint_id": c.id, "observation": observation}
 
 
+@pytest.mark.parametrize("check_state,expected", [("supported", State.SAT),
+    ("contradicted", State.VIO), ("unclear", State.UNC)])
+def test_redundant_facts_tag_keeps_actual_attribute_judgment(check_state, expected):
+    c, row = _attribute_without_state()
+    row["observation"]["decision_mode"] = "facts"
+    row["observation"]["checks"][0]["state"] = check_state
+    original = deepcopy(row)
+    v = parse_output({"verdicts": [row]}, [c], True)[0]
+    assert v.state == expected
+    assert "decision_mode" not in v.observation
+    assert any(x.get("reason") == "redundant_mode_on_check_report" for x in v.corrections)
+    assert row == original
+
+
+@pytest.mark.parametrize("problem", ["facts", "wrong_binding", "missing_checks"])
+def test_facts_tag_does_not_hide_invalid_attribute_evidence(problem):
+    c, row = _attribute_without_state()
+    obs = row["observation"]
+    obs["decision_mode"] = "facts"
+    if problem == "facts":
+        obs["facts"] = {"subject_direction": "left"}
+    elif problem == "wrong_binding":
+        obs["participants"]["subject"]["entity"] = "wrong"
+    else:
+        del obs["checks"]
+    v = parse_output({"verdicts": [row]}, [c], True)[0]
+    assert v.state is State.UNC and v.observation_status == "invalid"
+    assert not any(x.get("reason") == "redundant_mode_on_check_report" for x in v.corrections)
+
+
 def test_object_free_action_does_not_require_an_invented_relation():
     cs, raw = _pose_reuse_pair()
     c = Constraint("action", Type.ACTION, "jump", "subject", {"action": "jump", "action_relation": None}, "e1")

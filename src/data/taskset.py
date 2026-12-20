@@ -90,7 +90,7 @@ def prepare_taskset(items, parser, output, *, config=None, data_path=None):
                 "completed": sum(row["status"] == "completed" for row in tasks),
                 "tasks_sha256": digest_file(output / "tasks.jsonl"),
                 "parse_traces_sha256": digest_file(output / "parse_traces.jsonl"),
-                "parser_config": redact((config or {}).get("judge", {})),
+                "parser_config": redact((config or {}).get("parser", (config or {}).get("judge", {}))),
                 "provenance": collect_provenance(data_path, ids)}
     manifest["taskset_sha256"] = digest_json(manifest)
     (output / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

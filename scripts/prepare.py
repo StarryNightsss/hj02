@@ -27,7 +27,7 @@ def main(argv=None):
              else load_jsonl(data_path, args.limit))
     cfg = load(args.config)
     output = root("data/prepared", args.taskset)
-    manifest = prepare_taskset(items, Parser(build_chat(cfg)), output, config=cfg, data_path=data_path)
+    manifest = prepare_taskset(items, Parser(build_chat(cfg, "parser")), output, config=cfg, data_path=data_path)
     print(f"prepared: {output}; completed={manifest['completed']}/{manifest['task_count']}")
 
 

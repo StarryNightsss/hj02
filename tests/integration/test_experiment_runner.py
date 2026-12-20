@@ -11,10 +11,12 @@ from tests.support import one_count_constraint_list
 from tools.checkrun import check_trajectory
 
 
-def test_all_four_methods_share_frozen_task_and_valid_artifacts(tmp_path):
+@pytest.mark.parametrize("early_stop", [False, True])
+def test_all_four_methods_share_frozen_task_and_valid_artifacts(tmp_path, early_stop):
     taskset = tmp_path / "set"
     prepare_taskset([{"id": "shared", "prompt": "one cat"}], FakeParser(one_count_constraint_list()), taskset)
     cfg = load()
+    cfg["baseline"]["stop_on_success"] = early_stop
     cfg["agent"]["budget"] = cfg["baseline"]["n"] = 2
     cfg["runs"]["dir"] = str(tmp_path / "runs")
     class NoParseChat:
@@ -28,7 +30,7 @@ def test_all_four_methods_share_frozen_task_and_valid_artifacts(tmp_path):
         rows = load_trajectories(directory)
         runs[method] = rows
         assert rows[0]["accepted"] and not check_trajectory(rows[0])
-        assert rows[0]["ledger"]["exec"] == (2 if method == "b1" else 1)
+        assert rows[0]["ledger"]["exec"] == (2 if method == "b1" and not early_stop else 1)
         assert rows[0]["parse_trace"]["status"] == "prepared"
         assert (Path(directory) / "meta.json").exists()
     for method in ("b0", "rule", "loop"):

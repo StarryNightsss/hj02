@@ -1,7 +1,7 @@
 data:
   dev_size: 100
   test_size: 200
-  seed: 2026
+  seed: 1337177162
 
 generator:
   provider: seedream     # seedream（火山，已验证 doubao-seedream-5-0-flash-260915）| qwenimage（阿里，已验证可用）
@@ -12,11 +12,27 @@ generator:
   watermark: false
 
 judge:
-  provider: dashscope    # dashscope | volcengine
+  provider: deepseek    # dashscope | volcengine | zhipu | deepseek
+  model: "deepseek-v4-flash" # official compatibility alias; log actual returned model
+  endpoint: "https://api.deepseek.com"
+  temperature: 0
+  thinking: enabled
+  supports_json_mode: true
+  vision_output: json     # DeepSeek official JSON Output constrains message.content
+  max_tokens: 32768
+  format_repair_retries: 1
+
+parser:
+  provider: dashscope
   model: "qwen3-vl-plus"
   endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
   temperature: 0
-  format_repair_retries: 1
+
+director:
+  provider: dashscope
+  model: "qwen3-vl-plus"
+  endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
+  temperature: 0
 
 agent:
   local_edit:
@@ -42,6 +58,7 @@ agent:
     no_diagnose: false
 
 baseline:
+  stop_on_success: true   # B1: stop at first fully accepted candidate
   n: 8                   # best-of-N，与 agent 预算对齐
 
 runs:

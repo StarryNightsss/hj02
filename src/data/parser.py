@@ -25,7 +25,7 @@ ATTRIBUTE_SKILL = ("extract", "attribute")
 SPATIAL_SKILL = ("extract", "spatial")
 ACTION_SKILL = ("extract", "action")
 
-RETRY = 2
+RETRY = 1
 BACKOFF = 1.5
 
 # LLM 有时会产出「有个属性但值是未知」的条目，这些不该变成约束

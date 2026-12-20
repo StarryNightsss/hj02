@@ -1,0 +1,5 @@
+[parse] extracting constraints
+[verify] round=1 satisfied=9/10 blocking=['c10'] regressed=['c10']
+[verify] round=2 satisfied=9/10 blocking=['c10'] regressed=['c10']
+[verify] round=3 satisfied=9/10 blocking=['c7'] regressed=['c7']
+done: D:\cuhk\AIMS5701\hj02\outputs/runs\20261220-203909_loop_s1337177162_ten_ge2_0671

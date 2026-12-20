@@ -9,6 +9,7 @@ def experiment_protocol(cfg, taskset_sha256, method):
     provenance = collect_provenance()
     common = {"version": 1, "taskset_sha256": taskset_sha256,
               "generator": redact(dict(cfg.generator)), "judge": redact(dict(cfg.judge)),
+              "director": redact(dict(cfg.get("director", cfg.judge))),
               "quality": dict(cfg.agent.get("quality", {})),
               "local_edit_execution_version": 2,
               "image_budget_unit": "request_attempt_including_failed_retry",
@@ -16,6 +17,8 @@ def experiment_protocol(cfg, taskset_sha256, method):
               "skills_sha256": provenance["skills_sha256"],
               "source_sha256": provenance["source_sha256"]}
     return {"common": common, "common_sha256": digest_json(common), "method": method,
+            "baseline_sampling": ("until_success_or_budget" if cfg.baseline.get("stop_on_success", False)
+                                  else "fixed_budget") if method == "b1" else None,
             "editing_policy": settings(cfg.agent.get("local_edit", {})),
             "image_budget": 1 if method == "b0" else int(cfg.agent.budget)}
 

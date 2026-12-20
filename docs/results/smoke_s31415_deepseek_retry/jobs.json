@@ -1,0 +1,218 @@
+[
+  {
+    "method": "loop",
+    "id": "ge2_0111",
+    "prior_run": "outputs\\runs\\20261220-161648_loop_s31415_deepseek",
+    "prior_stop_reason": "verify_failed",
+    "exp": "loop_s31415_ds_retry_ge2_0111",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0111",
+      "--exp",
+      "loop_s31415_ds_retry_ge2_0111"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 22.86,
+    "run_directories": [
+      "outputs\\runs\\20261220-175138_loop_s31415_ds_retry_ge2_0111"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0486",
+    "prior_run": "outputs\\runs\\20261220-161648_loop_s31415_deepseek",
+    "prior_stop_reason": "verify_failed",
+    "exp": "loop_s31415_ds_retry_ge2_0486",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0486",
+      "--exp",
+      "loop_s31415_ds_retry_ge2_0486"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 28.16,
+    "run_directories": [
+      "outputs\\runs\\20261220-175200_loop_s31415_ds_retry_ge2_0486"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0486",
+    "prior_run": "outputs\\runs\\20261220-162015_rule_s31415_deepseek",
+    "prior_stop_reason": "observation_invalid",
+    "exp": "rule_s31415_ds_retry_ge2_0486",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0486",
+      "--exp",
+      "rule_s31415_ds_retry_ge2_0486"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 112.41,
+    "run_directories": [
+      "outputs\\runs\\20261220-175229_rule_s31415_ds_retry_ge2_0486"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0111",
+    "prior_run": "outputs\\runs\\20261220-163632_b0_s31415_deepseek",
+    "prior_stop_reason": "error",
+    "exp": "b0_s31415_ds_retry_ge2_0111",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0111",
+      "--exp",
+      "b0_s31415_ds_retry_ge2_0111"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 22.41,
+    "run_directories": [
+      "outputs\\runs\\20261220-175421_b0_s31415_ds_retry_ge2_0111"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0223",
+    "prior_run": "outputs\\runs\\20261220-163632_b0_s31415_deepseek",
+    "prior_stop_reason": "error",
+    "exp": "b0_s31415_ds_retry_ge2_0223",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0223",
+      "--exp",
+      "b0_s31415_ds_retry_ge2_0223"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 23.53,
+    "run_directories": [
+      "outputs\\runs\\20261220-175443_b0_s31415_ds_retry_ge2_0223"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0302",
+    "prior_run": "outputs\\runs\\20261220-163632_b0_s31415_deepseek",
+    "prior_stop_reason": "b0_done",
+    "exp": "b0_s31415_ds_retry_ge2_0302",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0302",
+      "--exp",
+      "b0_s31415_ds_retry_ge2_0302"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 44.81,
+    "run_directories": [
+      "outputs\\runs\\20261220-175507_b0_s31415_ds_retry_ge2_0302"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0310",
+    "prior_run": "outputs\\runs\\20261220-163632_b0_s31415_deepseek",
+    "prior_stop_reason": "b0_done",
+    "exp": "b0_s31415_ds_retry_ge2_0310",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0310",
+      "--exp",
+      "b0_s31415_ds_retry_ge2_0310"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 18.86,
+    "run_directories": [
+      "outputs\\runs\\20261220-175552_b0_s31415_ds_retry_ge2_0310"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0486",
+    "prior_run": "outputs\\runs\\20261220-163632_b0_s31415_deepseek",
+    "prior_stop_reason": "error",
+    "exp": "b0_s31415_ds_retry_ge2_0486",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0486",
+      "--exp",
+      "b0_s31415_ds_retry_ge2_0486"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 76.92,
+    "run_directories": [
+      "outputs\\runs\\20261220-175611_b0_s31415_ds_retry_ge2_0486"
+    ]
+  }
+]

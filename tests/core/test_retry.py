@@ -27,3 +27,21 @@ def test_terminal_failure_never_retries(error):
     with pytest.raises(type(error)):
         retry_call(fail)
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("recover", [False, True])
+def test_stream_failure_gets_only_one_retry(monkeypatch, recover):
+    from requests.exceptions import ChunkedEncodingError
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    calls = []
+    def request():
+        calls.append(1)
+        if recover and len(calls) == 2:
+            return "ok"
+        raise ChunkedEncodingError("connection interrupted")
+    if recover:
+        assert retry_call(request) == "ok"
+    else:
+        with pytest.raises(ChunkedEncodingError):
+            retry_call(request)
+    assert len(calls) == 2

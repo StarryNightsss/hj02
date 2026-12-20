@@ -80,7 +80,7 @@ def test_restoration_keeps_image_feedback_and_budget_consistent(tmp_path, recove
     assert ws.stop_reason == "budget_exhausted" and ws.ledger.exec == budget
     assert ws.final_image == ws.current_feedback["image"] == "fake://img_1"
     assert not ws.accepted and ws.final_verdicts
-    assert judge.calls == budget + (2 if recovery == "unverified" else 0)  # 恢复缓存不额外判图。
+    assert judge.calls == budget + (1 if recovery == "unverified" else 0)  # 恢复缓存不额外判图。
     assert any(e["event"] == "image_restored" for e in ws.ledger.events)
     if recovery == "unverified":
         assert any(e["event"] == "candidate_unverified" for e in ws.ledger.events)

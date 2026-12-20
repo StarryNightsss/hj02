@@ -1,6 +1,6 @@
 """B0 / B1 基线。
 
-两个基线都必须严格消耗预定的图像调用次数：
+两个基线的图像调用必须服从预定上限；B1可配置成功即停：
 重试只补失败的那一次，不从头上重跑，否则实际花费会超过预算，
 和 agent 的等预算对比就失真了。
 """
@@ -15,7 +15,7 @@ from ..verifier.observation import protocol_blocked
 from ..verifier.state import State
 from ..verifier.service import VerificationService
 
-RETRY = 2
+RETRY = 1
 BACKOFF = 1.5
 
 
@@ -52,7 +52,7 @@ def run_direct(gen, prompt, ledger):
     return img
 
 
-def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=None):
+def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=None, *, stop_on_success=False):
     """B1：在 n 次图像请求尝试内选择可靠候选；后续失败不丢弃历史结果。"""
     gen = bind_executor(gen, ledger, n)
     cands = []
@@ -76,6 +76,10 @@ def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=Non
         quality = quality_reviewer.review(img) if quality_reviewer else {"status": "not_evaluated"}
         cands.append({"index": len(cands) + 1, "image": img, "verdicts": verdicts, "satisfied": sat,
                       "quality": quality})
+        if stop_on_success and validation.accepted:
+            ledger.record("baseline_early_stop", reason="all_constraints_satisfied", limit=n,
+                          used=ledger.exec, candidate_index=len(cands))
+            return img, cands
 
     if not cands:
         raise HarnessError("没有完整判定的可用候选", "verify_failed")

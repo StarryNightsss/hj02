@@ -4,6 +4,8 @@ import re
 
 import requests
 
+from .report_repair import ReportError, parse_report
+
 HINT = {
     401: "API key 无效或没读到（检查 config/.env、key 是否填对）",
     403: "key 有效，但账号/业务空间没有这个模型的调用权限 —— 去厂商控制台开通模型，并检查 key 的授权范围",
@@ -74,10 +76,20 @@ def load_json(text):
 class Chat:
     records_calls = True
 
-    def __init__(self, base_url, api_key, model, temperature=0, ledger=None):
+    def __init__(self, base_url, api_key, model, temperature=0, ledger=None, *, thinking=None,
+                 supports_json_mode=True, vision_output="json", max_tokens=None):
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.key, self.model, self.temperature = api_key, model, temperature
         self.ledger = ledger
+        self.thinking = thinking
+        self.supports_json_mode = supports_json_mode
+        if vision_output not in {"json", "tool"}:
+            raise ValueError("vision_output must be json or tool")
+        self.vision_output = vision_output
+        self.last_response = None
+        if max_tokens is not None and (type(max_tokens) is not int or max_tokens < 1):
+            raise ValueError("max_tokens must be a positive integer")
+        self.max_tokens = max_tokens
 
     def _charge(self, usage):
         if self.ledger is not None:
@@ -90,17 +102,31 @@ class Chat:
                 else:
                     self.ledger.token_usage_complete = False
 
-    def complete(self, messages, json_mode=False):
+    def complete(self, messages, json_mode=False, *, tools=None):
+        self.last_response = None
         if self.ledger is not None:
             self.ledger.add_call()
         body = {"model": self.model, "temperature": self.temperature, "messages": messages}
-        if json_mode:
+        if self.max_tokens is not None:
+            body["max_tokens"] = self.max_tokens
+        if self.thinking is not None:
+            body["thinking"] = {"type": self.thinking}
+        if json_mode and self.supports_json_mode:
             body["response_format"] = {"type": "json_object"}
+        if tools is not None:
+            body.update(tools=tools, tool_choice="auto", stream=False)
         try:
             r = requests.post(self.url, headers={"Authorization": f"Bearer {self.key}"}, json=body, timeout=180)
             raise_for_status(r)
             data = r.json()
-            return data["choices"][0]["message"]["content"], data.get("usage", {})
+            choice = data["choices"][0]
+            message = choice["message"]
+            self.last_response = {"model": data.get("model"), "finish_reason": choice.get("finish_reason"),
+                                  "content": message.get("content"),
+                                  "tool_calls": message.get("tool_calls") or []}
+            if message.get("refusal"):
+                self.last_response["refusal"] = message["refusal"]
+            return message.get("content"), data.get("usage", {})
         except Exception:
             if self.ledger is not None:
                 self.ledger.token_usage_complete = False
@@ -114,28 +140,118 @@ class Chat:
         return load_json(content)
 
     def vision_json(self, text, image_url):
+        return self._vision_json(text, image_url, require_report=False)
+
+    def vision_report_json(self, text, image_url):
+        return self._vision_json(text, image_url, require_report=True)
+
+    def _vision_json(self, text, image_url, *, require_report):
         from .images import as_image_ref
         image_url = as_image_ref(image_url)
         msg = [{"role": "user", "content": [
             {"type": "text", "text": text},
             {"type": "image_url", "image_url": {"url": image_url}}]}]
+        if require_report and self.vision_output == "json":
+            msg.insert(0, {"role": "system", "content": (
+                "Return exactly one JSON object with a top-level verdicts array. "
+                "Every array element must contain constraint_id and observation. "
+                "Never use constraint IDs as property names or nest one verdict inside another. "
+                "Follow the user's observation protocol; report only image evidence. "
+                "Use concise evidence, double-quoted strings, no comments, no trailing commas, "
+                "no Markdown and no simulated tool calls.")})
+        if self.vision_output == "tool":
+            msg.insert(0, {"role": "system", "content": (
+                "Submit your image observations by calling submit_judgment exactly once. "
+                "The report JSON described in the user message is the function arguments. "
+                "Do not simulate tool calls in text. This function only records your report; "
+                "no external action or follow-up response is needed.")})
+            content, usage = self.complete(msg, tools=[JUDGMENT_TOOL])
+            self._charge(usage)
+            self._check_report_finish(tool=True)
+            calls = (self.last_response or {}).get("tool_calls", [])
+            if (not isinstance(calls, list) or len(calls) != 1 or not isinstance(calls[0], dict)
+                    or not isinstance(calls[0].get("function"), dict)
+                    or calls[0]["function"].get("name") != "submit_judgment"):
+                raise ReportError("invalid_tool_call", "Expected exactly one submit_judgment tool call")
+            return self._parse_report(calls[0]["function"].get("arguments"), "argument_repair")
         content, usage = self.complete(msg, True)
         self._charge(usage)
-        return load_json(content)
+        if require_report:
+            self._check_report_finish()
+        return self._parse_report(content, "report_repair") if require_report else load_json(content)
+
+    def _check_report_finish(self, *, tool=False):
+        metadata = self.last_response or {}
+        finish = metadata.get("finish_reason")
+        if metadata.get("refusal") or finish == "content_filter":
+            raise ReportError("refusal", "Judge refused the request", repairable=False)
+        allowed = {"stop", "tool_calls"} if tool else {"stop", None}
+        if finish not in allowed:
+            raise ReportError("incomplete_response", "Incomplete judgment response: " + str(finish))
+
+    def _parse_report(self, text, metadata_key):
+        try:
+            report, repair = parse_report(text)
+        except ReportError as exc:
+            if self.last_response is not None:
+                self.last_response[metadata_key] = {"policy": "report_local_v1", "status": "rejected",
+                                                   "error_code": exc.code}
+            raise
+        if repair:
+            if self.last_response is not None:
+                self.last_response[metadata_key] = repair
+            if self.ledger is not None:
+                self.ledger.record("judge_arguments_repaired", policy=repair["policy"],
+                                   edit_count=repair["edit_count"])
+        return report
 
 
 VOLC_BASE = "https://ark.cn-beijing.volces.com/api/v3"
 
+JUDGMENT_TOOL = {"type": "function", "function": {
+    "name": "submit_judgment", "description": "Record all image observations in one report.",
+    "parameters": {"type": "object", "properties": {"verdicts": {
+        "type": "array", "minItems": 1, "items": {"type": "object", "properties": {
+            "constraint_id": {"type": "string"},
+            "observation": {"type": "object", "description": (
+                "Follow the supplied protocol. Count: decision_mode=observe. "
+                "Pursuit actions only: decision_mode=facts. Attribute and spatial: "
+                "participants and checks; omit decision_mode and facts."),
+                            "additionalProperties": True}},
+            "required": ["constraint_id", "observation"], "additionalProperties": False}}},
+        "required": ["verdicts"], "additionalProperties": False}}}
 
-def build_chat(cfg):
-    provider = cfg.judge.provider
+
+def chat_config(cfg, role="judge"):
+    """Legacy configs share judge settings; explicit roles are independent."""
+    return cfg.get(role, cfg["judge"])
+
+
+def build_chat(cfg, role="judge"):
+    settings = chat_config(cfg, role)
+    provider = settings["provider"]
     if provider == "dashscope":
-        base = cfg.judge.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        base = settings.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1"
         return Chat(base, _require_key("DASHSCOPE_API_KEY", provider),
-                    cfg.judge.model, cfg.judge.temperature)
+                    settings["model"], settings.get("temperature", 0))
     if provider == "volcengine":
         return Chat(VOLC_BASE, _require_key("VOLC_ARK_API_KEY", provider),
-                    cfg.judge.model, cfg.judge.temperature)
+                    settings["model"], settings.get("temperature", 0))
+    if provider == "zhipu":
+        base = settings.get("endpoint") or "https://open.bigmodel.cn/api/paas/v4"
+        return Chat(base, _require_key("ZHIPU_API_KEY", provider),
+                    settings["model"], settings.get("temperature", 0),
+                    thinking=settings.get("thinking", "disabled"),
+                    supports_json_mode=settings.get("supports_json_mode", False),
+                    vision_output=settings.get("vision_output", "json"))
+    if provider == "deepseek":
+        base = settings.get("endpoint") or "https://api.deepseek.com"
+        return Chat(base, _require_key("DEEPSEEK_API_KEY", provider),
+                    settings["model"], settings.get("temperature", 0),
+                    thinking=settings.get("thinking", "enabled"),
+                    supports_json_mode=settings.get("supports_json_mode", True),
+                    vision_output=settings.get("vision_output", "json"),
+                    max_tokens=settings.get("max_tokens"))
     raise ValueError(f"未知 judge provider: {provider}")
 
 

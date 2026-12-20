@@ -1,0 +1,158 @@
+{
+  "mode": "crop_composite",
+  "requested_mode": "auto",
+  "executed_mode": "local",
+  "parent_image": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/de248668c21514cb515f635e23e13c273cd814788139967797120/Image/2131743882/021797769931887418dc372c31e32e536f515bc41512c866842ed.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=REDACTED&X-Tos-Date=20261220T123223Z&X-Tos-Expires=86400&X-Tos-Signature=REDACTED&X-Tos-SignedHeaders=host",
+  "parent_pixel_sha256": "778252f8b9366e312a7a42ddac2bfda000eb5d617c81a3b21a94ceacb7e04f35",
+  "source_size": [
+    2816,
+    1584
+  ],
+  "context_xyxy": [
+    0,
+    34,
+    2816,
+    488
+  ],
+  "editable_xyxy": [
+    [
+      56,
+      110,
+      536,
+      412
+    ],
+    [
+      535,
+      110,
+      986,
+      412
+    ],
+    [
+      985,
+      110,
+      1437,
+      412
+    ],
+    [
+      1436,
+      110,
+      1887,
+      412
+    ],
+    [
+      1886,
+      110,
+      2338,
+      412
+    ],
+    [
+      2337,
+      110,
+      2788,
+      412
+    ]
+  ],
+  "protected_xyxy": [
+    [
+      168,
+      934,
+      2760,
+      1521
+    ],
+    [
+      168,
+      982,
+      845,
+      1489
+    ],
+    [
+      788,
+      982,
+      1465,
+      1505
+    ],
+    [
+      957,
+      491,
+      1831,
+      951
+    ],
+    [
+      1408,
+      966,
+      2084,
+      1489
+    ],
+    [
+      2027,
+      966,
+      2732,
+      1489
+    ]
+  ],
+  "instance_ids": [],
+  "operation": "clarify_property",
+  "mask_source": "validated_reported_rectangles",
+  "crop_boxes": [
+    [
+      0.019886363636363636,
+      0.16740088105726872,
+      0.1903409090909091,
+      0.8325991189427313
+    ],
+    [
+      0.18998579545454544,
+      0.16740088105726872,
+      0.35014204545454547,
+      0.8325991189427313
+    ],
+    [
+      0.3497869318181818,
+      0.16740088105726872,
+      0.5102982954545454,
+      0.8325991189427313
+    ],
+    [
+      0.5099431818181818,
+      0.16740088105726872,
+      0.6700994318181818,
+      0.8325991189427313
+    ],
+    [
+      0.6697443181818182,
+      0.16740088105726872,
+      0.8302556818181818,
+      0.8325991189427313
+    ],
+    [
+      0.8299005681818182,
+      0.16740088105726872,
+      0.9900568181818182,
+      0.8325991189427313
+    ]
+  ],
+  "mask_fraction": 0.1849693669651056,
+  "status": "rejected",
+  "settings": {
+    "mode": "auto",
+    "padding": 0.25,
+    "max_mask_fraction": 0.45,
+    "max_context_error": 0.04,
+    "aspect_tolerance": 0.015,
+    "min_context_fraction": 0.2,
+    "feather_pixels": 2
+  },
+  "effective_feather_pixels": 2,
+  "artifacts": {
+    "parent": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\parent.png",
+    "context": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\context.png",
+    "mask": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\mask.png",
+    "support": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\support.png",
+    "raw_candidate": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\raw_candidate.png",
+    "candidate": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\candidate.png",
+    "composite": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\local_edits\\7ae0a63f33d341f2a77509c1855cd1fc\\composite.png"
+  },
+  "executed_instruction": "This is a context crop, not the full scene. Keep its aspect ratio, camera, framing, object outlines and positions unchanged. Change only the material of car to wooden. The selected regions use normalized [left,top,right,bottom] crop coordinates: [[0.019886363636363636, 0.16740088105726872, 0.1903409090909091, 0.8325991189427313], [0.18998579545454544, 0.16740088105726872, 0.35014204545454547, 0.8325991189427313], [0.3497869318181818, 0.16740088105726872, 0.5102982954545454, 0.8325991189427313], [0.5099431818181818, 0.16740088105726872, 0.6700994318181818, 0.8325991189427313], [0.6697443181818182, 0.16740088105726872, 0.8302556818181818, 0.8325991189427313], [0.8299005681818182, 0.16740088105726872, 0.9900568181818182, 0.8325991189427313]]. Do not add objects or alter any unselected region. Preserve other properties and all other instances. Do not draw boxes, annotations, borders or text. Return the same view and composition.",
+  "error_code": "ProxyError",
+  "error": "HTTPSConnectionPool(host='ark.cn-beijing.volces.com', port=443): Max retries exceeded with url: /api/v3/images/generations (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))"
+}

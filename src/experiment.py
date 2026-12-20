@@ -25,6 +25,9 @@ def run_task(item, method, cfg, gen, judge, chat, outdir, protocol, *, initial_i
     ledger = Ledger()
     if chat is not None and hasattr(chat, "ledger"):
         chat.ledger = ledger
+    judge_chat = getattr(judge, "chat", None)
+    if judge_chat is not None and hasattr(judge_chat, "ledger"):
+        judge_chat.ledger = ledger
     constraints = constraints_from_record(item) if item["status"] == "completed" else ()
     metadata = {"taskset_sha256": protocol["common"]["taskset_sha256"],
                 "experiment_protocol": protocol, "constraints_sha256": item["constraints_sha256"]}
@@ -56,7 +59,8 @@ def run_task(item, method, cfg, gen, judge, chat, outdir, protocol, *, initial_i
                 ws.rounds.append(Round(0, image, [v.to_dict() for v in verdicts],
                                        {"kind": "b0"}, quality=quality.review(image)))
             else:
-                image, candidates = run_bestofn(gen, judge, ws.prompt, constraints, ws.budget, ledger, quality)
+                image, candidates = run_bestofn(gen, judge, ws.prompt, constraints, ws.budget, ledger, quality,
+                    stop_on_success=cfg.baseline.get("stop_on_success", False))
                 ws.final_image = image
                 ws.rounds = [Round(index, c["image"], [v.to_dict() for v in c["verdicts"]],
                                    {"kind": "candidate"}, quality=c["quality"])
@@ -108,8 +112,8 @@ def run_experiment(cfg, taskset, method, experiment, *, limit=0, task_id=None, g
     cfg["agent"]["mode"] = method if method in {"rule", "loop"} else "loop"
     protocol = experiment_protocol(cfg, manifest["taskset_sha256"], method)
     if backends is None:
-        chat = build_chat(cfg)
-        gen, judge = build_generator(cfg, cfg.generator.provider), VLMJudge(chat, format_repair_retries=cfg.judge.get("format_repair_retries", 0))
+        chat = build_chat(cfg, "director")
+        gen, judge = build_generator(cfg, cfg.generator.provider), VLMJudge(build_chat(cfg), format_repair_retries=cfg.judge.get("format_repair_retries", 0))
     else:
         gen, judge, chat = backends
     outdir = make_run_dir(root(cfg.runs.dir), experiment)

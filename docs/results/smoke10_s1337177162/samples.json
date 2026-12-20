@@ -1,0 +1,388 @@
+[
+  {
+    "id": "ge2_0612",
+    "prompt": "six checkered backpacks in front of seven sparkling croissants, and two guitars",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many backpacks are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the backpacks checkered?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any backpacks in the image?"
+      },
+      {
+        "type": "spatial",
+        "text": "Are the backpacks in front of the croissants?"
+      },
+      {
+        "type": "count",
+        "text": "How many croissants are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the croissants sparkling?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any croissants in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many guitars are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any guitars in the image?"
+      }
+    ],
+    "atom_count": 9
+  },
+  {
+    "id": "ge2_0254",
+    "prompt": "three guitars and two brown suitcases",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many guitars are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any guitars in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many suitcases are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the suitcases brown?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any suitcases in the image?"
+      }
+    ],
+    "atom_count": 5
+  },
+  {
+    "id": "ge2_0571",
+    "prompt": "a wooden flamingo behind five clocks, and three wooden toys",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many flamingos are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the flamingo wooden?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any flamingos in the image?"
+      },
+      {
+        "type": "spatial",
+        "text": "Is the flamingo behind the clocks?"
+      },
+      {
+        "type": "count",
+        "text": "How many clocks are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any clocks in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many toys are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the toys wooden?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any toys in the image?"
+      }
+    ],
+    "atom_count": 8
+  },
+  {
+    "id": "ge2_0457",
+    "prompt": "six trumpets and a blue clock and three wooden cars",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many trumpets are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any trumpets in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many clocks are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the clock blue?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any clocks in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many cars are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the cars wooden?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any cars in the image?"
+      }
+    ],
+    "atom_count": 7
+  },
+  {
+    "id": "ge2_0274",
+    "prompt": "a glass bagel behind a sparkling horse",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many bagels are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the bagel glass?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any bagels in the image?"
+      },
+      {
+        "type": "spatial",
+        "text": "Is the bagel behind the horse?"
+      },
+      {
+        "type": "count",
+        "text": "How many horses are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the horse sparkling?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any horses in the image?"
+      }
+    ],
+    "atom_count": 5
+  },
+  {
+    "id": "ge2_0113",
+    "prompt": "a candle and six striped koalas",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many candles are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any candles in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many koalas are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the koalas striped?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any koalas in the image?"
+      }
+    ],
+    "atom_count": 4
+  },
+  {
+    "id": "ge2_0361",
+    "prompt": "a cat, and a blue clock to the left of a brown elephant",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many cats are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any cats in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many clocks are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the clock blue?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any clocks in the image?"
+      },
+      {
+        "type": "spatial",
+        "text": "Is the clock to the left of the elephant?"
+      },
+      {
+        "type": "count",
+        "text": "How many elephants are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the elephant brown?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any elephants in the image?"
+      }
+    ],
+    "atom_count": 6
+  },
+  {
+    "id": "ge2_0671",
+    "prompt": "a sheep jumping over four checkered cows under six wooden cars",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many sheeps are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any sheeps in the image?"
+      },
+      {
+        "type": "action",
+        "text": "Is the sheep jumping over the cows?"
+      },
+      {
+        "type": "count",
+        "text": "How many cows are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the cows checkered?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any cows in the image?"
+      },
+      {
+        "type": "spatial",
+        "text": "Are the cows under the cars?"
+      },
+      {
+        "type": "count",
+        "text": "How many cars are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the cars wooden?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any cars in the image?"
+      }
+    ],
+    "atom_count": 9
+  },
+  {
+    "id": "ge2_0332",
+    "prompt": "six croissants and a red pig and a green raccoon",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many croissants are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any croissants in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many pigs are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the pig red?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any pigs in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many raccoons are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the raccoon green?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any raccoons in the image?"
+      }
+    ],
+    "atom_count": 6
+  },
+  {
+    "id": "ge2_0592",
+    "prompt": "three trucks under a blue monkey, and seven spotted cows",
+    "atoms": [
+      {
+        "type": "count",
+        "text": "How many trucks are in the image?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any trucks in the image?"
+      },
+      {
+        "type": "spatial",
+        "text": "Are the trucks under the monkey?"
+      },
+      {
+        "type": "count",
+        "text": "How many monkeys are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Is the monkey blue?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any monkeys in the image?"
+      },
+      {
+        "type": "count",
+        "text": "How many cows are in the image?"
+      },
+      {
+        "type": "attribute",
+        "text": "Are the cows spotted?"
+      },
+      {
+        "type": "count",
+        "text": "Are there any cows in the image?"
+      }
+    ],
+    "atom_count": 8
+  }
+]

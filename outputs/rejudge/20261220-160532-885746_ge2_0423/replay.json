@@ -1,0 +1,681 @@
+{
+  "kind": "offline_replay",
+  "source": "result.json",
+  "new_api_calls": 0,
+  "verdicts": [
+    {
+      "constraint_id": "c1",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "decision_mode": "observe",
+        "entity": "e1",
+        "scope": "complete",
+        "instances": [
+          {
+            "id": "i1",
+            "location": "前景中央",
+            "identifiable": true,
+            "bbox": [
+              0.27,
+              0.49,
+              0.67,
+              0.94
+            ],
+            "visual_evidence": "中央前景有一个可辨的环形甜甜圈主体，表面覆盖蓝色糖霜并可见中心孔洞",
+            "integrity": "distinct"
+          }
+        ],
+        "ambiguous": false,
+        "structure": {
+          "state": "coherent",
+          "evidence": "可见一个完整甜甜圈主体，蓝色糖霜、环状侧面和中心孔洞相互对应，未见无法归属的额外部件"
+        },
+        "observed_count": 1,
+        "expected_count": 1,
+        "mode": "exact",
+        "grounding_status": "validated",
+        "decision_source": "program_from_enumeration"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 1,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c2",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "decision_mode": "observe",
+        "entity": "e1",
+        "scope": "complete",
+        "instances": [
+          {
+            "id": "i1",
+            "location": "前景中央",
+            "identifiable": true,
+            "bbox": [
+              0.27,
+              0.49,
+              0.67,
+              0.94
+            ],
+            "visual_evidence": "中央前景有一个可辨的环形甜甜圈主体，表面覆盖蓝色糖霜并可见中心孔洞",
+            "integrity": "distinct"
+          }
+        ],
+        "ambiguous": false,
+        "structure": {
+          "state": "coherent",
+          "evidence": "可见一个完整甜甜圈主体，蓝色糖霜、环状侧面和中心孔洞相互对应，未见无法归属的额外部件"
+        },
+        "observed_count": 1,
+        "expected_count": 1,
+        "mode": "exist",
+        "grounding_status": "validated",
+        "decision_source": "program_from_enumeration",
+        "shared_from": "c1"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c1",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c3",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "decision_mode": "observe",
+        "entity": "e2",
+        "scope": "complete",
+        "instances": [
+          {
+            "id": "i1",
+            "location": "画面左侧",
+            "identifiable": true,
+            "bbox": [
+              0.04,
+              0.21,
+              0.42,
+              0.74
+            ],
+            "visual_evidence": "左侧有一辆完整自行车，可见前后轮、车架、车把、坐垫和踏板",
+            "integrity": "distinct"
+          }
+        ],
+        "ambiguous": false,
+        "structure": {
+          "state": "coherent",
+          "evidence": "一辆自行车的前后轮、车架、车把和坐垫关系完整对应，未见另一独立自行车或无法归属部件"
+        },
+        "observed_count": 1,
+        "expected_count": 1,
+        "mode": "exact",
+        "grounding_status": "validated",
+        "decision_source": "program_from_enumeration"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 1,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c4",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "decision_mode": "observe",
+        "entity": "e2",
+        "scope": "complete",
+        "instances": [
+          {
+            "id": "i1",
+            "location": "画面左侧",
+            "identifiable": true,
+            "bbox": [
+              0.04,
+              0.21,
+              0.42,
+              0.74
+            ],
+            "visual_evidence": "左侧有一辆完整自行车，可见前后轮、车架、车把、坐垫和踏板",
+            "integrity": "distinct"
+          }
+        ],
+        "ambiguous": false,
+        "structure": {
+          "state": "coherent",
+          "evidence": "一辆自行车的前后轮、车架、车把和坐垫关系完整对应，未见另一独立自行车或无法归属部件"
+        },
+        "observed_count": 1,
+        "expected_count": 1,
+        "mode": "exist",
+        "grounding_status": "validated",
+        "decision_source": "program_from_enumeration",
+        "shared_from": "c3"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c3",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c5",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "decision_mode": "observe",
+        "entity": "e3",
+        "scope": "complete",
+        "instances": [
+          {
+            "id": "i1",
+            "location": "右侧椅群左前",
+            "identifiable": true,
+            "bbox": [
+              0.49,
+              0.33,
+              0.62,
+              0.64
+            ],
+            "visual_evidence": "透明椅靠背与座面可辨，下部被前景甜甜圈局部遮挡，仍可确认是独立椅子",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i2",
+            "location": "右侧椅群左后",
+            "identifiable": true,
+            "bbox": [
+              0.59,
+              0.29,
+              0.69,
+              0.58
+            ],
+            "visual_evidence": "位于左前椅右后方的透明椅，靠背轮廓完整可辨",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i3",
+            "location": "右侧椅群中前",
+            "identifiable": true,
+            "bbox": [
+              0.65,
+              0.35,
+              0.77,
+              0.74
+            ],
+            "visual_evidence": "中间前排透明椅，靠背、座面及向下延伸的椅腿清晰可见",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i4",
+            "location": "右侧椅群中后",
+            "identifiable": true,
+            "bbox": [
+              0.7,
+              0.3,
+              0.81,
+              0.64
+            ],
+            "visual_evidence": "位于中前椅后方的透明椅，靠背和侧边轮廓可辨",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i5",
+            "location": "右侧椅群右前",
+            "identifiable": true,
+            "bbox": [
+              0.75,
+              0.36,
+              0.93,
+              0.83
+            ],
+            "visual_evidence": "最右前排透明椅，靠背、座面和向下伸至地面的椅腿完整可见",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i6",
+            "location": "右侧椅群右后",
+            "identifiable": true,
+            "bbox": [
+              0.83,
+              0.32,
+              0.96,
+              0.7
+            ],
+            "visual_evidence": "位于右前椅后方的透明椅，靠背与细椅腿轮廓可辨",
+            "integrity": "distinct"
+          }
+        ],
+        "ambiguous": false,
+        "structure": {
+          "state": "coherent",
+          "evidence": "右侧可辨六把独立透明椅，分为前后两排且每把均有对应靠背、座面和椅腿；透明材质造成视觉重叠，但各椅轮廓与支撑部件仍可分别归属"
+        },
+        "observed_count": 6,
+        "expected_count": 6,
+        "mode": "exact",
+        "grounding_status": "validated",
+        "decision_source": "program_from_enumeration"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "observed_count",
+          "before": null,
+          "after": 6,
+          "reason": "enumeration_length"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c6",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "decision_mode": "observe",
+        "entity": "e3",
+        "scope": "complete",
+        "instances": [
+          {
+            "id": "i1",
+            "location": "右侧椅群左前",
+            "identifiable": true,
+            "bbox": [
+              0.49,
+              0.33,
+              0.62,
+              0.64
+            ],
+            "visual_evidence": "透明椅靠背与座面可辨，下部被前景甜甜圈局部遮挡，仍可确认是独立椅子",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i2",
+            "location": "右侧椅群左后",
+            "identifiable": true,
+            "bbox": [
+              0.59,
+              0.29,
+              0.69,
+              0.58
+            ],
+            "visual_evidence": "位于左前椅右后方的透明椅，靠背轮廓完整可辨",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i3",
+            "location": "右侧椅群中前",
+            "identifiable": true,
+            "bbox": [
+              0.65,
+              0.35,
+              0.77,
+              0.74
+            ],
+            "visual_evidence": "中间前排透明椅，靠背、座面及向下延伸的椅腿清晰可见",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i4",
+            "location": "右侧椅群中后",
+            "identifiable": true,
+            "bbox": [
+              0.7,
+              0.3,
+              0.81,
+              0.64
+            ],
+            "visual_evidence": "位于中前椅后方的透明椅，靠背和侧边轮廓可辨",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i5",
+            "location": "右侧椅群右前",
+            "identifiable": true,
+            "bbox": [
+              0.75,
+              0.36,
+              0.93,
+              0.83
+            ],
+            "visual_evidence": "最右前排透明椅，靠背、座面和向下伸至地面的椅腿完整可见",
+            "integrity": "distinct"
+          },
+          {
+            "id": "i6",
+            "location": "右侧椅群右后",
+            "identifiable": true,
+            "bbox": [
+              0.83,
+              0.32,
+              0.96,
+              0.7
+            ],
+            "visual_evidence": "位于右前椅后方的透明椅，靠背与细椅腿轮廓可辨",
+            "integrity": "distinct"
+          }
+        ],
+        "ambiguous": false,
+        "structure": {
+          "state": "coherent",
+          "evidence": "右侧可辨六把独立透明椅，分为前后两排且每把均有对应靠背、座面和椅腿；透明材质造成视觉重叠，但各椅轮廓与支撑部件仍可分别归属"
+        },
+        "observed_count": 6,
+        "expected_count": 1,
+        "mode": "exist",
+        "grounding_status": "validated",
+        "decision_source": "program_from_enumeration",
+        "shared_from": "c5"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "source_constraint_id",
+          "before": null,
+          "after": "c5",
+          "reason": "unique_entity_inventory"
+        },
+        {
+          "reason": "program_from_enumeration",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c7",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "participants": {
+          "subject": {
+            "entity": "e1",
+            "bbox": [
+              0.27,
+              0.49,
+              0.67,
+              0.94
+            ],
+            "visual_evidence": "中央巨型甜甜圈表面覆盖大面积蓝色糖霜，主体主色明确",
+            "integrity": "distinct"
+          }
+        },
+        "checks": [
+          {
+            "key": "property",
+            "state": "supported",
+            "evidence": "甜甜圈顶部及侧面覆盖大面积明亮蓝色糖霜，构成明确主色，仅下方露出少量浅棕色面团",
+            "basis": [
+              "visible_property"
+            ],
+            "anchors": [
+              "subject"
+            ],
+            "required": true
+          }
+        ],
+        "grounding_status": "validated",
+        "decision_source": "program_from_validated_checks"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "decision_mode",
+          "before": "facts",
+          "after": null,
+          "reason": "redundant_mode_on_check_report"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c8",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "participants": {
+          "subject": {
+            "entity": "e3",
+            "bbox": [
+              0.49,
+              0.29,
+              0.96,
+              0.83
+            ],
+            "visual_evidence": "右侧六把可辨椅子均为无色透明，背景与地面可透过椅背、座面和椅腿看到",
+            "integrity": "distinct"
+          }
+        },
+        "checks": [
+          {
+            "key": "property",
+            "state": "supported",
+            "evidence": "所有椅子的靠背、座面和椅腿均呈无色通透状态，后方背景可透过椅体看见，符合玻璃的透明材质特征",
+            "basis": [
+              "visible_property"
+            ],
+            "anchors": [
+              "subject"
+            ],
+            "required": true
+          }
+        ],
+        "grounding_status": "validated",
+        "decision_source": "program_from_validated_checks"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "decision_mode",
+          "before": "facts",
+          "after": null,
+          "reason": "redundant_mode_on_check_report"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    },
+    {
+      "constraint_id": "c9",
+      "state": "satisfied",
+      "evidence": "",
+      "score": 1.0,
+      "region": "",
+      "observation": {
+        "protocol": "grounded-v2",
+        "participants": {
+          "subject": {
+            "entity": "e2",
+            "bbox": [
+              0.04,
+              0.21,
+              0.42,
+              0.74
+            ],
+            "visual_evidence": "画面左侧一辆完整自行车，前后轮和车架可辨",
+            "integrity": "distinct"
+          },
+          "reference": {
+            "entity": "e3",
+            "bbox": [
+              0.49,
+              0.29,
+              0.96,
+              0.83
+            ],
+            "visual_evidence": "画面右侧由六把透明椅组成的椅群",
+            "integrity": "distinct"
+          }
+        },
+        "checks": [
+          {
+            "key": "roles",
+            "state": "supported",
+            "basis": [
+              "role_assignment"
+            ],
+            "anchors": [
+              "subject",
+              "reference"
+            ],
+            "evidence": "Reported entity IDs match frozen role bindings; not independent pixel confirmation.",
+            "required": true
+          },
+          {
+            "key": "relation",
+            "state": "supported",
+            "evidence": "自行车整体位于画面左侧，六把椅子集中在画面右侧，二者水平范围分离明显，自行车的质心位于椅群质心左侧",
+            "basis": [
+              "relative_layout"
+            ],
+            "anchors": [
+              "subject",
+              "reference"
+            ],
+            "required": true
+          }
+        ],
+        "grounding_status": "validated",
+        "decision_source": "program_from_validated_checks"
+      },
+      "observation_status": "validated",
+      "issues": [],
+      "corrections": [
+        {
+          "kind": "normalization",
+          "field": "decision_mode",
+          "before": "facts",
+          "after": null,
+          "reason": "redundant_mode_on_check_report"
+        },
+        {
+          "kind": "normalization",
+          "field": "checks.roles",
+          "before": null,
+          "after": {
+            "key": "[REDACTED]",
+            "state": "supported",
+            "basis": [
+              "role_assignment"
+            ],
+            "anchors": [
+              "subject",
+              "reference"
+            ],
+            "evidence": "Reported entity IDs match frozen role bindings; not independent pixel confirmation."
+          },
+          "reason": "checked_entity_bindings"
+        },
+        {
+          "reason": "missing_state_from_validated_checks",
+          "before": null,
+          "after": "satisfied"
+        }
+      ],
+      "state_provided": false
+    }
+  ]
+}

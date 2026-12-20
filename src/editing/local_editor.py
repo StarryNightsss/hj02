@@ -10,6 +10,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 import uuid
+from copy import deepcopy
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 import requests
@@ -134,6 +135,68 @@ class LocalEditor:
         instruction = self._instruction(target, regions)
         receipt["executed_instruction"] = instruction
         checkpoint()
+        return self._execute_prepared(receipt, manifest, source, crop, mask, support)
+
+    def resume_edit(self, manifest, target, parent, observation, *, validate_only=False):
+        """Replay a failed transport request, retaining the same crop and instruction."""
+        from .regions import Regions
+        manifest = Path(manifest).resolve()
+        receipt = json.loads(manifest.read_text(encoding="utf-8"))
+        transport = {"Timeout", "TimeoutError", "ReadTimeout", "ConnectTimeout", "ConnectionError",
+                     "ProxyError", "SSLError", "ChunkedEncodingError", "ContentDecodingError"}
+        if (receipt.get("mode") != "crop_composite" or receipt.get("status") != "rejected"
+                or receipt.get("error_code") not in transport or receipt.get("settings") != self.config):
+            raise HarnessError("Receipt is not a compatible failed transport edit", "invalid_resume")
+        files = receipt["artifacts"]
+        if any(Path(files[name]).resolve().parent != manifest.parent
+               for name in ("parent", "context", "mask", "support")):
+            raise HarnessError("Receipt artifacts are outside the saved edit folder", "invalid_resume")
+        source, crop = load_image(files["parent"]), load_image(files["context"])
+        if pixel_digest(source) != receipt["parent_pixel_sha256"]:
+            raise HarnessError("Saved local parent changed", "invalid_resume")
+        if pixel_digest(load_image(parent.image)) != pixel_digest(source):
+            raise HarnessError("Checkpoint parent differs from local receipt", "invalid_resume")
+        plan = ({"operation": "adjust_count", "scope": {"instance_ids": receipt["instance_ids"]}}
+                if receipt["operation"] == "remove_instances" else None)
+        regions = resolve_regions(parent.image, parent, target, observation, plan, source.size,
+                                  self.config["padding"])
+        saved = Regions(tuple(receipt["context_xyxy"]), tuple(map(tuple, receipt["editable_xyxy"])),
+                        tuple(map(tuple, receipt["protected_xyxy"])), tuple(receipt["instance_ids"]),
+                        receipt["operation"])
+        if regions != saved or self._instruction(target, regions) != receipt["executed_instruction"]:
+            raise HarnessError("Edit geometry or instruction no longer matches", "invalid_resume")
+        if pixel_digest(crop) != pixel_digest(source.crop(regions.context)):
+            raise HarnessError("Saved context crop changed", "invalid_resume")
+        feather = 0 if regions.operation == "remove_instances" else self.config["feather_pixels"]
+        mask, support = make_mask(source.size, regions, feather)
+        for key, expected in (("mask", mask), ("support", support)):
+            with Image.open(files[key]) as actual:
+                if actual.size != expected.size or actual.convert("L").tobytes() != expected.tobytes():
+                    raise HarnessError("Saved mask changed", "invalid_resume")
+        if validate_only:
+            return {"validated": True, "context_size": list(crop.size),
+                    "instruction_length": len(receipt["executed_instruction"])}
+        self.directory.mkdir(parents=True, exist_ok=True)
+        folder = self.directory / uuid.uuid4().hex
+        folder.mkdir()
+        receipt = deepcopy(receipt)
+        receipt.update(status="prepared", resumed_from=str(manifest),
+                       prior_error=receipt.pop("error", ""), prior_error_code=receipt.pop("error_code", ""))
+        receipt["parent_image"] = parent.image
+        receipt["artifacts"] = {name: str((folder / f"{name}.png").resolve()) for name in files}
+        for name, image in (("parent", source), ("context", crop), ("mask", mask), ("support", support)):
+            image.save(receipt["artifacts"][name])
+        new_manifest = folder / "receipt.json"
+        new_manifest.write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
+        return self._execute_prepared(receipt, new_manifest, source, crop, mask, support)
+
+    def _execute_prepared(self, receipt, manifest, source, crop, mask, support):
+        cfg, files = self.config, receipt["artifacts"]
+        context = tuple(receipt["context_xyxy"])
+        context_mask = ImageChops.invert(support.crop(context))
+        instruction = receipt["executed_instruction"]
+        def checkpoint():
+            manifest.write_text(json.dumps(receipt, ensure_ascii=False, indent=2), encoding="utf-8")
         ledger = getattr(self.executor, "ledger", None)
         try:
             # ImageExecutor.edit owns the single paid attempt. No extra wrapper.
@@ -155,7 +218,7 @@ class LocalEditor:
             if context_error > cfg["max_context_error"]:
                 raise HarnessError("Edited crop changed preserved context", "local_context_changed")
             layer = source.copy()
-            layer.paste(candidate, regions.context[:2])
+            layer.paste(candidate, context[:2])
             composite = Image.composite(layer, source, mask)
             outside = ImageChops.invert(support)
             delta = ImageChops.difference(source, composite)

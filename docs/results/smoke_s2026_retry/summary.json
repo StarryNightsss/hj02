@@ -1,0 +1,184 @@
+[
+  {
+    "method": "loop",
+    "id": "ge2_0743",
+    "run": "outputs/runs/20261220-125148_loop_s2026_retry_ge2_0743",
+    "accepted": true,
+    "stop_reason": "accepted",
+    "ledger": {
+      "exec": 3,
+      "calls": 6,
+      "in_tokens": 85056,
+      "out_tokens": 9864,
+      "secs": 193.25,
+      "token_usage_complete": true
+    },
+    "selected_round": "round_2",
+    "normalized": 0,
+    "rejections": {},
+    "routes": [
+      {
+        "mode": "whole_image",
+        "fallback_reason": "explicit_whole",
+        "requested_mode": "whole",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "explicit_whole",
+        "requested_mode": "whole",
+        "executed_mode": "whole"
+      }
+    ],
+    "image_failures": [
+      {
+        "code": "local_region_unavailable",
+        "stage": "edit"
+      }
+    ],
+    "local_receipts": 0,
+    "final_local": "images/ge2_0743_r2.jpeg"
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0423",
+    "run": "outputs/runs/20261220-125502_loop_s2026_retry_ge2_0423",
+    "accepted": false,
+    "stop_reason": "budget_exhausted",
+    "ledger": {
+      "exec": 8,
+      "calls": 25,
+      "in_tokens": 265930,
+      "out_tokens": 31778,
+      "secs": 860.8,
+      "token_usage_complete": true
+    },
+    "selected_round": "round_0",
+    "normalized": 0,
+    "rejections": {
+      "edit_repeat": 1,
+      "invalid_edit_plan": 1,
+      "target_stalled": 3
+    },
+    "routes": [
+      {
+        "mode": "whole_image",
+        "fallback_reason": "explicit_whole",
+        "requested_mode": "whole",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "count_requires_addition_or_ambiguous_removal",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "count_requires_addition_or_ambiguous_removal",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "explicit_whole",
+        "requested_mode": "whole",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "explicit_whole",
+        "requested_mode": "whole",
+        "executed_mode": "whole"
+      }
+    ],
+    "image_failures": [
+      {
+        "code": "local_region_unavailable",
+        "stage": "edit"
+      },
+      {
+        "code": "timeout",
+        "stage": "edit"
+      }
+    ],
+    "local_receipts": 0,
+    "final_local": "images/ge2_0423_r0.jpeg"
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0743",
+    "run": "outputs/runs/20261220-130924_rule_s2026_retry_ge2_0743",
+    "accepted": true,
+    "stop_reason": "accepted",
+    "ledger": {
+      "exec": 3,
+      "calls": 3,
+      "in_tokens": 20064,
+      "out_tokens": 8486,
+      "secs": 191.47,
+      "token_usage_complete": true
+    },
+    "selected_round": "round_2",
+    "normalized": 0,
+    "rejections": {},
+    "routes": [
+      {
+        "mode": "whole_image",
+        "fallback_reason": "target_overlaps_protected_object",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "target_overlaps_protected_object",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      }
+    ],
+    "image_failures": [],
+    "local_receipts": 0,
+    "final_local": "images/ge2_0743_r2.jpeg"
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0423",
+    "run": "outputs/runs/20261220-131236_rule_s2026_retry_ge2_0423",
+    "accepted": true,
+    "stop_reason": "accepted",
+    "ledger": {
+      "exec": 4,
+      "calls": 6,
+      "in_tokens": 39649,
+      "out_tokens": 11124,
+      "secs": 352.57,
+      "token_usage_complete": true
+    },
+    "selected_round": "round_3",
+    "normalized": 0,
+    "rejections": {},
+    "routes": [
+      {
+        "mode": "whole_image",
+        "fallback_reason": "count_requires_addition_or_ambiguous_removal",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "target_overlaps_protected_object",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      },
+      {
+        "mode": "whole_image",
+        "fallback_reason": "count_requires_addition_or_ambiguous_removal",
+        "requested_mode": "auto",
+        "executed_mode": "whole"
+      }
+    ],
+    "image_failures": [],
+    "local_receipts": 0,
+    "final_local": "images/ge2_0423_r3.jpeg"
+  }
+]

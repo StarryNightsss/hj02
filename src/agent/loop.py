@@ -557,8 +557,12 @@ class AgentLoop:
                      "\"arguments\":{...}}]}。不需要再修就返回空 tool_calls 数组。"),
         }
         try:
-            out = self.chat.complete_json(
-                build_system_prompt(), json.dumps(payload, ensure_ascii=False))
+            system, user = build_system_prompt(), json.dumps(payload, ensure_ascii=False)
+            def attempt(number):
+                if ws is not None:
+                    ws.ledger.record("decision_request_attempt", attempt=number)
+            out = retry_call(lambda: self.chat.complete_json(system, user),
+                             stage="model_decision", attempts=2, on_attempt=attempt)
         except Exception as e:
             if ws is not None:
                 ws.errors.append(str(classify(e, stage="model_decision")))

@@ -1,0 +1,196 @@
+{
+  "tasks": [
+    {
+      "method": "loop",
+      "id": "ge2_0111",
+      "prior_stop_reason": "verify_failed",
+      "run": "outputs\\runs\\20261220-175138_loop_s31415_ds_retry_ge2_0111",
+      "accepted": false,
+      "stop_reason": "verify_failed",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5401,
+        "out_tokens": 1351,
+        "secs": 22.19,
+        "token_usage_complete": true
+      },
+      "errors": [
+        "[verify] parse_error: Expecting ',' delimiter: line 1 column 2104 (char 2103)"
+      ],
+      "blockers": []
+    },
+    {
+      "method": "loop",
+      "id": "ge2_0486",
+      "prior_stop_reason": "verify_failed",
+      "run": "outputs\\runs\\20261220-175200_loop_s31415_ds_retry_ge2_0486",
+      "accepted": false,
+      "stop_reason": "verify_failed",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5503,
+        "out_tokens": 3489,
+        "secs": 27.51,
+        "token_usage_complete": true
+      },
+      "errors": [
+        "[verify] parse_error: Expecting ',' delimiter: line 1 column 4719 (char 4718)"
+      ],
+      "blockers": []
+    },
+    {
+      "method": "rule",
+      "id": "ge2_0486",
+      "prior_stop_reason": "observation_invalid",
+      "run": "outputs\\runs\\20261220-175229_rule_s31415_ds_retry_ge2_0486",
+      "accepted": false,
+      "stop_reason": "verify_failed",
+      "ledger": {
+        "exec": 2,
+        "calls": 2,
+        "in_tokens": 11054,
+        "out_tokens": 22364,
+        "secs": 111.77,
+        "token_usage_complete": true
+      },
+      "errors": [
+        "[verify] parse_error: Expecting ',' delimiter: line 1 column 4509 (char 4508)"
+      ],
+      "blockers": [
+        {
+          "id": "c1",
+          "state": "violated",
+          "issues": []
+        },
+        {
+          "id": "c8",
+          "state": "uncertain",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "method": "b0",
+      "id": "ge2_0111",
+      "prior_stop_reason": "error",
+      "run": "outputs\\runs\\20261220-175421_b0_s31415_ds_retry_ge2_0111",
+      "accepted": false,
+      "stop_reason": "error",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5425,
+        "out_tokens": 1475,
+        "secs": 21.63,
+        "token_usage_complete": true
+      },
+      "errors": [
+        "[b0] parse_error: Expecting ',' delimiter: line 1 column 2147 (char 2146)"
+      ],
+      "blockers": []
+    },
+    {
+      "method": "b0",
+      "id": "ge2_0223",
+      "prior_stop_reason": "error",
+      "run": "outputs\\runs\\20261220-175443_b0_s31415_ds_retry_ge2_0223",
+      "accepted": true,
+      "stop_reason": "accepted",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5477,
+        "out_tokens": 2955,
+        "secs": 22.91,
+        "token_usage_complete": true
+      },
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "method": "b0",
+      "id": "ge2_0302",
+      "prior_stop_reason": "b0_done",
+      "run": "outputs\\runs\\20261220-175507_b0_s31415_ds_retry_ge2_0302",
+      "accepted": true,
+      "stop_reason": "accepted",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5666,
+        "out_tokens": 7282,
+        "secs": 44.19,
+        "token_usage_complete": true
+      },
+      "errors": [],
+      "blockers": []
+    },
+    {
+      "method": "b0",
+      "id": "ge2_0310",
+      "prior_stop_reason": "b0_done",
+      "run": "outputs\\runs\\20261220-175552_b0_s31415_ds_retry_ge2_0310",
+      "accepted": false,
+      "stop_reason": "b0_done",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5009,
+        "out_tokens": 2174,
+        "secs": 18.23,
+        "token_usage_complete": true
+      },
+      "errors": [],
+      "blockers": [
+        {
+          "id": "c3",
+          "state": "violated",
+          "issues": []
+        }
+      ]
+    },
+    {
+      "method": "b0",
+      "id": "ge2_0486",
+      "prior_stop_reason": "error",
+      "run": "outputs\\runs\\20261220-175611_b0_s31415_ds_retry_ge2_0486",
+      "accepted": false,
+      "stop_reason": "b0_done",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5494,
+        "out_tokens": 18696,
+        "secs": 76.29,
+        "token_usage_complete": true
+      },
+      "errors": [],
+      "blockers": [
+        {
+          "id": "c8",
+          "state": "uncertain",
+          "issues": []
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "exec": 9,
+    "calls": 9,
+    "in_tokens": 49029,
+    "out_tokens": 59786,
+    "secs": 344.72
+  },
+  "accepted": 2,
+  "task_count": 8,
+  "token_usage_complete": true,
+  "checkrun_failures": {},
+  "actual_models": [
+    "deepseek-flash"
+  ],
+  "job_status_counts": {
+    "completed": 8
+  }
+}

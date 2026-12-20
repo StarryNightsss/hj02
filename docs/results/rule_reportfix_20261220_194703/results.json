@@ -1,0 +1,40 @@
+{
+  "run": "outputs\\runs\\20261220-195141_rule_reportfix_20261220_194703",
+  "id": "ge2_0703",
+  "method": "rule",
+  "accepted": true,
+  "stop_reason": "accepted",
+  "final_satisfied": 10,
+  "constraint_count": 10,
+  "ledger": {
+    "exec": 1,
+    "calls": 2,
+    "in_tokens": 13285,
+    "out_tokens": 8843,
+    "secs": 42.15,
+    "token_usage_complete": true
+  },
+  "format_repair_targets": [
+    {
+      "constraint_id": "c9",
+      "issues": [
+        "incomplete_checks"
+      ],
+      "box_errors": []
+    },
+    {
+      "constraint_id": "c10",
+      "issues": [
+        "incomplete_checks"
+      ],
+      "box_errors": []
+    }
+  ],
+  "format_repair_resolved": true,
+  "format_repair_budget": {
+    "limit": 1,
+    "used": 1
+  },
+  "checkrun_errors": [],
+  "round_count": 1
+}

@@ -1,0 +1,121 @@
+{
+  "status": "interrupted_by_user_judge_change",
+  "seed": 31415,
+  "seed_scope": "dataset_split_only",
+  "taskset": "data/prepared/dev_s31415_glm54_v1",
+  "methods": [
+    "loop",
+    "rule",
+    "b1",
+    "b0"
+  ],
+  "tasks": [
+    {
+      "id": "ge2_0486",
+      "prompt": "five checkered lions jumping over a penguin, and two bagels"
+    },
+    {
+      "id": "ge2_0310",
+      "prompt": "five pink motorcycles and seven wooden raccoons"
+    },
+    {
+      "id": "ge2_0302",
+      "prompt": "a motorcycle behind a monkey behind a spotted bicycle"
+    },
+    {
+      "id": "ge2_0111",
+      "prompt": "a striped dog chasing a turtle"
+    },
+    {
+      "id": "ge2_0223",
+      "prompt": "a clock to the left of three glass pigs"
+    }
+  ],
+  "config": {
+    "data": {
+      "dev_size": 100,
+      "test_size": 200,
+      "seed": 31415
+    },
+    "generator": {
+      "provider": "seedream",
+      "model": "doubao-seedream-5-0-flash-260915",
+      "qwen_model": "qwen-image-3.0",
+      "qwen_endpoint": "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/api/v1",
+      "size": "2k",
+      "watermark": false
+    },
+    "judge": {
+      "provider": "zhipu",
+      "model": "glm-5.4",
+      "endpoint": "https://open.bigmodel.cn/api/paas/v4",
+      "temperature": 0,
+      "thinking": "enabled",
+      "supports_json_mode": true,
+      "vision_output": "tool",
+      "format_repair_retries": 1
+    },
+    "parser": {
+      "provider": "dashscope",
+      "model": "qwen3-vl-plus",
+      "endpoint": "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "temperature": 0
+    },
+    "director": {
+      "provider": "dashscope",
+      "model": "qwen3-vl-plus",
+      "endpoint": "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      "temperature": 0
+    },
+    "agent": {
+      "local_edit": {
+        "mode": "auto",
+        "padding": 0.25,
+        "max_mask_fraction": 0.45,
+        "max_context_error": 0.04,
+        "aspect_tolerance": 0.015,
+        "min_context_fraction": 0.2,
+        "feather_pixels": 2
+      },
+      "quality": {
+        "enabled": false,
+        "max_calls": 0
+      },
+      "max_model_turns": 12,
+      "target_strategy_patience": 2,
+      "max_branch_roots": 3,
+      "mode": "loop",
+      "budget": 8,
+      "max_rounds": 8,
+      "max_repair": 2,
+      "llm_diagnose": false,
+      "ablation": {
+        "no_diagnose": false
+      }
+    },
+    "baseline": {
+      "n": 8
+    },
+    "runs": {
+      "dir": "outputs/runs"
+    }
+  },
+  "commands": [
+    "python -m scripts.dataset",
+    "python -m scripts.prepare --taskset dev_s31415_glm54_v1 --split dev --limit 5",
+    "python -m tools.audit_extraction --taskset data/prepared/dev_s31415_glm54_v1 --processed data/processed/dev.jsonl",
+    "python -m scripts.run --taskset data/prepared/dev_s31415_glm54_v1 --method loop --exp loop_s31415_glm54",
+    "python -m scripts.run --taskset data/prepared/dev_s31415_glm54_v1 --method rule --exp rule_s31415_glm54",
+    "python -m scripts.run --taskset data/prepared/dev_s31415_glm54_v1 --method b1 --exp b1_s31415_glm54",
+    "python -m scripts.run --taskset data/prepared/dev_s31415_glm54_v1 --method b0 --exp b0_s31415_glm54"
+  ],
+  "completed_methods": [
+    "loop",
+    "rule"
+  ],
+  "incomplete_methods": [
+    "b1",
+    "b0"
+  ],
+  "interruption_note": "B1 process terminated before first trajectory checkpoint; in-flight usage is unknown and not included in saved trajectory totals. No automatic rerun."
+}

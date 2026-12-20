@@ -153,7 +153,7 @@ def volc_key():
 
 
 def compat_base(cfg):
-    return ((cfg.get("judge") or {}).get("endpoint")
+    return ((cfg.get("parser") or cfg.get("judge") or {}).get("endpoint")
             or "https://dashscope.aliyuncs.com/compatible-mode/v1").rstrip("/")
 
 
@@ -176,10 +176,19 @@ def check_judge(cfg):
     model = judge.get("model") or "qwen3-vl-plus"
     if provider == "volcengine":
         url, key = ARK + "/chat/completions", volc_key()
+    elif provider == "zhipu":
+        url = (judge.get("endpoint") or "https://open.bigmodel.cn/api/paas/v4").rstrip("/") + "/chat/completions"
+        key = os.environ.get("ZHIPU_API_KEY", "")
+    elif provider == "deepseek":
+        url = (judge.get("endpoint") or "https://api.deepseek.com").rstrip("/") + "/chat/completions"
+        key = os.environ.get("DEEPSEEK_API_KEY", "")
     else:
-        url, key = compat_base(cfg) + "/chat/completions", dashscope_key()
+        url = (judge.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1").rstrip("/") + "/chat/completions"
+        key = dashscope_key()
     body = {"model": model, "temperature": 0, "max_tokens": 16,
             "messages": [{"role": "user", "content": "Reply with exactly: ok"}]}
+    if provider in {"zhipu", "deepseek"}:
+        body["thinking"] = {"type": judge.get("thinking", "disabled")}
     status, payload = request("POST", url, key, body, timeout=120)
     text = ""
     if isinstance(payload, dict):
@@ -309,9 +318,10 @@ def main(argv=None) -> int:
     print("judge  : %s / %s @ %s" % (judge.get("provider"), judge.get("model"), judge.get("endpoint")))
     print("gen    : %s / %s (+ qwen: %s)" % (gen.get("provider"), gen.get("model"), gen.get("qwen_model")))
     dk, vk = dashscope_key(), volc_key()
-    print("\nkeys   : DASHSCOPE_API_KEY=%s, VOLC_ARK_API_KEY=%s"
-          % ("set len %d (%s...)" % (len(dk), dk[:6]) if dk else "MISSING",
-             "set len %d" % len(vk) if vk else "MISSING"))
+    print("\nkeys   : DASHSCOPE_API_KEY=%s, VOLC_ARK_API_KEY=%s, ZHIPU_API_KEY=%s, DEEPSEEK_API_KEY=%s"
+          % ("set" if dk else "MISSING", "set" if vk else "MISSING",
+             "set" if os.environ.get("ZHIPU_API_KEY", "").strip() else "MISSING",
+             "set" if os.environ.get("DEEPSEEK_API_KEY", "").strip() else "MISSING"))
 
     runners = {"models": check_models, "judge": check_judge, "image": check_image,
                "volc": check_volc, "sweep": check_sweep, "ark": check_ark}

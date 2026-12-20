@@ -124,6 +124,40 @@ def test_composite_changes_target_and_preserves_every_outside_pixel(tmp_path):
     assert save(result["image"], str(tmp_path / "final"), "copy").endswith(".png")
 
 
+def test_resume_replays_saved_local_request_and_keeps_original_receipt(tmp_path):
+    service, backend, ledger, source, c, v, parent = editor(tmp_path, "timeout")
+    with pytest.raises(TimeoutError):
+        service.execute(source, [c], [parent], c.id)
+    manifest = next((tmp_path / "edits").glob("*/receipt.json"))
+    original = manifest.read_bytes()
+    backend.behavior = "paint"
+    result = service.local.resume_edit(manifest, c, parent, v)
+    assert ledger.exec == len(backend.calls) == 2
+    assert backend.calls[0][2] == backend.calls[1][2]
+    assert pixel_digest(load_image(backend.calls[0][1])) == pixel_digest(load_image(backend.calls[1][1]))
+    assert manifest.read_bytes() == original
+    assert result["local_edit"]["outside_changed_pixels"] == 0
+    assert load_image(result["image"]).getpixel((60, 50)) != load_image(source).getpixel((60, 50))
+
+
+@pytest.mark.parametrize("artifact", ["parent", "context", "mask"])
+def test_resume_refuses_changed_local_artifacts_before_paid_call(tmp_path, artifact):
+    service, backend, ledger, source, c, v, parent = editor(tmp_path, "timeout")
+    with pytest.raises(TimeoutError):
+        service.execute(source, [c], [parent], c.id)
+    manifest = next((tmp_path / "edits").glob("*/receipt.json"))
+    receipt = json.loads(manifest.read_text(encoding="utf-8"))
+    path = receipt["artifacts"][artifact]
+    with Image.open(path) as saved:
+        changed = saved.copy()
+    changed.putpixel((0, 0), 123 if changed.mode == "L" else (123, 123, 123))
+    changed.save(path)
+    with pytest.raises(HarnessError) as error:
+        service.local.resume_edit(manifest, c, parent, v)
+    assert error.value.code == "invalid_resume"
+    assert ledger.exec == len(backend.calls) == 1
+
+
 @pytest.mark.parametrize("behavior,code", [("aspect", "local_geometry_changed"),
     ("context", "local_context_changed"), ("unchanged", "local_no_change")])
 def test_paid_bad_candidates_are_rejected_without_whole_image_fallback(tmp_path, behavior, code):

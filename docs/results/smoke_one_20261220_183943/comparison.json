@@ -1,0 +1,20 @@
+{
+  "baseline": "20261220-185917_b1_smoke_one_20261220_183943",
+  "comparisons": {
+    "20261220-185804_b0_smoke_one_20261220_183943": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 1
+    },
+    "20261220-190211_rule_smoke_one_20261220_183943": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 1
+    },
+    "20261220-190323_loop_smoke_one_20261220_183943": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 1
+    }
+  }
+}

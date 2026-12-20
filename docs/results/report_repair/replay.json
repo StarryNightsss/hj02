@@ -1,0 +1,121 @@
+{
+  "new_api_calls": 0,
+  "local_repaired": 13,
+  "model_repair_required": 1,
+  "attempts": [
+    {
+      "run": "20261220-161648_loop_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-161648_loop_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 1,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 1,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 2,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 3,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 2,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-163632_b0_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-175138_loop_s31415_ds_retry_ge2_0111",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-175200_loop_s31415_ds_retry_ge2_0486",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-175229_rule_s31415_ds_retry_ge2_0486",
+      "task": "ge2_0486",
+      "trace": 1,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-175421_b0_s31415_ds_retry_ge2_0111",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "local_repaired": true,
+      "policy": "closing_suffix_v1"
+    },
+    {
+      "run": "20261220-190211_rule_smoke_one_20261220_183943",
+      "task": "ge2_0703",
+      "trace": 1,
+      "attempt": 0,
+      "local_repaired": false,
+      "requires_model_repair": true,
+      "error_code": "invalid_json",
+      "detail": "Expecting property name enclosed in double quotes: line 1 column 1084 (char 1083)"
+    }
+  ]
+}

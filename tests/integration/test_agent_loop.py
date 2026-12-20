@@ -42,6 +42,30 @@ def test_system_prompt_loaded_from_skills():
     assert "generate" in text and "rollback" in text
 
 
+@pytest.mark.parametrize("failure", ["recover", "network", "format"])
+def test_decision_request_retries_network_once_only(monkeypatch, failure):
+    monkeypatch.setattr("src.core.retry.time.sleep", lambda _: None)
+    ws = _ws()
+    class Chat:
+        calls = 0
+        def complete_json(self, system, user):
+            self.calls += 1
+            if failure == "format":
+                raise ValueError("malformed decision")
+            if failure == "recover" and self.calls == 2:
+                return {"tool_calls": []}
+            raise ConnectionError("proxy disconnected")
+    chat = Chat()
+    loop = AgentLoop(chat, _tools(), _policy())
+    result = loop._ask_model([], ws)
+    assert chat.calls == (1 if failure == "format" else 2)
+    assert (result is not None) == (failure == "recover")
+    attempts = [e for e in ws.ledger.events if e["event"] == "decision_request_attempt"]
+    assert len(attempts) == chat.calls
+    if failure != "recover":
+        assert any(e["event"] == "decision_failed" for e in ws.ledger.events)
+
+
 def test_tool_declarations():
     names = {d["name"] for d in tool_declarations(_tools())}
     assert names == {"generate", "edit", "inspect", "compare", "rollback", "give_up"}

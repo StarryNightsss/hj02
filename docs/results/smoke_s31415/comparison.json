@@ -1,0 +1,10 @@
+{
+  "baseline": "loop_s31415_glm54",
+  "comparisons": {
+    "rule_s31415_glm54": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 5
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "baseline": "b1_s31415_deepseek",
+  "comparisons": {
+    "loop_s31415_deepseek": {
+      "comparable": false,
+      "status": "experiment_protocol_mismatch"
+    },
+    "rule_s31415_deepseek": {
+      "comparable": false,
+      "status": "experiment_protocol_mismatch"
+    },
+    "b0_s31415_deepseek": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 5
+    }
+  }
+}

@@ -8,7 +8,7 @@ from .errors import classify
 _active = ContextVar("request_retry_active", default=False)
 
 
-def retry_call(fn, *args, stage="request", attempts=3, delay=1.5, on_attempt=None):
+def retry_call(fn, *args, stage="request", attempts=2, delay=1.5, on_attempt=None):
     """Retry transient request failures, never an entire experiment.
 
     An enclosing request boundary owns retries. BudgetExceeded and malformed

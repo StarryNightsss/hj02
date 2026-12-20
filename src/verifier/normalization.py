@@ -30,6 +30,17 @@ def normalize_local(verdict, constraint):
     if any(_anchor_issue(participants[role]) or not _entity_matches(participants[role].get("entity"), label, eid)
            for role, (label, eid) in roles.items()):
         return
+    # Some clients overgeneralize the pursuit-only tag to ordinary checks.
+    # Remove only this redundant tag, never evidence, judgments or pursuit facts.
+    checks = obs.get("checks")
+    allowed = {"attribute": {"property"}, "spatial": {"roles", "relation"}}
+    if (constraint.type.value in allowed and obs.get("decision_mode") == "facts"
+            and isinstance(checks, list) and checks
+            and all(isinstance(row, dict) and row.get("key") in allowed[constraint.type.value] for row in checks)
+            and not any(key in obs for key in ("facts", "members", "instances", "observed_count"))
+            and not any("members" in anchor for anchor in participants.values())):
+        del obs["decision_mode"]
+        record_normalization(verdict, "decision_mode", "facts", None, "redundant_mode_on_check_report")
     before_checks = deepcopy(obs.get("checks"))
     verdict.issues.extend(action_member_checks(obs, constraint))
     if before_checks != obs.get("checks"):

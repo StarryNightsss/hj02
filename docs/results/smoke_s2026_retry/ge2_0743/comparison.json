@@ -1,0 +1,10 @@
+{
+  "baseline": "20261220-130924_rule_s2026_retry_ge2_0743",
+  "comparisons": {
+    "20261220-125148_loop_s2026_retry_ge2_0743": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 1
+    }
+  }
+}

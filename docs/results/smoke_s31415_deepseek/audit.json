@@ -1,0 +1,35 @@
+{
+  "tasks": 5,
+  "aligned": true,
+  "stats": {
+    "count": {
+      "gt": 24,
+      "parsed": 24,
+      "over_tasks": 0,
+      "under_tasks": 0
+    },
+    "attribute": {
+      "gt": 6,
+      "parsed": 6,
+      "over_tasks": 0,
+      "under_tasks": 0
+    },
+    "spatial": {
+      "gt": 3,
+      "parsed": 3,
+      "over_tasks": 0,
+      "under_tasks": 0
+    },
+    "action": {
+      "gt": 2,
+      "parsed": 2,
+      "over_tasks": 0,
+      "under_tasks": 0
+    }
+  },
+  "over": [],
+  "under": [],
+  "count_deviations": [],
+  "attribute_values_missing": [],
+  "parse_failures": []
+}

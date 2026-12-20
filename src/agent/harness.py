@@ -75,10 +75,20 @@ class Harness:
         ws._initial_image = as_image_ref(initial_image) if initial_image else ""
         ws._initial_constraints = initial_constraints
         ws._prepared_task = prepared_task
+        ws.ledger.record("run_started", mode=self.mode, budget=ws.budget)
+        self._setup_workspace(ws)
+        try:
+            self._loop(ws)
+        except Exception as e:
+            ws.errors.append(str(classify(e, stage="loop")))
+            ws.ledger.record("run_exception", error=classify(e, "loop").to_dict())
+            ws.stop_reason = ws.stop_reason or "error"
+        return self._finish(ws, prompt_id, method)
+
+    def _setup_workspace(self, ws, allowance=None):
         self._bind_ledger(ws.ledger)
         self.verifier.ledger = ws.ledger
-        ws.ledger.record("run_started", mode=self.mode, budget=ws.budget)
-        self.gen = bind_executor(self.backend, ws.ledger, ws.budget)
+        self.gen = bind_executor(self.backend, ws.ledger, ws.budget if allowance is None else allowance)
         from ..editing.service import EditService
         import os
         self.editor = EditService(self.gen, os.path.join(self.outdir, "local_edits"),
@@ -90,12 +100,11 @@ class Harness:
         self.ctx["gen"] = self.gen
         self.ctx["prompt"] = lambda: ws.prompt
         self.ctx["feedback"] = lambda: ws.current_feedback
-        try:
-            self._loop(ws)
-        except Exception as e:
-            ws.errors.append(str(classify(e, stage="loop")))
-            ws.ledger.record("run_exception", error=classify(e, "loop").to_dict())
-            ws.stop_reason = ws.stop_reason or "error"
+        self.ctx["constraints"] = lambda: ws.constraints
+        self.ctx["rounds"] = lambda: ws.rounds
+        self.ctx["ledger"] = lambda: ws.ledger
+
+    def _finish(self, ws, prompt_id, method):
         from copy import deepcopy
         ws.judge_traces = deepcopy(getattr(self.judge, "traces", []))
         best = ws.best_round()
@@ -131,6 +140,50 @@ class Harness:
             ws.ledger.record("save_failed", error=classify(exc, "save").to_dict())
             raise HarnessError(f"轨迹保存失败: {exc}", "save_failed") from exc
         return ws
+
+    def resume_rule(self, checkpoint, task_metadata=None):
+        from copy import deepcopy
+        from ..core.retry import retry_call
+        from ..agent.instructions import source_verdict
+        if self.mode != "rule":
+            raise ValueError("Recovery supports rule mode only")
+        ws = checkpoint.workspace
+        ws.provenance.update(task_metadata or {})
+        if hasattr(self.judge, "traces"):
+            self.judge.traces = deepcopy(ws.judge_traces)
+        self._setup_workspace(ws, ws.budget - ws.ledger.exec)
+        self.quality.calls = sum(e["event"] == "quality_started" for e in ws.ledger.events)
+        self.quality.cache = {r.image: r.quality for r in ws.rounds if r.quality.get("status") != "not_evaluated"}
+        ws.ledger.record("run_resumed", source=str(checkpoint.source), used=ws.ledger.exec, limit=ws.budget)
+        action = deepcopy(checkpoint.action)
+        def execute():
+            if checkpoint.receipt:
+                parent = next(r for r in ws.rounds if r.image == checkpoint.parent)
+                target = next(c for c in ws.constraints if c.id == action["constraint_id"])
+                return self.editor.local.resume_edit(checkpoint.receipt, target, parent,
+                    source_verdict(ws.rounds, checkpoint.parent, target.id))
+            return {"image": self.gen.edit(checkpoint.parent, checkpoint.instruction),
+                    "executed_instruction": checkpoint.instruction,
+                    "local_edit": {"mode": "whole_image", "executed_mode": "whole"}}
+        # The archived request already failed once: this is its single retry.
+        result = self._safe("resume_edit", lambda: retry_call(execute, stage="edit", attempts=1), None, ws)
+        try:
+            if result:
+                action.update({k: v for k, v in result.items() if k != "image"})
+                action["resumed_request"] = True
+                self._run_rule_loop(ws, result["image"], initial_action=action, parent=checkpoint.parent,
+                                    start_round=max(r.round_no for r in ws.rounds) + 1)
+            else:
+                ws.record_transition(checkpoint.parent, action, error="resumed_edit_failed")
+                ws.stop_reason = "resume_edit_failed"
+                best = ws.best_round()
+                ws.final_image = best.image if best else checkpoint.parent
+        except Exception as exc:
+            ws.errors.append(str(classify(exc, "resume")))
+            ws.stop_reason = "resume_failed"
+            best = ws.best_round()
+            ws.final_image = best.image if best else checkpoint.parent
+        return self._finish(ws, checkpoint.source.stem, "rule")
 
     def _loop(self, ws):
         # ① 约束解析（一次 → 冻结）
@@ -316,10 +369,9 @@ class Harness:
 
     # ------------------------------------------------- 规则策略（消融）
 
-    def _run_rule_loop(self, ws, image):
-        action = {"kind": "initial"}
-        parent = ""
-        for rnd in range(self.acfg.max_rounds + 1):
+    def _run_rule_loop(self, ws, image, *, initial_action=None, parent="", start_round=0):
+        action = initial_action or {"kind": "initial"}
+        for rnd in range(start_round, self.acfg.max_rounds + 1):
             vector = self._verify(ws, image)
             if not assess(ws.constraints, vector).complete:
                 if parent:
@@ -363,17 +415,19 @@ class Harness:
         ws.final_image = best.image if best else ""
 
     def _execute_action(self, ws, image, chosen):
+        from ..core.retry import retry_call
         action = dataclasses.asdict(chosen)
         if chosen.kind == "edit":
-            result = self._safe("edit", lambda: self.editor.execute(
-                image, ws.constraints, ws.rounds, chosen.constraint_id), None, ws)
+            result = self._safe("edit", lambda: retry_call(lambda: self.editor.execute(
+                image, ws.constraints, ws.rounds, chosen.constraint_id), stage="edit", attempts=2), None, ws)
             if not result:
                 return "", action
             action.update({key: value for key, value in result.items() if key != "image"})
             result = result["image"]
         else:
             action["executed_prompt"] = ws.prompt
-            result = self._safe("generate", lambda: self.gen.generate(ws.prompt), "", ws)
+            result = self._safe("generate", lambda: retry_call(lambda: self.gen.generate(ws.prompt),
+                                stage="generate", attempts=2), "", ws)
         return result, action
 
     def _diagnose(self, ws, vector):
@@ -412,6 +466,9 @@ class Harness:
     def _bind_ledger(self, ledger):
         if self.chat is not None and hasattr(self.chat, "ledger"):
             self.chat.ledger = ledger
+        judge_chat = getattr(self.judge, "chat", None)
+        if judge_chat is not None and hasattr(judge_chat, "ledger"):
+            judge_chat.ledger = ledger
 
     def save(self, ws, prompt_id, method):
         rounds = [dataclasses.asdict(r) for r in ws.rounds]

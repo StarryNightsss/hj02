@@ -1,0 +1,490 @@
+{
+  "tasks": [
+    {
+      "method": "b0",
+      "run": "outputs\\runs\\20261220-185804_b0_smoke_one_20261220_183943",
+      "accepted": false,
+      "stop_reason": "b0_done",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5754,
+        "out_tokens": 14043,
+        "secs": 71.76,
+        "token_usage_complete": true
+      },
+      "final_satisfied": 6,
+      "constraint_count": 10,
+      "errors": [],
+      "syntax_repairs": 0,
+      "checkrun_errors": [],
+      "rounds": [
+        {
+          "round": 0,
+          "action": {
+            "kind": "b0"
+          },
+          "satisfied": 6,
+          "blocking": [
+            {
+              "id": "c3",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c5",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c8",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c10",
+              "state": "uncertain",
+              "issues": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "b1",
+      "run": "outputs\\runs\\20261220-185917_b1_smoke_one_20261220_183943",
+      "accepted": true,
+      "stop_reason": "accepted",
+      "ledger": {
+        "exec": 4,
+        "calls": 5,
+        "in_tokens": 28971,
+        "out_tokens": 32414,
+        "secs": 173.95,
+        "token_usage_complete": true
+      },
+      "final_satisfied": 10,
+      "constraint_count": 10,
+      "errors": [],
+      "syntax_repairs": 0,
+      "checkrun_errors": [],
+      "rounds": [
+        {
+          "round": 0,
+          "action": {
+            "kind": "candidate"
+          },
+          "satisfied": 8,
+          "blocking": [
+            {
+              "id": "c3",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c10",
+              "state": "violated",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "action": {
+            "kind": "candidate"
+          },
+          "satisfied": 8,
+          "blocking": [
+            {
+              "id": "c9",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c10",
+              "state": "violated",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "action": {
+            "kind": "candidate"
+          },
+          "satisfied": 9,
+          "blocking": [
+            {
+              "id": "c10",
+              "state": "violated",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "action": {
+            "kind": "candidate"
+          },
+          "satisfied": 10,
+          "blocking": []
+        }
+      ]
+    },
+    {
+      "method": "rule",
+      "run": "outputs\\runs\\20261220-190211_rule_smoke_one_20261220_183943",
+      "accepted": false,
+      "stop_reason": "verify_failed",
+      "ledger": {
+        "exec": 2,
+        "calls": 2,
+        "in_tokens": 11508,
+        "out_tokens": 11963,
+        "secs": 70.68,
+        "token_usage_complete": true
+      },
+      "final_satisfied": 8,
+      "constraint_count": 10,
+      "errors": [
+        "[verify] parse_error: Expecting property name enclosed in double quotes: line 1 column 1084 (char 1083)"
+      ],
+      "syntax_repairs": 0,
+      "checkrun_errors": [],
+      "rounds": [
+        {
+          "round": 0,
+          "action": {
+            "kind": "initial"
+          },
+          "satisfied": 8,
+          "blocking": [
+            {
+              "id": "c1",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c10",
+              "state": "violated",
+              "issues": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "loop",
+      "run": "outputs\\runs\\20261220-190323_loop_smoke_one_20261220_183943",
+      "accepted": true,
+      "stop_reason": "accepted",
+      "ledger": {
+        "exec": 5,
+        "calls": 13,
+        "in_tokens": 171961,
+        "out_tokens": 72128,
+        "secs": 410.71,
+        "token_usage_complete": true
+      },
+      "final_satisfied": 10,
+      "constraint_count": 10,
+      "errors": [
+        "[edit] local_region_unavailable: target_overlaps_protected_object",
+        "auto_rollback: 约束或目标子条件退化，恢复统一排序的最佳候选"
+      ],
+      "syntax_repairs": 0,
+      "checkrun_errors": [],
+      "rounds": [
+        {
+          "round": 0,
+          "action": {
+            "kind": "initial"
+          },
+          "satisfied": 7,
+          "blocking": [
+            {
+              "id": "c1",
+              "state": "violated",
+              "issues": []
+            },
+            {
+              "id": "c9",
+              "state": "uncertain",
+              "issues": [
+                "incomplete_checks"
+              ]
+            },
+            {
+              "id": "c10",
+              "state": "uncertain",
+              "issues": [
+                "incomplete_checks"
+              ]
+            }
+          ]
+        },
+        {
+          "round": 1,
+          "action": {
+            "kind": "edit",
+            "arguments": {
+              "image": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/dc6ef6a25e4d29c2c6568295d9eef83ab2353f911206467797120/Image/2131743882/021797764602119f3532ba38fee9d5928656c2c92d4e52a6fe6cd.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=REDACTED&X-Tos-Date=20261220T110331Z&X-Tos-Expires=86400&X-Tos-Signature=REDACTED&X-Tos-SignedHeaders=host",
+              "constraint_id": "c1",
+              "edit_mode": "whole",
+              "strategy": "layout",
+              "plan": {
+                "operation": "adjust_count",
+                "target_role": "subject",
+                "scope": {
+                  "mode": "subset",
+                  "instance_ids": [
+                    "i4",
+                    "i6",
+                    "i8"
+                  ]
+                }
+              },
+              "details": {},
+              "executed_instruction": "Edit the supplied image to satisfy ONLY this target requirement:\n{\"id\": \"c1\", \"type\": \"count\", \"text\": \"How many mushrooms are in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exact\", \"n\": 5}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}\n\nConcrete visual guidance:\nRemove only the extra mushroom, preferring a secondary or background instance, so that 5 mushrooms remain. Keep one clear mushroom as the main subject. Keep the identity, placement and scale of all other subjects unchanged. Use the input image as the foundation and change only what is needed. Keep the existing subjects, framing, background and lighting consistent.\nAdjust only the target instances' spacing and placement needed for the frozen requirement.\nKeep each required instance separately identifiable, without adding disconnected parts.\nPreserve all explicitly required spatial relations to other objects.\n\nPreserve these other requirements, including the target subjects' own counts,\ncolors and materials unless the target explicitly changes that property:\n[{\"id\": \"c2\", \"type\": \"count\", \"text\": \"Are there any mushrooms in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c3\", \"type\": \"count\", \"text\": \"How many toys are in the image?\", \"subject\": \"toy\", \"params\": {\"mode\": \"exact\", \"n\": 4}, \"subject_id\": \"e2\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c4\", \"type\": \"count\", \"text\": \"Are there any toys in the image?\", \"subject\": \"toy\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e2\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c5\", \"type\": \"count\", \"text\": \"How many bears are in the image?\", \"subject\": \"bear\", \"params\": {\"mode\": \"exact\", \"n\": 4}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c6\", \"type\": \"count\", \"text\": \"Are there any bears in the image?\", \"subject\": \"bear\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c7\", \"type\": \"attribute\", \"text\": \"Are the mushrooms pink?\", \"subject\": \"mushroom\", \"params\": {\"attr\": \"color\", \"value\": \"pink\"}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c8\", \"type\": \"attribute\", \"text\": \"Are the bears white?\", \"subject\": \"bear\", \"params\": {\"attr\": \"color\", \"value\": \"white\"}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c9\", \"type\": \"spatial\", \"text\": \"Are the mushrooms above the toys?\", \"subject\": \"mushroom\", \"params\": {\"relation\": \"above\", \"reference\": \"toy\"}, \"subject_id\": \"e1\", \"reference_id\": \"e2\", \"object_id\": \"\"}, {\"id\": \"c10\", \"type\": \"spatial\", \"text\": \"Are the toys behind the bears?\", \"subject\": \"toy\", \"params\": {\"relation\": \"behind\", \"reference\": \"bear\"}, \"subject_id\": \"e2\", \"reference_id\": \"e3\", \"object_id\": \"\"}]\n\nKeep the existing subjects identifiable. Do not introduce toys, balls, extra\nanimals or props unless explicitly required by the target. Keep the background,\nlighting and framing consistent. For action or spatial edits, allow necessary\npose and position changes of the participants without breaking the preserved\nrelations. Keep every required instance separately visible and countable.\n\nIf a validated execution plan is supplied, follow its operation and member scope while preserving the full frozen goal. A partial member edit is not whole-group acceptance. Keep the bound object role distinct from the acting subject. Do not add an object relation to an object-free action.\nTarget participants (readable names): {\"subject\": \"mushroom\", \"action_object\": \"\", \"spatial_reference\": \"\"}\nModel-reported regions in this input image (approximate, not masks or ground truth): {\"entity\": \"e1\", \"reported_boxes\": [[0.17, 0.4, 0.26, 0.525], [0.36, 0.4, 0.45, 0.515], [0.77, 0.41, 0.87, 0.53], [0.065, 0.67, 0.185, 0.87], [0.23, 0.73, 0.34, 0.92], [0.39, 0.69, 0.49, 0.9], [0.55, 0.73, 0.65, 0.92], [0.86, 0.68, 0.955, 0.88]]}\nUse these only to locate target participants; the frozen requirement defines the change.\nCount repair route from checked observations: {\"observed\": 8, \"target\": 5, \"difference\": 3, \"operation\": \"remove\", \"localizable\": true, \"candidates\": [{\"id\": \"i1\", \"reported_box\": [0.17, 0.4, 0.26, 0.525]}, {\"id\": \"i2\", \"reported_box\": [0.36, 0.4, 0.45, 0.515]}, {\"id\": \"i3\", \"reported_box\": [0.77, 0.41, 0.87, 0.53]}, {\"id\": \"i4\", \"reported_box\": [0.065, 0.67, 0.185, 0.87]}, {\"id\": \"i5\", \"reported_box\": [0.23, 0.73, 0.34, 0.92]}, {\"id\": \"i6\", \"reported_box\": [0.39, 0.69, 0.49, 0.9]}, {\"id\": \"i7\", \"reported_box\": [0.55, 0.73, 0.65, 0.92]}, {\"id\": \"i8\", \"reported_box\": [0.86, 0.68, 0.955, 0.88]}], \"basis\": \"validated_model_inventory_not_independent_detection\"}\nChange only the stated count difference. Candidate IDs are alternatives, not a command to remove all. Preserve the remaining complete subjects and their required attributes and relations. Do not add or remove isolated body parts. If safe removal is unclear, do not invent a target.\nValidated execution plan: {\"operation\": \"adjust_count\", \"target_role\": \"subject\", \"scope\": {\"mode\": \"subset\", \"instance_ids\": [\"i4\", \"i6\", \"i8\"]}, \"subject_id\": \"e1\", \"frozen_goal\": {\"id\": \"c1\", \"type\": \"count\", \"text\": \"How many mushrooms are in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exact\", \"n\": 5}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, \"inventory_source\": \"c1\", \"reported_boxes\": [[0.065, 0.67, 0.185, 0.87], [0.39, 0.69, 0.49, 0.9], [0.86, 0.68, 0.955, 0.88]]}\nExecute this step's operation and member scope; the full frozen task remains the acceptance target. A subset step does not permit whole-group acceptance from one successful member. Preserve other members except movement strictly necessary for the frozen goal.\nApply the requested change to these participants and their required relation. Changes only to background color, contrast, sharpness or texture do not satisfy this edit.\n\nPreserve all non-target constraints. Allow only movement needed for the target; do not freeze positions that must change to satisfy it. Do not add unrelated props or actions.",
+              "validated_plan": {
+                "operation": "adjust_count",
+                "target_role": "subject",
+                "scope": {
+                  "mode": "subset",
+                  "instance_ids": [
+                    "i4",
+                    "i6",
+                    "i8"
+                  ]
+                },
+                "subject_id": "e1",
+                "frozen_goal": {
+                  "id": "c1",
+                  "type": "count",
+                  "text": "How many mushrooms are in the image?",
+                  "subject": "mushroom",
+                  "params": {
+                    "mode": "exact",
+                    "n": 5
+                  },
+                  "subject_id": "e1",
+                  "reference_id": "",
+                  "object_id": ""
+                },
+                "inventory_source": "c1",
+                "reported_boxes": [
+                  [
+                    0.065,
+                    0.67,
+                    0.185,
+                    0.87
+                  ],
+                  [
+                    0.39,
+                    0.69,
+                    0.49,
+                    0.9
+                  ],
+                  [
+                    0.86,
+                    0.68,
+                    0.955,
+                    0.88
+                  ]
+                ]
+              },
+              "plan_adjustments": [],
+              "plan_source": "validated",
+              "local_edit": {
+                "mode": "whole_image",
+                "fallback_reason": "explicit_whole",
+                "requested_mode": "whole",
+                "executed_mode": "whole"
+              }
+            },
+            "local_edit": {
+              "mode": "whole_image",
+              "fallback_reason": "explicit_whole",
+              "requested_mode": "whole",
+              "executed_mode": "whole"
+            },
+            "constraint_id": "c1"
+          },
+          "satisfied": 8,
+          "blocking": [
+            {
+              "id": "c9",
+              "state": "uncertain",
+              "issues": []
+            },
+            {
+              "id": "c10",
+              "state": "violated",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "round": 2,
+          "action": {
+            "kind": "edit",
+            "arguments": {
+              "image": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/27ae4d1cba7379e745f80732a9c99af4a72c2c952837467797120/Image/2131743882/021797764738259c2c27a4fa99c9a23708f547e9737abc1d4ea72.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=REDACTED&X-Tos-Date=20261220T110549Z&X-Tos-Expires=86400&X-Tos-Signature=REDACTED&X-Tos-SignedHeaders=host",
+              "constraint_id": "c10",
+              "edit_mode": "whole",
+              "strategy": "layout",
+              "plan": {
+                "operation": "adjust_relation",
+                "target_role": "subject",
+                "reference_role": "reference",
+                "scope": {
+                  "mode": "all"
+                }
+              },
+              "executed_instruction": "Edit the supplied image to satisfy ONLY this target requirement:\n{\"id\": \"c10\", \"type\": \"spatial\", \"text\": \"Are the toys behind the bears?\", \"subject\": \"toy\", \"params\": {\"relation\": \"behind\", \"reference\": \"bear\"}, \"subject_id\": \"e2\", \"reference_id\": \"e3\", \"object_id\": \"\"}\n\nConcrete visual guidance:\nMove the toys so that they are clearly behind the bears. Do not add or remove any subjects. Use the input image as the foundation and change only what is needed. Keep the existing subjects, framing, background and lighting consistent.\nAdjust only the target instances' spacing and placement needed for the frozen requirement.\nKeep each required instance separately identifiable, without adding disconnected parts.\nPreserve all explicitly required spatial relations to other objects.\n\nPreserve these other requirements, including the target subjects' own counts,\ncolors and materials unless the target explicitly changes that property:\n[{\"id\": \"c1\", \"type\": \"count\", \"text\": \"How many mushrooms are in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exact\", \"n\": 5}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c2\", \"type\": \"count\", \"text\": \"Are there any mushrooms in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c3\", \"type\": \"count\", \"text\": \"How many toys are in the image?\", \"subject\": \"toy\", \"params\": {\"mode\": \"exact\", \"n\": 4}, \"subject_id\": \"e2\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c4\", \"type\": \"count\", \"text\": \"Are there any toys in the image?\", \"subject\": \"toy\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e2\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c5\", \"type\": \"count\", \"text\": \"How many bears are in the image?\", \"subject\": \"bear\", \"params\": {\"mode\": \"exact\", \"n\": 4}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c6\", \"type\": \"count\", \"text\": \"Are there any bears in the image?\", \"subject\": \"bear\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c7\", \"type\": \"attribute\", \"text\": \"Are the mushrooms pink?\", \"subject\": \"mushroom\", \"params\": {\"attr\": \"color\", \"value\": \"pink\"}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c8\", \"type\": \"attribute\", \"text\": \"Are the bears white?\", \"subject\": \"bear\", \"params\": {\"attr\": \"color\", \"value\": \"white\"}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c9\", \"type\": \"spatial\", \"text\": \"Are the mushrooms above the toys?\", \"subject\": \"mushroom\", \"params\": {\"relation\": \"above\", \"reference\": \"toy\"}, \"subject_id\": \"e1\", \"reference_id\": \"e2\", \"object_id\": \"\"}]\n\nKeep the existing subjects identifiable. Do not introduce toys, balls, extra\nanimals or props unless explicitly required by the target. Keep the background,\nlighting and framing consistent. For action or spatial edits, allow necessary\npose and position changes of the participants without breaking the preserved\nrelations. Keep every required instance separately visible and countable.\n\nIf a validated execution plan is supplied, follow its operation and member scope while preserving the full frozen goal. A partial member edit is not whole-group acceptance. Keep the bound object role distinct from the acting subject. Do not add an object relation to an object-free action.\nTarget participants (readable names): {\"subject\": \"toy\", \"action_object\": \"\", \"spatial_reference\": \"bear\"}\nModel-reported regions in this input image (approximate, not masks or ground truth): {\"subject\": {\"entity\": \"e2\", \"reported_box\": [0.14, 0.44, 0.91, 0.74]}, \"reference\": {\"entity\": \"e3\", \"reported_box\": [0.08, 0.19, 0.93, 0.7]}}\nUse these only to locate target participants; the frozen requirement defines the change.\nValidated execution plan: {\"operation\": \"adjust_relation\", \"target_role\": \"subject\", \"reference_role\": \"reference\", \"scope\": {\"mode\": \"all\", \"instance_ids\": []}, \"subject_id\": \"e2\", \"frozen_goal\": {\"id\": \"c10\", \"type\": \"spatial\", \"text\": \"Are the toys behind the bears?\", \"subject\": \"toy\", \"params\": {\"relation\": \"behind\", \"reference\": \"bear\"}, \"subject_id\": \"e2\", \"reference_id\": \"e3\", \"object_id\": \"\"}}\nExecute this step's operation and member scope; the full frozen task remains the acceptance target. A subset step does not permit whole-group acceptance from one successful member. Preserve other members except movement strictly necessary for the frozen goal.\nApply the requested change to these participants and their required relation. Changes only to background color, contrast, sharpness or texture do not satisfy this edit.\n\nPreserve all non-target constraints. Allow only movement needed for the target; do not freeze positions that must change to satisfy it. Do not add unrelated props or actions.",
+              "validated_plan": {
+                "operation": "adjust_relation",
+                "target_role": "subject",
+                "reference_role": "reference",
+                "scope": {
+                  "mode": "all",
+                  "instance_ids": []
+                },
+                "subject_id": "e2",
+                "frozen_goal": {
+                  "id": "c10",
+                  "type": "spatial",
+                  "text": "Are the toys behind the bears?",
+                  "subject": "toy",
+                  "params": {
+                    "relation": "behind",
+                    "reference": "bear"
+                  },
+                  "subject_id": "e2",
+                  "reference_id": "e3",
+                  "object_id": ""
+                }
+              },
+              "plan_adjustments": [],
+              "plan_source": "validated",
+              "local_edit": {
+                "mode": "whole_image",
+                "fallback_reason": "explicit_whole",
+                "requested_mode": "whole",
+                "executed_mode": "whole"
+              }
+            },
+            "local_edit": {
+              "mode": "whole_image",
+              "fallback_reason": "explicit_whole",
+              "requested_mode": "whole",
+              "executed_mode": "whole"
+            },
+            "constraint_id": "c10"
+          },
+          "satisfied": 9,
+          "blocking": [
+            {
+              "id": "c9",
+              "state": "uncertain",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "round": 3,
+          "action": {
+            "kind": "edit",
+            "arguments": {
+              "image": "https://ark-acg-cn-beijing.tos-cn-beijing.volces.com/doubao-seedream-5-0-flash/4b9e3da98aa6e716182b35688c742aa820e065334808467797120/Image/2131743882/021797764808433560e028aa247c88653b281617e6aa89ad3e9b4.jpeg?X-Tos-Algorithm=TOS4-HMAC-SHA256&X-Tos-Credential=REDACTED&X-Tos-Date=20261220T110658Z&X-Tos-Expires=86400&X-Tos-Signature=REDACTED&X-Tos-SignedHeaders=host",
+              "constraint_id": "c9",
+              "edit_mode": "whole",
+              "strategy": "layout",
+              "plan": {
+                "operation": "adjust_relation",
+                "target_role": "subject",
+                "reference_role": "reference",
+                "scope": {
+                  "mode": "all"
+                }
+              },
+              "executed_instruction": "Edit the supplied image to satisfy ONLY this target requirement:\n{\"id\": \"c9\", \"type\": \"spatial\", \"text\": \"Are the mushrooms above the toys?\", \"subject\": \"mushroom\", \"params\": {\"relation\": \"above\", \"reference\": \"toy\"}, \"subject_id\": \"e1\", \"reference_id\": \"e2\", \"object_id\": \"\"}\n\nConcrete visual guidance:\nMove the mushrooms so that they are clearly above the toys. Do not add or remove any subjects. Use the input image as the foundation and change only what is needed. Keep the existing subjects, framing, background and lighting consistent.\nAdjust only the target instances' spacing and placement needed for the frozen requirement.\nKeep each required instance separately identifiable, without adding disconnected parts.\nPreserve all explicitly required spatial relations to other objects.\n\nPreserve these other requirements, including the target subjects' own counts,\ncolors and materials unless the target explicitly changes that property:\n[{\"id\": \"c1\", \"type\": \"count\", \"text\": \"How many mushrooms are in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exact\", \"n\": 5}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c2\", \"type\": \"count\", \"text\": \"Are there any mushrooms in the image?\", \"subject\": \"mushroom\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c3\", \"type\": \"count\", \"text\": \"How many toys are in the image?\", \"subject\": \"toy\", \"params\": {\"mode\": \"exact\", \"n\": 4}, \"subject_id\": \"e2\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c4\", \"type\": \"count\", \"text\": \"Are there any toys in the image?\", \"subject\": \"toy\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e2\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c5\", \"type\": \"count\", \"text\": \"How many bears are in the image?\", \"subject\": \"bear\", \"params\": {\"mode\": \"exact\", \"n\": 4}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c6\", \"type\": \"count\", \"text\": \"Are there any bears in the image?\", \"subject\": \"bear\", \"params\": {\"mode\": \"exist\", \"n\": 1}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c7\", \"type\": \"attribute\", \"text\": \"Are the mushrooms pink?\", \"subject\": \"mushroom\", \"params\": {\"attr\": \"color\", \"value\": \"pink\"}, \"subject_id\": \"e1\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c8\", \"type\": \"attribute\", \"text\": \"Are the bears white?\", \"subject\": \"bear\", \"params\": {\"attr\": \"color\", \"value\": \"white\"}, \"subject_id\": \"e3\", \"reference_id\": \"\", \"object_id\": \"\"}, {\"id\": \"c10\", \"type\": \"spatial\", \"text\": \"Are the toys behind the bears?\", \"subject\": \"toy\", \"params\": {\"relation\": \"behind\", \"reference\": \"bear\"}, \"subject_id\": \"e2\", \"reference_id\": \"e3\", \"object_id\": \"\"}]\n\nKeep the existing subjects identifiable. Do not introduce toys, balls, extra\nanimals or props unless explicitly required by the target. Keep the background,\nlighting and framing consistent. For action or spatial edits, allow necessary\npose and position changes of the participants without breaking the preserved\nrelations. Keep every required instance separately visible and countable.\n\nIf a validated execution plan is supplied, follow its operation and member scope while preserving the full frozen goal. A partial member edit is not whole-group acceptance. Keep the bound object role distinct from the acting subject. Do not add an object relation to an object-free action.\nTarget participants (readable names): {\"subject\": \"mushroom\", \"action_object\": \"\", \"spatial_reference\": \"toy\"}\nModel-reported regions in this input image (approximate, not masks or ground truth): {\"subject\": {\"entity\": \"e1\", \"reported_box\": [0.165, 0.165, 0.85, 0.9]}, \"reference\": {\"entity\": \"e2\", \"reported_box\": [0.12, 0.145, 0.91, 0.72]}}\nUse these only to locate target participants; the frozen requirement defines the change.\nValidated execution plan: {\"operation\": \"adjust_relation\", \"target_role\": \"subject\", \"reference_role\": \"reference\", \"scope\": {\"mode\": \"all\", \"instance_ids\": []}, \"subject_id\": \"e1\", \"frozen_goal\": {\"id\": \"c9\", \"type\": \"spatial\", \"text\": \"Are the mushrooms above the toys?\", \"subject\": \"mushroom\", \"params\": {\"relation\": \"above\", \"reference\": \"toy\"}, \"subject_id\": \"e1\", \"reference_id\": \"e2\", \"object_id\": \"\"}}\nExecute this step's operation and member scope; the full frozen task remains the acceptance target. A subset step does not permit whole-group acceptance from one successful member. Preserve other members except movement strictly necessary for the frozen goal.\nApply the requested change to these participants and their required relation. Changes only to background color, contrast, sharpness or texture do not satisfy this edit.\n\nPreserve all non-target constraints. Allow only movement needed for the target; do not freeze positions that must change to satisfy it. Do not add unrelated props or actions.",
+              "validated_plan": {
+                "operation": "adjust_relation",
+                "target_role": "subject",
+                "reference_role": "reference",
+                "scope": {
+                  "mode": "all",
+                  "instance_ids": []
+                },
+                "subject_id": "e1",
+                "frozen_goal": {
+                  "id": "c9",
+                  "type": "spatial",
+                  "text": "Are the mushrooms above the toys?",
+                  "subject": "mushroom",
+                  "params": {
+                    "relation": "above",
+                    "reference": "toy"
+                  },
+                  "subject_id": "e1",
+                  "reference_id": "e2",
+                  "object_id": ""
+                }
+              },
+              "plan_adjustments": [],
+              "plan_source": "validated",
+              "local_edit": {
+                "mode": "whole_image",
+                "fallback_reason": "explicit_whole",
+                "requested_mode": "whole",
+                "executed_mode": "whole"
+              }
+            },
+            "local_edit": {
+              "mode": "whole_image",
+              "fallback_reason": "explicit_whole",
+              "requested_mode": "whole",
+              "executed_mode": "whole"
+            },
+            "constraint_id": "c9"
+          },
+          "satisfied": 9,
+          "blocking": [
+            {
+              "id": "c1",
+              "state": "violated",
+              "issues": []
+            }
+          ]
+        },
+        {
+          "round": 4,
+          "action": {
+            "kind": "generate",
+            "arguments": {
+              "prompt": "five pink mushrooms on top of four toys behind four white bears"
+            },
+            "local_edit": null,
+            "constraint_id": ""
+          },
+          "satisfied": 10,
+          "blocking": []
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "exec": 12,
+    "calls": 21,
+    "secs": 727.1
+  },
+  "preparation_ledger": {
+    "exec": 0,
+    "calls": 4,
+    "in_tokens": 5979,
+    "out_tokens": 224,
+    "secs": 13.96,
+    "token_usage_complete": true
+  }
+}

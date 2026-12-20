@@ -1,0 +1,39 @@
+{
+  "source": "D:\\cuhk\\AIMS5701\\hj02\\outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671\\trajectories\\ge2_0671.json",
+  "run": "D:\\cuhk\\AIMS5701\\hj02\\outputs/runs\\20261220-211637_rule_resume_s1337177162_ge2_0671",
+  "accepted": true,
+  "stop_reason": "accepted",
+  "starting_ledger": {
+    "exec": 3,
+    "calls": 3,
+    "in_tokens": 20078,
+    "out_tokens": 14427,
+    "secs": 234.92,
+    "token_usage_complete": true
+  },
+  "cumulative_ledger": {
+    "exec": 4,
+    "calls": 4,
+    "in_tokens": 26007,
+    "out_tokens": 19995,
+    "secs": 274.26,
+    "token_usage_complete": true
+  },
+  "new_usage": {
+    "exec": 1,
+    "calls": 1,
+    "in_tokens": 5929,
+    "out_tokens": 5568,
+    "secs": 39.34
+  },
+  "final_coverage": {
+    "satisfied": 10,
+    "total": 10
+  },
+  "source_trajectory_unchanged": true,
+  "local_validation": {
+    "context_error": 0.017076482408872974,
+    "aspect_error": 0.00023191094619656738,
+    "outside_changed_pixels": 0
+  }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "method": "loop",
+    "id": "ge2_0111",
+    "exp": "loop_s31415_jsonfix_ge2_0111",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0111",
+      "--exp",
+      "loop_s31415_jsonfix_ge2_0111"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 79.97,
+    "run_directories": [
+      "outputs\\runs\\20261220-181800_loop_s31415_jsonfix_ge2_0111"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0486",
+    "exp": "loop_s31415_jsonfix_ge2_0486",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s31415_glm54_v1",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0486",
+      "--exp",
+      "loop_s31415_jsonfix_ge2_0486"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 161.8,
+    "run_directories": [
+      "outputs\\runs\\20261220-181919_loop_s31415_jsonfix_ge2_0486"
+    ]
+  }
+]

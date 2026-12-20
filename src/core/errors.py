@@ -35,6 +35,7 @@ def classify(exc: Exception, stage: str = "tool") -> AgentError:
     """把任意异常归到稳定错误码，并给出是否可重试 / 是否终止。"""
     from .llm import ApiError
     from requests.exceptions import Timeout, ConnectionError as RequestsConnectionError
+    from requests.exceptions import ChunkedEncodingError, ContentDecodingError
 
     if isinstance(exc, BudgetExceeded):
         return AgentError(exc.code, stage, terminal=True, detail=str(exc))
@@ -50,6 +51,8 @@ def classify(exc: Exception, stage: str = "tool") -> AgentError:
         return AgentError("upstream_rejected", stage, detail=exc.message)
     if isinstance(exc, (TimeoutError, ConnectionError, Timeout, RequestsConnectionError)):
         return AgentError("timeout", stage, retryable=True, detail=str(exc))
+    if isinstance(exc, (ChunkedEncodingError, ContentDecodingError)):
+        return AgentError("transport_error", stage, retryable=True, detail=str(exc))
     if isinstance(exc, ValueError):
         return AgentError("parse_error", stage, detail=str(exc))
     return AgentError("internal_error", stage, terminal=True,

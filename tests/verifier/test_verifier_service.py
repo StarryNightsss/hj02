@@ -171,4 +171,4 @@ def test_failed_transport_attempts_remain_billed_after_service_cleanup(monkeypat
     else:
         with pytest.raises(TimeoutError):
             service.verify("fake://image", [Constraint("c1", Type.COUNT, "cat")])
-    assert ledger.calls == vision.calls == (2 if succeeds else 3)
+    assert ledger.calls == vision.calls == 2

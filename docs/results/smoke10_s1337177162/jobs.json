@@ -1,0 +1,1002 @@
+[
+  {
+    "method": "b0",
+    "id": "ge2_0612",
+    "exp": "b0_s1337177162_ten_ge2_0612",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0612",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0612"
+    ],
+    "exit_code": 0,
+    "seconds": 67.28,
+    "run_directories": [
+      "outputs\\runs\\20261220-201229_b0_s1337177162_ten_ge2_0612"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0254",
+    "exp": "b0_s1337177162_ten_ge2_0254",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0254",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0254"
+    ],
+    "exit_code": 0,
+    "seconds": 24.88,
+    "run_directories": [
+      "outputs\\runs\\20261220-201229_b0_s1337177162_ten_ge2_0254"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0571",
+    "exp": "b0_s1337177162_ten_ge2_0571",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0571",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0571"
+    ],
+    "exit_code": 0,
+    "seconds": 42.7,
+    "run_directories": [
+      "outputs\\runs\\20261220-201254_b0_s1337177162_ten_ge2_0571"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0457",
+    "exp": "b0_s1337177162_ten_ge2_0457",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0457",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0457"
+    ],
+    "exit_code": 0,
+    "seconds": 25.67,
+    "run_directories": [
+      "outputs\\runs\\20261220-201336_b0_s1337177162_ten_ge2_0457"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0274",
+    "exp": "b0_s1337177162_ten_ge2_0274",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0274",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0274"
+    ],
+    "exit_code": 0,
+    "seconds": 19.59,
+    "run_directories": [
+      "outputs\\runs\\20261220-201337_b0_s1337177162_ten_ge2_0274"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0113",
+    "exp": "b0_s1337177162_ten_ge2_0113",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0113",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0113"
+    ],
+    "exit_code": 0,
+    "seconds": 34.49,
+    "run_directories": [
+      "outputs\\runs\\20261220-201356_b0_s1337177162_ten_ge2_0113"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0361",
+    "exp": "b0_s1337177162_ten_ge2_0361",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0361",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0361"
+    ],
+    "exit_code": 0,
+    "seconds": 36.17,
+    "run_directories": [
+      "outputs\\runs\\20261220-201402_b0_s1337177162_ten_ge2_0361"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0671",
+    "exp": "b0_s1337177162_ten_ge2_0671",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0671",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0671"
+    ],
+    "exit_code": 0,
+    "seconds": 49.08,
+    "run_directories": [
+      "outputs\\runs\\20261220-201431_b0_s1337177162_ten_ge2_0671"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0332",
+    "exp": "b0_s1337177162_ten_ge2_0332",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0332",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0332"
+    ],
+    "exit_code": 0,
+    "seconds": 30.94,
+    "run_directories": [
+      "outputs\\runs\\20261220-201438_b0_s1337177162_ten_ge2_0332"
+    ]
+  },
+  {
+    "method": "b0",
+    "id": "ge2_0592",
+    "exp": "b0_s1337177162_ten_ge2_0592",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0592",
+      "--exp",
+      "b0_s1337177162_ten_ge2_0592"
+    ],
+    "exit_code": 0,
+    "seconds": 45.95,
+    "run_directories": [
+      "outputs\\runs\\20261220-201509_b0_s1337177162_ten_ge2_0592"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0612",
+    "exp": "b1_s1337177162_ten_ge2_0612",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0612",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0612"
+    ],
+    "exit_code": 0,
+    "seconds": 261.69,
+    "run_directories": [
+      "outputs\\runs\\20261220-201555_b1_s1337177162_ten_ge2_0612"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0254",
+    "exp": "b1_s1337177162_ten_ge2_0254",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0254",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0254"
+    ],
+    "exit_code": 0,
+    "seconds": 29.89,
+    "run_directories": [
+      "outputs\\runs\\20261220-201555_b1_s1337177162_ten_ge2_0254"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0571",
+    "exp": "b1_s1337177162_ten_ge2_0571",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0571",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0571"
+    ],
+    "exit_code": 0,
+    "seconds": 42.64,
+    "run_directories": [
+      "outputs\\runs\\20261220-201625_b1_s1337177162_ten_ge2_0571"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0457",
+    "exp": "b1_s1337177162_ten_ge2_0457",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0457",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0457"
+    ],
+    "exit_code": 0,
+    "seconds": 84.52,
+    "run_directories": [
+      "outputs\\runs\\20261220-201708_b1_s1337177162_ten_ge2_0457"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0274",
+    "exp": "b1_s1337177162_ten_ge2_0274",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0274",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0274"
+    ],
+    "exit_code": 0,
+    "seconds": 21.5,
+    "run_directories": [
+      "outputs\\runs\\20261220-201832_b1_s1337177162_ten_ge2_0274"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0113",
+    "exp": "b1_s1337177162_ten_ge2_0113",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0113",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0113"
+    ],
+    "exit_code": 0,
+    "seconds": 110.42,
+    "run_directories": [
+      "outputs\\runs\\20261220-201854_b1_s1337177162_ten_ge2_0113"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0361",
+    "exp": "b1_s1337177162_ten_ge2_0361",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0361",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0361"
+    ],
+    "exit_code": 0,
+    "seconds": 39.89,
+    "run_directories": [
+      "outputs\\runs\\20261220-202017_b1_s1337177162_ten_ge2_0361"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0671",
+    "exp": "b1_s1337177162_ten_ge2_0671",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0671",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0671"
+    ],
+    "exit_code": 0,
+    "seconds": 168.69,
+    "run_directories": [
+      "outputs\\runs\\20261220-202044_b1_s1337177162_ten_ge2_0671"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0332",
+    "exp": "b1_s1337177162_ten_ge2_0332",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0332",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0332"
+    ],
+    "exit_code": 0,
+    "seconds": 100.03,
+    "run_directories": [
+      "outputs\\runs\\20261220-202057_b1_s1337177162_ten_ge2_0332"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0592",
+    "exp": "b1_s1337177162_ten_ge2_0592",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0592",
+      "--exp",
+      "b1_s1337177162_ten_ge2_0592"
+    ],
+    "exit_code": 0,
+    "seconds": 143.67,
+    "run_directories": [
+      "outputs\\runs\\20261220-202237_b1_s1337177162_ten_ge2_0592"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0612",
+    "exp": "rule_s1337177162_ten_ge2_0612",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0612",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0612"
+    ],
+    "exit_code": 0,
+    "seconds": 242.39,
+    "run_directories": [
+      "outputs\\runs\\20261220-202500_rule_s1337177162_ten_ge2_0612"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0254",
+    "exp": "rule_s1337177162_ten_ge2_0254",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0254",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0254"
+    ],
+    "exit_code": 0,
+    "seconds": 62.8,
+    "run_directories": [
+      "outputs\\runs\\20261220-202500_rule_s1337177162_ten_ge2_0254"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0571",
+    "exp": "rule_s1337177162_ten_ge2_0571",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0571",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0571"
+    ],
+    "exit_code": 0,
+    "seconds": 42.34,
+    "run_directories": [
+      "outputs\\runs\\20261220-202603_rule_s1337177162_ten_ge2_0571"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0457",
+    "exp": "rule_s1337177162_ten_ge2_0457",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0457",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0457"
+    ],
+    "exit_code": 0,
+    "seconds": 253.36,
+    "run_directories": [
+      "outputs\\runs\\20261220-202645_rule_s1337177162_ten_ge2_0457"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0274",
+    "exp": "rule_s1337177162_ten_ge2_0274",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0274",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0274"
+    ],
+    "exit_code": 0,
+    "seconds": 56.12,
+    "run_directories": [
+      "outputs\\runs\\20261220-202903_rule_s1337177162_ten_ge2_0274"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0113",
+    "exp": "rule_s1337177162_ten_ge2_0113",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0113",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0113"
+    ],
+    "exit_code": 0,
+    "seconds": 102.31,
+    "run_directories": [
+      "outputs\\runs\\20261220-202959_rule_s1337177162_ten_ge2_0113"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0361",
+    "exp": "rule_s1337177162_ten_ge2_0361",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0361",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0361"
+    ],
+    "exit_code": 0,
+    "seconds": 18.31,
+    "run_directories": [
+      "outputs\\runs\\20261220-203059_rule_s1337177162_ten_ge2_0361"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0671",
+    "exp": "rule_s1337177162_ten_ge2_0671",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0671",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0671"
+    ],
+    "exit_code": 0,
+    "seconds": 235.58,
+    "run_directories": [
+      "outputs\\runs\\20261220-203117_rule_s1337177162_ten_ge2_0671"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0332",
+    "exp": "rule_s1337177162_ten_ge2_0332",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0332",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0332"
+    ],
+    "exit_code": 0,
+    "seconds": 117.59,
+    "run_directories": [
+      "outputs\\runs\\20261220-203141_rule_s1337177162_ten_ge2_0332"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0592",
+    "exp": "rule_s1337177162_ten_ge2_0592",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0592",
+      "--exp",
+      "rule_s1337177162_ten_ge2_0592"
+    ],
+    "exit_code": 0,
+    "seconds": 27.25,
+    "run_directories": [
+      "outputs\\runs\\20261220-203339_rule_s1337177162_ten_ge2_0592"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0612",
+    "exp": "loop_s1337177162_ten_ge2_0612",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0612",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0612"
+    ],
+    "exit_code": 0,
+    "seconds": 41.36,
+    "run_directories": [
+      "outputs\\runs\\20261220-203513_loop_s1337177162_ten_ge2_0612"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0254",
+    "exp": "loop_s1337177162_ten_ge2_0254",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0254",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0254"
+    ],
+    "exit_code": 0,
+    "seconds": 21.59,
+    "run_directories": [
+      "outputs\\runs\\20261220-203513_loop_s1337177162_ten_ge2_0254"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0571",
+    "exp": "loop_s1337177162_ten_ge2_0571",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0571",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0571"
+    ],
+    "exit_code": 0,
+    "seconds": 37.78,
+    "run_directories": [
+      "outputs\\runs\\20261220-203534_loop_s1337177162_ten_ge2_0571"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0457",
+    "exp": "loop_s1337177162_ten_ge2_0457",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0457",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0457"
+    ],
+    "exit_code": 0,
+    "seconds": 194.95,
+    "run_directories": [
+      "outputs\\runs\\20261220-203554_loop_s1337177162_ten_ge2_0457"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0274",
+    "exp": "loop_s1337177162_ten_ge2_0274",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0274",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0274"
+    ],
+    "exit_code": 0,
+    "seconds": 34.06,
+    "run_directories": [
+      "outputs\\runs\\20261220-203612_loop_s1337177162_ten_ge2_0274"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0113",
+    "exp": "loop_s1337177162_ten_ge2_0113",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0113",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0113"
+    ],
+    "exit_code": 0,
+    "seconds": 140.03,
+    "run_directories": [
+      "outputs\\runs\\20261220-203646_loop_s1337177162_ten_ge2_0113"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0361",
+    "exp": "loop_s1337177162_ten_ge2_0361",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0361",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0361"
+    ],
+    "exit_code": 0,
+    "seconds": 31.26,
+    "run_directories": [
+      "outputs\\runs\\20261220-203906_loop_s1337177162_ten_ge2_0361"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0671",
+    "exp": "loop_s1337177162_ten_ge2_0671",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0671",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0671"
+    ],
+    "exit_code": 0,
+    "seconds": 251.64,
+    "run_directories": [
+      "outputs\\runs\\20261220-203909_loop_s1337177162_ten_ge2_0671"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0332",
+    "exp": "loop_s1337177162_ten_ge2_0332",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0332",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0332"
+    ],
+    "exit_code": 0,
+    "seconds": 91.31,
+    "run_directories": [
+      "outputs\\runs\\20261220-203937_loop_s1337177162_ten_ge2_0332"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0592",
+    "exp": "loop_s1337177162_ten_ge2_0592",
+    "status": "completed",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/dev_s1337177162_ten",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0592",
+      "--exp",
+      "loop_s1337177162_ten_ge2_0592"
+    ],
+    "exit_code": 0,
+    "seconds": 213.36,
+    "run_directories": [
+      "outputs\\runs\\20261220-204109_loop_s1337177162_ten_ge2_0592"
+    ]
+  }
+]

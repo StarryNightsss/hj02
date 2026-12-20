@@ -1,0 +1,59 @@
+{
+  "tasks": [
+    {
+      "id": "ge2_0111",
+      "run": "outputs\\runs\\20261220-181800_loop_s31415_jsonfix_ge2_0111",
+      "accepted": true,
+      "stop_reason": "accepted",
+      "ledger": {
+        "exec": 1,
+        "calls": 1,
+        "in_tokens": 5418,
+        "out_tokens": 1738,
+        "secs": 79.28,
+        "token_usage_complete": true
+      },
+      "errors": [],
+      "repair_count": 1,
+      "repair_edit_counts": [
+        1
+      ],
+      "judge_statuses": [
+        "completed"
+      ],
+      "checkrun_errors": []
+    },
+    {
+      "id": "ge2_0486",
+      "run": "outputs\\runs\\20261220-181919_loop_s31415_jsonfix_ge2_0486",
+      "accepted": false,
+      "stop_reason": "model_error",
+      "ledger": {
+        "exec": 1,
+        "calls": 3,
+        "in_tokens": 20850,
+        "out_tokens": 15960,
+        "secs": 161.14,
+        "token_usage_complete": false
+      },
+      "errors": [
+        "[edit] local_region_unavailable: count_requires_addition_or_ambiguous_removal",
+        "[model_decision] timeout: HTTPSConnectionPool(host='ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com', port=443): Max retries exceeded with url: /compatible-mode/v1/chat/completions (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))"
+      ],
+      "repair_count": 1,
+      "repair_edit_counts": [
+        1
+      ],
+      "judge_statuses": [
+        "completed"
+      ],
+      "checkrun_errors": []
+    }
+  ],
+  "post_run_code_fix": "Agent decision transport retry once; offline only; no additional API calls",
+  "totals": {
+    "exec": 2,
+    "calls": 4,
+    "secs": 240.42
+  }
+}

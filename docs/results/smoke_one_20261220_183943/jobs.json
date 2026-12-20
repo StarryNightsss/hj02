@@ -1,0 +1,102 @@
+[
+  {
+    "method": "b0",
+    "id": "ge2_0703",
+    "exp": "b0_smoke_one_20261220_183943",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/smoke_one_20261220_183943",
+      "--method",
+      "b0",
+      "--id",
+      "ge2_0703",
+      "--exp",
+      "b0_smoke_one_20261220_183943"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 73.02,
+    "run_directories": [
+      "outputs\\runs\\20261220-185804_b0_smoke_one_20261220_183943"
+    ]
+  },
+  {
+    "method": "b1",
+    "id": "ge2_0703",
+    "exp": "b1_smoke_one_20261220_183943",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/smoke_one_20261220_183943",
+      "--method",
+      "b1",
+      "--id",
+      "ge2_0703",
+      "--exp",
+      "b1_smoke_one_20261220_183943"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 174.62,
+    "run_directories": [
+      "outputs\\runs\\20261220-185917_b1_smoke_one_20261220_183943"
+    ]
+  },
+  {
+    "method": "rule",
+    "id": "ge2_0703",
+    "exp": "rule_smoke_one_20261220_183943",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/smoke_one_20261220_183943",
+      "--method",
+      "rule",
+      "--id",
+      "ge2_0703",
+      "--exp",
+      "rule_smoke_one_20261220_183943"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 71.45,
+    "run_directories": [
+      "outputs\\runs\\20261220-190211_rule_smoke_one_20261220_183943"
+    ]
+  },
+  {
+    "method": "loop",
+    "id": "ge2_0703",
+    "exp": "loop_smoke_one_20261220_183943",
+    "command": [
+      "D:\\cuhk\\AIMS5701\\hj02\\.venv\\Scripts\\python.exe",
+      "-u",
+      "-m",
+      "scripts.run",
+      "--taskset",
+      "data/prepared/smoke_one_20261220_183943",
+      "--method",
+      "loop",
+      "--id",
+      "ge2_0703",
+      "--exp",
+      "loop_smoke_one_20261220_183943"
+    ],
+    "status": "completed",
+    "exit_code": 0,
+    "seconds": 411.61,
+    "run_directories": [
+      "outputs\\runs\\20261220-190323_loop_smoke_one_20261220_183943"
+    ]
+  }
+]

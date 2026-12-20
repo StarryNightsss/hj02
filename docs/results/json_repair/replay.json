@@ -1,0 +1,355 @@
+{
+  "new_api_calls": 0,
+  "attempts": [
+    {
+      "run": "20261220-161648_loop_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2161,
+        "suffix_start": 2156,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"complete\", \"entity\": \"e1\", \"instances\": [{\"id\": \"d1\", \"location\": \"画面中左部，向左下方至中部延伸\", \"identifiable\": true, \"bbox\": [0.16, 0.19, 0.54, 0.68], \"visual_evidence\": \"一只完整可辨的狗，头部、双耳、躯干、四肢、爪与尾巴均属于同一主体，正腾跃向右\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"仅见一只狗；头、躯干、四肢和尾部对应关系完整，未见多余或无法归属的部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"complete\", \"entity\": \"e2\", \"instances\": [{\"id\": \"t1\", \"location\": \"画面右下部沙地上\", \"identifiable\": true, \"bbox\": [0.61, 0.60, 0.88, 0.84], \"visual_evidence\": \"一只完整可辨的龟，背甲、头部、四肢及尾部结构相互对应\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"仅见一只龟；头、背甲和四肢连接明确，未见额外或融合部件\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.16, 0.19, 0.54, 0.68], \"visual_evidence\": \"画面中唯一可辨的狗，躯干、头部、四肢及尾部均有清晰深色条带\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"狗的棕黄色毛被上分布多条清晰、重复的深黑色条带，横跨躯干并延续至头部、四肢和尾部，呈明确条纹图案\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.16, 0.19, 0.54, 0.68], \"visual_evidence\": \"主体是画面中左部腾跃的狗，头脸和身体朝向右侧且四肢伸展\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"d1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"狗头部、鼻尖及目光朝向右侧的龟，身体前倾且四肢离地伸展，呈腾跃追逐姿态；位置在龟的左侧，即沿向右行进方向的后者\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.61, 0.60, 0.88, 0.84], \"visual_evidence\": \"目标是画面右下部沙地上的龟，头与可见肢体朝向右侧\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"t1\", \"direction\": \"right\", \"evidence\": \"龟头和前肢朝向画面右侧，身体位于狗的右前方\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    },
+    {
+      "run": "20261220-161648_loop_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 1,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 5039,
+        "suffix_start": 5035,
+        "original_suffix": "}}}}}",
+        "repaired_suffix": "}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"ambiguous\": false, \"instances\": [{\"id\": \"i1\", \"location\": \"画面最左侧下方\", \"identifiable\": true, \"bbox\": [0.025, 0.35, 0.235, 0.87], \"visual_evidence\": \"一只穿红白棋盘格连体服的雄狮，头部、鬃毛、躯干与四肢均可辨，位于最左侧且位置最低\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"画面左中部\", \"identifiable\": true, \"bbox\": [0.205, 0.22, 0.435, 0.655], \"visual_evidence\": \"一只张口腾空的雄狮，穿红白棋盘格连体服，头部鬃毛与伸展四肢对应明确\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"画面中央上方\", \"identifiable\": true, \"bbox\": [0.38, 0.13, 0.62, 0.565], \"visual_evidence\": \"一只位于最高处的雄狮，头部鬃毛、棋盘格躯干及前后肢完整可辨\", \"integrity\": \"distinct\"}, {\"id\": \"i4\", \"location\": \"画面右中部\", \"identifiable\": true, \"bbox\": [0.545, 0.23, 0.815, 0.63], \"visual_evidence\": \"一只张口向右腾跃的雄狮，红白格纹连体服覆盖躯干与四肢，身体结构对应清楚\", \"integrity\": \"distinct\"}, {\"id\": \"i5\", \"location\": \"画面最右侧\", \"identifiable\": true, \"bbox\": [0.675, 0.375, 0.98, 0.76], \"visual_evidence\": \"最右侧一只雄狮，头朝右张口、鬃毛清晰，穿红白棋盘格连体服并伸出前爪\", \"integrity\": \"distinct\"}], \"structure\": {\"state\": \"coherent\", \"evidence\": \"五只狮子分别具有可对应的头、鬃毛、躯干和四肢；相邻个体虽有肢体交叠，但各自轮廓、尾巴与身体归属可区分，未见无法归属的额外部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"ambiguous\": false, \"instances\": [{\"id\": \"i1\", \"location\": \"画面下方中央\", \"identifiable\": true, \"bbox\": [0.451, 0.694, 0.557, 0.875], \"visual_evidence\": \"一只直立企鹅，黑白体色、橙色喙和脚清晰，双翼向两侧展开，位于地面中央\", \"integrity\": \"distinct\"}], \"structure\": {\"state\": \"coherent\", \"evidence\": \"企鹅的头部、躯干、双翼、双足彼此对应，仅有一个独立个体\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"complete\", \"ambiguous\": false, \"instances\": [{\"id\": \"i1\", \"location\": \"画面中下部偏左\", \"identifiable\": true, \"bbox\": [0.335, 0.652, 0.427, 0.778], \"visual_evidence\": \"一个悬空的圆环状面包，中央孔洞清楚，表面为浅金黄色而无明显籽粒\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"画面中下部偏右\", \"identifiable\": true, \"bbox\": [0.578, 0.593, 0.666, 0.725], \"visual_evidence\": \"另一个悬空的圆环状面包，中央孔洞清楚，表面密布芝麻状浅色籽粒\", \"integrity\": \"distinct\"}], \"structure\": {\"state\": \"coherent\", \"evidence\": \"两个圆环面包各自具有完整环体和中央孔洞，彼此分离且分别对应独立主体\"}}}, {\"constraint_id\": \"c6\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c7\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.025, 0.13, 0.98, 0.87], \"visual_evidence\": \"画面中五只可独立辨认的狮子，均穿红白棋盘格图案服装\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"五只狮子的躯干和四肢服装均呈规则交替的红白方格，棋盘格图案清楚；鬃毛处也可见红白相间的格状色块\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c8\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.025, 0.13, 0.98, 0.87], \"visual_evidence\": \"五只穿红白格纹服装的狮子均头朝右并呈前扑跃起的动态构型\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"最左侧狮子后肢靠近地面、前肢抬起，躯干前倾并离开支撑面，呈向右跃起姿态\", \"basis\": [\"visible_pose\", \"contact\", \"support_surface\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于企鹅左侧且高度较低，本帧未处于企鹅上方；仅凭这一单帧构型无法确认其是否会越过企鹅\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i2\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"该狮躯干悬空，前后肢伸展且头部张口朝右，呈明显的空中跃起姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮腾空于企鹅左侧，身体水平范围未覆盖企鹅所在位置；本帧不能确认其是否将跨过企鹅\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i3\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"中央最高的狮子四肢全部离地，躯干水平前伸，呈腾空前扑姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"supported\", \"evidence\": \"该狮躯干横跨企鹅正上方，全部爪部位于企鹅头顶以上且与企鹅有清晰竖直间隔，单帧已可见其跨越企鹅上方的相对构型\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i4\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"该狮四肢离地、身体前伸且张口朝右，呈空中跃起姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于企鹅右侧且处于空中，本帧不在企鹅上方；可能是已越过后的阶段，但仅凭该构型无法确认跨越关系\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i5\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"最右侧狮子身体腾空、前爪向右伸出而后肢向后下方延展，呈向右跃起姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于企鹅右侧较远处，本帧未处于企鹅上方；无连续轨迹可确认其是否曾越过企鹅\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.451, 0.694, 0.557, 0.875], \"visual_evidence\": \"画面下方中央有一只独立直立的黑白企鹅，双翼展开、双脚着地\", \"integrity\": \"distinct\"}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied",
+        "c7": "satisfied",
+        "c8": "uncertain"
+      }
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2092,
+        "suffix_start": 2087,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中部偏左\", \"identifiable\": true, \"bbox\": [0.05, 0.24, 0.66, 0.77], \"visual_evidence\": \"一只棕色带条纹的狗，头部、躯干、四肢和尾巴均可辨并连为同一主体\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"可见一个完整狗主体，头、身、四腿及尾巴对应明确，未见无法归属的额外部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面右下方沙地\", \"identifiable\": true, \"bbox\": [0.66, 0.56, 0.88, 0.76], \"visual_evidence\": \"一只龟，具有完整背甲、头部及可见四肢，位于沙地上\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"可见一个完整龟主体，背甲、头、颈及四肢的对应关系明确\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.05, 0.24, 0.66, 0.77], \"visual_evidence\": \"棕色带条纹的狗，躯干、四肢及尾部均可见\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"狗的躯干、四肢和尾部覆盖多条深棕色与黄褐色交替的规则条纹，条带沿身体重复分布\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.05, 0.24, 0.66, 0.77], \"visual_evidence\": \"棕色带条纹的狗，头部朝右并呈奔跑跳跃姿态\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"狗的口鼻与身体朝向右侧，四肢伸展离地呈奔跑动态，整体位于龟的左侧，即沿运动方向的后方\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.66, 0.56, 0.88, 0.76], \"visual_evidence\": \"沙地上的龟，头部朝向右侧\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"evidence\": \"龟的头部伸向右侧且背甲前端朝右，可辨面朝方向为右\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 1,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2122,
+        "suffix_start": 2117,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面左侧至中央的草地前景\", \"identifiable\": true, \"bbox\": [0.055, 0.27, 0.63, 0.93], \"visual_evidence\": \"一只可辨的狗，头部、双耳、口鼻、躯干、四肢和上翘尾巴均对应同一主体；全身为浅色底毛配深蓝色横向条带\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"可见的头、耳、口鼻、四肢、躯干与尾部相互连接并属于同一只狗，未见无法归属的多余部件或主体融合\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面右侧草地上\", \"identifiable\": true, \"bbox\": [0.71, 0.475, 0.925, 0.63], \"visual_evidence\": \"一只可辨的乌龟，具完整龟壳、伸出的头部、可见四肢，位于草地上并面向右侧\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"龟壳、头部和四肢相互对应，组成一只完整的乌龟，未见无法归属的部件或额外主体\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.055, 0.27, 0.63, 0.93], \"visual_evidence\": \"一只狗，浅奶油色底毛上分布深蓝色条带，头部、躯干、尾部和四肢均可辨\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"狗的躯干、尾部和四肢可见规则重复、边界清晰的深蓝色横向条带，与浅色底毛交替排列\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.055, 0.27, 0.63, 0.93], \"visual_evidence\": \"一只面向右侧奔跑腾跃的狗，张口并朝右侧乌龟方向移动\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"头部与口鼻明确朝右，四肢离地呈奔跃动态姿势；狗位于乌龟左侧，沿其面朝方向处于后方\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.71, 0.475, 0.925, 0.63], \"visual_evidence\": \"一只位于右侧草地上的乌龟，头朝右侧伸出\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"evidence\": \"头部与颈部向龟壳右侧伸出，面部朝向右侧\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 2,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2087,
+        "suffix_start": 2082,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中左部\", \"identifiable\": true, \"bbox\": [0.11, 0.15, 0.61, 0.72], \"visual_evidence\": \"一只蓝白相间的犬，头部、躯干、四肢和尾巴均清晰可辨，完整身体可见\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"一只犬的头、躯干、四肢、尾巴及耳朵对应一致，无多余或无法归属的犬体部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面右下部\", \"identifiable\": true, \"bbox\": [0.65, 0.63, 0.91, 0.83], \"visual_evidence\": \"一只龟，背甲、头部和四肢清晰可辨，位于草地上\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"一只龟的背甲、头部、四肢相互对应，无其他可归属的龟体部件\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.11, 0.15, 0.61, 0.72], \"visual_evidence\": \"画面中左部一只蓝白相间的犬，头、躯干、四肢和尾巴可见\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"犬的躯干、四肢、尾部、头部和耳朵均有清晰规则的蓝白相间条带，条带沿身体重复分布\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.11, 0.15, 0.61, 0.72], \"visual_evidence\": \"蓝白条纹犬位于画面中左部，面向右方呈跃动姿态\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"犬的鼻口和眼睛朝向右侧，四肢离地伸展呈跃动姿态，位置在龟的左侧后方\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.65, 0.63, 0.91, 0.83], \"visual_evidence\": \"龟位于画面右下部，头部朝右\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"evidence\": \"龟头部和眼睛朝向画面右侧，位于犬的前方\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0111",
+      "trace": 3,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2134,
+        "suffix_start": 2129,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中部偏左\", \"identifiable\": true, \"bbox\": [0.09, 0.22, 0.55, 0.7], \"visual_evidence\": \"一只可完整辨认的虎斑犬，头部、躯干、四肢和上翘的尾巴相互对应\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"画面中仅见一只犬；头、耳、躯干、四肢与尾巴的连接关系一致，未见无法归属的额外犬体部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i2\", \"location\": \"右下方草地\", \"identifiable\": true, \"bbox\": [0.65, 0.61, 0.89, 0.8], \"visual_evidence\": \"一只可完整辨认的龟，背甲、头部、颈部和四肢清晰可见\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"画面中仅见一只龟；背甲覆盖躯干，头部从甲壳前端伸出，四肢与躯干对应明确\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.09, 0.22, 0.55, 0.7], \"visual_evidence\": \"画面中部偏左的一只虎斑犬\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"犬的背部、躯干侧面和大腿覆盖深褐色与浅棕色相间的清晰条带，并沿身体重复排列；胸腹及部分四肢为白色\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.09, 0.22, 0.55, 0.7], \"visual_evidence\": \"左侧跃起的虎斑犬，头、躯干、四肢和尾巴可辨\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"犬头与口鼻朝向右侧，四肢伸展腾空呈追赶姿态；位于朝右的龟的左后方\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.65, 0.61, 0.89, 0.8], \"visual_evidence\": \"右侧草地上的龟，背甲、头颈和四肢可辨\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i2\", \"direction\": \"right\", \"evidence\": \"龟的头部从背甲右侧伸出，面朝右方，身体位于犬的右侧\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 2,
+        "error_position": 5103,
+        "suffix_start": 5100,
+        "original_suffix": "}}}]",
+        "repaired_suffix": "}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"左侧偏下空中\", \"identifiable\": true, \"bbox\": [0.03, 0.24, 0.27, 0.71], \"visual_evidence\": \"最左侧的狮子，鬃毛头部、棋盘格躯干、四肢和尾部均可辨，呈腾空姿态\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"左上方空中\", \"identifiable\": true, \"bbox\": [0.235, 0.16, 0.42, 0.5], \"visual_evidence\": \"左起第二只狮子，头部与鬃毛位于左上，棋盘格躯干和腾空四肢可辨\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"中上方空中\", \"identifiable\": true, \"bbox\": [0.385, 0.1, 0.6, 0.44], \"visual_evidence\": \"顶部中央的狮子，鬃毛头部居中上方，棋盘格躯干横跨中央，四肢腾空\", \"integrity\": \"distinct\"}, {\"id\": \"i4\", \"location\": \"右上方空中\", \"identifiable\": true, \"bbox\": [0.525, 0.145, 0.82, 0.45], \"visual_evidence\": \"中央偏右的狮子，头部位于右上方，棋盘格躯干和伸展的前后肢清晰可辨\", \"integrity\": \"distinct\"}, {\"id\": \"i5\", \"location\": \"右侧偏下空中\", \"identifiable\": true, \"bbox\": [0.655, 0.33, 0.96, 0.64], \"visual_evidence\": \"最右侧的狮子，身体朝右下方伸展，鬃毛头部、棋盘格躯干、四肢和尾部可见且腾空\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"五只狮子的头部、鬃毛、躯干、四肢与尾部均能一一对应各自实例；相邻个体虽有遮叠，但核心轮廓与头尾关系可辨，无孤立无法归属部件。\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\", \"source_constraint_id\": \"c1\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中央草地上\", \"identifiable\": true, \"bbox\": [0.435, 0.43, 0.575, 0.77], \"visual_evidence\": \"一只直立的企鹅，黑色头背和白色腹部、橙红色喙、两侧鳍状肢及着地双足均清晰可辨\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"可见一个完整企鹅个体，头、喙、躯干、鳍状肢和双足均对应同一主体，未见无法归属的额外个体部件。\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\", \"source_constraint_id\": \"c3\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"前景左侧草地\", \"identifiable\": true, \"bbox\": [0.32, 0.775, 0.515, 0.955], \"visual_evidence\": \"左侧一个完整环形烘焙面点，中央孔洞清晰，表面呈金棕色\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"前景右侧草地\", \"identifiable\": true, \"bbox\": [0.515, 0.775, 0.7, 0.95], \"visual_evidence\": \"右侧一个完整环形烘焙面点，中央孔洞清晰，表面呈金棕色，与左侧面点相邻但独立\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"两个面点均呈独立完整的环形并具可见中央孔洞，左右各一，没有碎片误计或不可分的融合部件。\"}}}, {\"constraint_id\": \"c6\", \"observation\": {\"scope\": \"shared\", \"decision_mode\": \"observe\", \"source_constraint_id\": \"c5\"}}, {\"constraint_id\": \"c7\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.03, 0.1, 0.96, 0.71], \"visual_evidence\": \"画面中五只腾空排列成弧线的狮子整体，均呈黑白交替方格花纹\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"五只狮子的躯干、四肢、鬃毛和尾部均覆盖规则交替的黑色与白色方格块，方格边界清晰并重复排列，呈明确棋盘格图案。\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c8\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.03, 0.1, 0.96, 0.71], \"visual_evidence\": \"五只具黑白棋盘格花纹的狮子共同构成空中弧线\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"最左侧狮子四肢均离地悬空，身体斜向伸展，呈腾跃姿态。\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子腾空于企鹅左侧并斜向右上，尚未位于企鹅上方；单帧无法确认其跳跃轨迹是否越过该企鹅。\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i2\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"左起第二只狮子全身腾空，四肢伸展，呈动态跃起姿态。\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子位于企鹅左上方且身体整体仍在企鹅左侧，虽朝向企鹅上方方向，但单帧中不能确认其构成相对于企鹅的越顶关系。\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i3\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"顶部中央狮子完全腾空，躯干伸展，前后肢均离开地面。\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"supported\", \"evidence\": \"该狮子腾空于企鹅正上方，躯干横跨企鹅所在位置的上空，形成明确的越顶空间关系。\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i4\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"中央偏右的狮子四肢腾空并向前伸展，呈跳跃姿态。\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子腾空于企鹅右上方，身体大部分向右侧延伸，仅后部接近企鹅上方；单帧不能确定其是否构成相对于企鹅的越顶关系。\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i5\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"最右侧狮子全身悬空并朝右下方伸展，呈跳跃下降姿态。\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子腾空位于企鹅右侧且已离开企鹅上方位置；单帧无法确认它是已经越过该企鹅，还是与企鹅无关的旁侧跳跃。\", \"basis\": [\"relative_layout\", \"orientation\"], \"anchors\": [\"subject\", \"object\"]}]}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.435, 0.43, 0.575, 0.77], \"visual_evidence\": \"画面中央草地上直立的一只企鹅，黑色头背、白色腹部和橙红色喙可辨\", \"integrity\": \"distinct\"}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied",
+        "c7": "satisfied",
+        "c8": "uncertain"
+      }
+    },
+    {
+      "run": "20261220-162743_b1_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 2,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 5049,
+        "suffix_start": 5045,
+        "original_suffix": "}}}}}",
+        "repaired_suffix": "}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面左侧中下部，弧线起始处\", \"identifiable\": true, \"bbox\": [0.055, 0.415, 0.29, 0.76], \"visual_evidence\": \"独立可辨的狮子，棋盘格躯干、带鬃毛的头部、四肢及尾部相互对应；全身腾空并面向右方\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"画面左中偏上\", \"identifiable\": true, \"bbox\": [0.24, 0.3, 0.435, 0.575], \"visual_evidence\": \"独立可辨的狮子，头部、鬃毛、棋盘格躯干及伸展四肢清楚，位于左侧狮子的右上方\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"画面中上部，企鹅正上方\", \"identifiable\": true, \"bbox\": [0.36, 0.27, 0.57, 0.52], \"visual_evidence\": \"独立可辨的狮子，头部位于右侧、躯干水平伸展，棋盘格花纹完整，位于企鹅上方\", \"integrity\": \"distinct\"}, {\"id\": \"i4\", \"location\": \"画面右中偏上\", \"identifiable\": true, \"bbox\": [0.49, 0.325, 0.72, 0.61], \"visual_evidence\": \"独立可辨的狮子，前部朝右下、带鬃毛头部与棋盘格躯干及四肢可分开识别\", \"integrity\": \"distinct\"}, {\"id\": \"i5\", \"location\": \"画面右侧中下部，弧线末端\", \"identifiable\": true, \"bbox\": [0.645, 0.44, 0.85, 0.685], \"visual_evidence\": \"独立可辨的狮子，头部朝右下、躯干与四肢呈下落伸展姿态，棋盘格花纹清楚\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"五只狮子的头、躯干、四肢和尾部均可各自对应；局部投影重叠处仍能由头部与躯体分开，未见无法归属的额外部件或融合主体\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中下部\", \"identifiable\": true, \"bbox\": [0.425, 0.545, 0.55, 0.845], \"visual_evidence\": \"一只独立可辨的企鹅，黑色头背、白色腹部、橙色喙与双脚以及两侧鳍翅均可见，双足站立于地面\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"头像、喙、躯干、鳍翅和双脚均对应同一只企鹅，未见额外或无法归属部件\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中下部偏左的地面\", \"identifiable\": true, \"bbox\": [0.275, 0.8, 0.36, 0.89], \"visual_evidence\": \"一个独立环形烘焙物，中心有孔、表面有芝麻，置于地面并带有接触阴影\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"画面右侧空中\", \"identifiable\": true, \"bbox\": [0.855, 0.585, 0.95, 0.69], \"visual_evidence\": \"一个独立环形烘焙物，中心有孔、表面有芝麻，位于画面右侧并与地面分离呈悬空状态\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"两个主体均为边界完整的独立环形百吉饼，中心孔与芝麻表面清楚；位置一低一高且彼此分离，无融合或碎片\"}}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c7\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.055, 0.27, 0.85, 0.76], \"visual_evidence\": \"画面中的五只狮子均可辨，且从头颈部、躯干到四肢覆盖明显黑白棋盘格纹\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"五只狮子全身主要表面均可见规则重复、边界清晰的黑白棋盘格色块，覆盖躯干与四肢并延伸至颈部和头部周围\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c8\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.055, 0.27, 0.85, 0.76], \"visual_evidence\": \"五只可辨狮子组成从左至右的腾空弧线，身份与各实例位置明确\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"狮子全身离地，前后肢伸展，呈腾空跃起姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子完全位于企鹅左侧且高度较低，当前并未处于企鹅上方；单帧不能确认其跃起过程是否会从企鹅上方经过\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i2\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"狮子四肢离地并向右侧伸展，身体呈上升中的跃起姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子位于企鹅左上方，前肢朝企鹅方向伸出，但身体主体仍在企鹅左侧；仅凭此单帧无法确认其是否构成从企鹅上方越过\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i3\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"狮子全身腾空、躯干水平伸展，四肢离地\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"supported\", \"evidence\": \"该狮子身体横跨企鹅正上方，腹部与四肢底部均高于企鹅头顶，可见从其上方越过的相对构型\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i4\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"狮子四肢均离开地面，身体向前下方伸展，呈腾空跃行姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子大部分位于企鹅右上方，后部接近企鹅右侧上空；单帧难以判定是正在企鹅上方越过还是已通过其右侧\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i5\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"狮子全身悬空，前后肢伸展，未见地面支撑\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮子已位于企鹅右侧较远处并处于较低空中位置；单帧不能确认其此前是否从企鹅上方经过\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.425, 0.545, 0.55, 0.845], \"visual_evidence\": \"一只站立于画面中下部的企鹅，黑色头背、白色腹部、橙色喙及双脚清楚\", \"integrity\": \"distinct\"}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied",
+        "c7": "satisfied",
+        "c8": "uncertain"
+      }
+    },
+    {
+      "run": "20261220-163632_b0_s31415_deepseek",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 5362,
+        "suffix_start": 5358,
+        "original_suffix": "}}}}}",
+        "repaired_suffix": "}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"最左侧\", \"identifiable\": true, \"bbox\": [0.02, 0.34, 0.32, 0.79], \"visual_evidence\": \"最左侧一头黑白棋盘格纹狮子，可见头部鬃毛、躯干、前后肢与尾巴，呈腾空跃起状\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"左中\", \"identifiable\": true, \"bbox\": [0.26, 0.26, 0.46, 0.59], \"visual_evidence\": \"第二头狮子，头部鬃毛位于画面左中上方，躯干与前伸前肢可辨，与相邻狮子分属不同个体\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"中部\", \"identifiable\": true, \"bbox\": [0.37, 0.26, 0.64, 0.61], \"visual_evidence\": \"第三头狮子位于画面中部上方，头部朝向右侧，棋盘格躯干、前后肢及尾巴可辨\", \"integrity\": \"distinct\"}, {\"id\": \"i4\", \"location\": \"右中\", \"identifiable\": true, \"bbox\": [0.55, 0.33, 0.80, 0.64], \"visual_evidence\": \"第四头狮子位于画面右中部，鬃毛头部、前后肢与前伸姿态可辨\", \"integrity\": \"distinct\"}, {\"id\": \"i5\", \"location\": \"最右侧\", \"identifiable\": true, \"bbox\": [0.68, 0.44, 0.97, 0.78], \"visual_evidence\": \"最右侧一头狮子，头部在右侧，躯干与后伸后肢、前伸前肢可辨，独立于相邻狮子\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"五个可辨的狮子个体各有完整的头与鬃毛、棋盘格躯干、四肢和尾巴，按从左到右成队列排列；未见孤立部件或融合成单体的歧义\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面中下部草地\", \"identifiable\": true, \"bbox\": [0.45, 0.57, 0.54, 0.85], \"visual_evidence\": \"一只黑白相间的企鹅直立站在草地上，可见黑色头部、白色腹部、两侧鳍状肢与脚掌\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"仅一只企鹅，头、躯干、鳍与双脚对应同一主体，无多余或无法归属的部件\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"左上方空中\", \"identifiable\": true, \"bbox\": [0.235, 0.205, 0.305, 0.30], \"visual_evidence\": \"一枚金黄色环形面包（贝果），中央有清晰孔洞，悬于左侧狮子上方空中\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"右上方空中\", \"identifiable\": true, \"bbox\": [0.805, 0.295, 0.875, 0.385], \"visual_evidence\": \"一枚金黄色环形面包（贝果），中央有孔洞，位于右上方天空\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"右下方空中\", \"identifiable\": true, \"bbox\": [0.745, 0.60, 0.815, 0.695], \"visual_evidence\": \"一枚金黄色环形面包（贝果），中央有孔洞，浮于右侧狮子下方空中\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"三枚环形面包彼此分离，各具完整的圆环轮廓与中心孔洞，无部件残片或重复计数\"}}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c7\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.02, 0.26, 0.97, 0.79], \"visual_evidence\": \"画面中五只狮子，头部鬃毛、躯干与四肢均覆盖黑白相间的方格图案\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"五只狮子的躯干、四肢与鬃毛区域均覆盖黑白交替、边界清晰的规则方格，形成重复排列的棋盘格纹理，属于明确的人为checkered图案\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c8\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.02, 0.26, 0.97, 0.79], \"visual_evidence\": \"五只黑白棋盘格纹狮子在草地上方腾空跃起，四肢伸展，呈连续跃行队列由左向右排列\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"狮子四肢伸展离地，身体悬空，正下方草地有投影，呈跃起姿态\", \"basis\": [\"visible_pose\", \"support_surface\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于画面最左侧偏低空，横向距企鹅较远，身体未处于企鹅上方；单帧不能确认其跃行路径是否从企鹅上方越过\", \"basis\": [\"relative_layout\", \"support_surface\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i2\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"该狮腾空，前后肢伸展，腹部离地，呈跃起姿态\", \"basis\": [\"visible_pose\", \"support_surface\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于企鹅左上方近旁，仅前伸前爪接近企鹅左侧上方，躯干仍在企鹅左侧，不能确认在企鹅正上方越过\", \"basis\": [\"relative_layout\", \"support_surface\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i3\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"该狮腾空跃起，躯干悬空，四肢伸展，下方为草地投影\", \"basis\": [\"visible_pose\", \"support_surface\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"supported\", \"evidence\": \"该狮躯干腾空位于企鹅正上方，腹部与企鹅头顶之间有明显空隙，企鹅在其正下方草地上，呈从企鹅上方跃过的构型\", \"basis\": [\"relative_layout\", \"support_surface\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i4\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"该狮腾空，前后肢伸展，腹部离地，呈跃起姿态\", \"basis\": [\"visible_pose\", \"support_surface\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于企鹅右上方近旁，后肢刚过企鹅右侧，躯干不在企鹅正上方，单帧不能确认其是否从企鹅上方越过\", \"basis\": [\"relative_layout\", \"support_surface\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i5\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"该狮四肢伸展离地，身体悬空，下方草地有投影，呈跃起姿态\", \"basis\": [\"visible_pose\", \"support_surface\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"该狮位于画面右侧偏低空并呈下降姿态，远离企鹅，单帧不能确认其是否曾从企鹅上方越过\", \"basis\": [\"relative_layout\", \"support_surface\"], \"anchors\": [\"subject\", \"object\"]}]}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.45, 0.57, 0.54, 0.85], \"visual_evidence\": \"一只黑白企鹅直立站在草地中下部，位于跃起狮群正下方\", \"integrity\": \"distinct\"}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "violated",
+        "c6": "satisfied",
+        "c7": "satisfied",
+        "c8": "uncertain"
+      }
+    },
+    {
+      "run": "20261220-175138_loop_s31415_ds_retry_ge2_0111",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2103,
+        "suffix_start": 2098,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面左侧偏中\", \"identifiable\": true, \"bbox\": [0.13, 0.12, 0.5, 0.67], \"visual_evidence\": \"一只四足狗形态的卡通主体：可见头部、双耳、口鼻、躯干、四肢和上翘尾巴，整体连成单一主体\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"头、耳、躯干、四肢与尾部对应同一只狗，无孤立或无法归属的部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面右下方\", \"identifiable\": true, \"bbox\": [0.51, 0.52, 0.91, 0.88], \"visual_evidence\": \"一只乌龟形态主体：可见龟壳、头部、颈部及伸出的四肢，构成单一主体\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"龟壳、头颈和四肢属于同一只乌龟，未见无法对应的额外部件\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.13, 0.12, 0.5, 0.67], \"visual_evidence\": \"同一只狗，躯干与尾部覆有蓝白相间的条带\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"狗躯干、肩部及尾巴上有多条边界清晰、规则重复的深蓝色横向条带，与浅奶油色底相间，贯穿躯干\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.13, 0.12, 0.5, 0.67], \"visual_evidence\": \"条纹狗，位于画面左侧，四肢离地呈跳跃状\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"狗头部与口鼻朝右，身体前倾腾空，四肢伸展，位于乌龟左侧后方，脚下可见扬起的沙尘\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.51, 0.52, 0.91, 0.88], \"visual_evidence\": \"乌龟，位于画面右下方\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"evidence\": \"乌龟头部朝右前方，四肢向右蹬地前伸，位于狗的前方\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    },
+    {
+      "run": "20261220-175200_loop_s31415_ds_retry_ge2_0486",
+      "task": "ge2_0486",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 4718,
+        "suffix_start": 4715,
+        "original_suffix": "}}}]}",
+        "repaired_suffix": "}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"左上\", \"identifiable\": true, \"bbox\": [0.05, 0.09, 0.41, 0.54], \"visual_evidence\": \"一只完整可辨的狮子腾跃于左上方，头部鬃毛、四肢与尾巴均可见，通身棋盘格纹\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"左下\", \"identifiable\": true, \"bbox\": [0.02, 0.41, 0.39, 0.88], \"visual_evidence\": \"一只可辨狮子，位于左下方腾跃，鬃毛、四肢、尾巴独立清晰\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"中上\", \"identifiable\": true, \"bbox\": [0.3, 0.17, 0.67, 0.5], \"visual_evidence\": \"一只可辨狮子横向腾跃于画面中上部，头鬃、四肢与尾独立\", \"integrity\": \"distinct\"}, {\"id\": \"i4\", \"location\": \"右中\", \"identifiable\": true, \"bbox\": [0.5, 0.24, 0.81, 0.52], \"visual_evidence\": \"一只较小的可辨狮子位于右中部腾跃，鬃毛与尾巴可见，与相邻狮子互不重叠\", \"integrity\": \"distinct\"}, {\"id\": \"i5\", \"location\": \"右侧偏下\", \"identifiable\": true, \"bbox\": [0.6, 0.47, 0.97, 0.87], \"visual_evidence\": \"一只可辨狮子在画面右侧腾跃，头部朝右，四肢伸展，棋盘格身纹\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"五处主体各自具备完整的头、鬃毛、躯干、四肢和尾，无融合或无法归属的部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面下方中央\", \"identifiable\": true, \"bbox\": [0.44, 0.62, 0.57, 0.92], \"visual_evidence\": \"一只企鹅直立于草地，黑背白腹、橙嘴橙脚，轮廓完整\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"企鹅头、喙、躯干、双翅与双脚对应一致，仅此一只\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"下方偏左\", \"identifiable\": true, \"bbox\": [0.25, 0.81, 0.41, 0.93], \"visual_evidence\": \"草地上一个环形中空的面包圈，位于企鹅左侧\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"下方偏右\", \"identifiable\": true, \"bbox\": [0.58, 0.8, 0.75, 0.93], \"visual_evidence\": \"草地上一个环形中空的芝麻面包圈，位于企鹅右侧\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"两个面包圈各自为独立完整的环形物，中心孔洞清晰，无融合\"}}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c7\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.02, 0.09, 0.97, 0.88], \"visual_evidence\": \"画面中五只狮子，均为黑色与米色相间的棋盘格纹身\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"每只狮子的躯干与四肢均覆盖规则的黑色/米色方格交替棋盘格纹，非自然毛色斑点\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c8\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.02, 0.09, 0.97, 0.88], \"visual_evidence\": \"五只狮子均呈腾空跃起的姿态\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"四肢离地向右侧伸展，身体在空中，腾跃姿态明确\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"contradicted\", \"evidence\": \"该狮子位于画面左上，企鹅正上方为空旷天空，未从其上方越过\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i2\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"身体离地前倾，四肢伸展悬空，呈腾跃姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"contradicted\", \"evidence\": \"该狮子位于企鹅左侧腾跃，横向位置与企鹅错开，未在企鹅上方越过\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i3\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"悬空横跃，前后肢伸展，姿态明确\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"contradicted\", \"evidence\": \"该狮子在企鹅左上方较高处向右跃，与企鹅水平错位，未跨过企鹅上方\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i4\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"悬空伸展四肢腾跃，腹部离地\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"contradicted\", \"evidence\": \"该狮子在企鹅右上方空中向右跃行，路径不经过企鹅上方\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i5\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"四肢离地伸展，身体腾空，呈跃起姿态\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"contradicted\", \"evidence\": \"该狮子位于企鹅右侧空中，背向企鹅方向跃出，未从其上方越过\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.44, 0.62, 0.57, 0.92], \"visual_evidence\": \"一只企鹅直立于草地，其正上方为开阔天空\", \"integrity\": \"distinct\"}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied",
+        "c7": "satisfied",
+        "c8": "violated"
+      }
+    },
+    {
+      "run": "20261220-175229_rule_s31415_ds_retry_ge2_0486",
+      "task": "ge2_0486",
+      "trace": 1,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 4508,
+        "suffix_start": 4504,
+        "original_suffix": "}}}}}",
+        "repaired_suffix": "}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"右上\", \"identifiable\": true, \"bbox\": [0.45, 0.08, 0.88, 0.34], \"visual_evidence\": \"一只黑白方格纹狮子腾空，鬃毛、躯干、四肢、尾部完整可辨\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"中右\", \"identifiable\": true, \"bbox\": [0.43, 0.27, 0.77, 0.54], \"visual_evidence\": \"一只黑白方格纹狮子腾空，头朝右，四肢向前后伸展\", \"integrity\": \"distinct\"}, {\"id\": \"i3\", \"location\": \"中左\", \"identifiable\": true, \"bbox\": [0.2, 0.28, 0.48, 0.56], \"visual_evidence\": \"一只黑白方格纹狮子腾空，位于中左区域，躯干与四肢清晰\", \"integrity\": \"distinct\"}, {\"id\": \"i4\", \"location\": \"左下\", \"identifiable\": true, \"bbox\": [0.13, 0.48, 0.48, 0.79], \"visual_evidence\": \"一只黑白方格纹狮子腾空，位于画面左下方，身躯完整\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"四个实例各自可辨认头部、鬃毛、躯干、四肢与尾部，彼此分离无融合，未见无法归属的部件\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"shared\", \"source_constraint_id\": \"c1\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"下方中央\", \"identifiable\": true, \"bbox\": [0.385, 0.6, 0.61, 0.955], \"visual_evidence\": \"一只黑白企鹅站在地面平台上，戴红色领结，双翅展开，头朝右\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"单一企鹅主体，头、喙、躯干、双翅与双脚对应明确\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"shared\", \"source_constraint_id\": \"c3\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"左上空中\", \"identifiable\": true, \"bbox\": [0.2, 0.14, 0.29, 0.275], \"visual_evidence\": \"一个环形烘焙面包，表面金黄，中央有孔，悬浮于左上空中\", \"integrity\": \"distinct\"}, {\"id\": \"i2\", \"location\": \"右侧高脚托盘上\", \"identifiable\": true, \"bbox\": [0.75, 0.505, 0.875, 0.635], \"visual_evidence\": \"一个环形贝果，表面撒芝麻，置于小高脚托盘上\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"两个独立的环形烘焙物，均具清晰环状主体与中央孔洞；右侧高脚托盘为支撑器具，不计入贝果实例\"}}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e3\", \"scope\": \"shared\", \"source_constraint_id\": \"c5\"}}, {\"constraint_id\": \"c7\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.13, 0.08, 0.88, 0.79], \"visual_evidence\": \"画面中四只狮子的躯干、四肢与尾部均呈黑白棋盘格纹样，鬃毛为自然浅棕色\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"四只狮子全身（躯干、四肢、尾部）覆盖规则重复的黑白棋盘格块，格块边界清晰、排布整齐\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c8\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.13, 0.08, 0.88, 0.79], \"visual_evidence\": \"四只黑白方格纹狮子均腾空于画面中上部，形成向右的斜列\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"位于画面最高处，身体完全腾空，前后肢伸展，无支撑面接触\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"位于企鹅上方偏左的高空，横向延伸部分投影在企鹅上方，但单帧未见其正处在企鹅正上方越过的构型\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i2\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"腾空姿态，四肢前后伸展，腹下与地面之间有空隙，无支撑接触\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"位于企鹅左上方，腹部与企鹅头顶之间有空隙，但身体主体在企鹅左侧，是否从企鹅上方越过无法确认\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i3\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"全身腾空，前肢伸向右方，后肢向后下方延伸，无支撑面\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"腾空于企鹅左上方，前爪伸向企鹅头部方向，但身体未处在企鹅正上方，单帧不能确认跨越关系\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}, {\"instance_id\": \"i4\", \"checks\": [{\"key\": \"pose\", \"state\": \"supported\", \"evidence\": \"全身腾空，四肢伸展，位于地面平台上方，无支撑接触\", \"basis\": [\"visible_pose\"], \"anchors\": [\"subject\"]}, {\"key\": \"relation\", \"state\": \"unclear\", \"evidence\": \"腾空于企鹅左侧，前爪接近企鹅头部高度但与其并列，身体未位于企鹅上方，是否跃过不明确\", \"basis\": [\"relative_layout\"], \"anchors\": [\"subject\", \"object\"]}]}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.385, 0.6, 0.61, 0.955], \"visual_evidence\": \"一只戴红色领结的黑白企鹅站立在地面平台上，为空间参照对象\", \"integrity\": \"distinct\"}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "violated",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied",
+        "c7": "satisfied",
+        "c8": "uncertain"
+      }
+    },
+    {
+      "run": "20261220-175421_b0_s31415_ds_retry_ge2_0111",
+      "task": "ge2_0111",
+      "trace": 0,
+      "attempt": 0,
+      "syntax_repaired": true,
+      "repair": {
+        "policy": "closing_suffix_v1",
+        "status": "repaired",
+        "edit_count": 1,
+        "error_position": 2146,
+        "suffix_start": 2141,
+        "original_suffix": "}]}}}]}",
+        "repaired_suffix": "}]}}}}]}",
+        "repaired_arguments": "{\"verdicts\": [{\"constraint_id\": \"c1\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e1\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面左侧至中央\", \"identifiable\": true, \"bbox\": [0.12, 0.27, 0.7, 0.82], \"visual_evidence\": \"一只狗，头部、耳朵、躯干、四肢和尾巴均可辨认，呈奔跑跳跃姿态并带有黑色条纹\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"头、躯干、四足和尾巴均对应同一只狗，未见无法归属的独立部件或其他狗\"}}}, {\"constraint_id\": \"c2\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c3\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"entity\": \"e2\", \"scope\": \"complete\", \"instances\": [{\"id\": \"i1\", \"location\": \"画面右侧\", \"identifiable\": true, \"bbox\": [0.63, 0.36, 0.92, 0.6], \"visual_evidence\": \"一只龟，背甲、头颈及伸出的四肢均清晰可辨，位于路径右侧\", \"integrity\": \"distinct\"}], \"ambiguous\": false, \"structure\": {\"state\": \"coherent\", \"evidence\": \"背甲与头颈及四肢对应同一只龟，未见其他龟或无法归属的部件\"}}}, {\"constraint_id\": \"c4\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"observe\", \"scope\": \"shared\"}}, {\"constraint_id\": \"c5\", \"observation\": {\"protocol\": \"grounded-v2\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.12, 0.27, 0.7, 0.82], \"visual_evidence\": \"一只可辨的狗，躯干、四肢、颈部和尾巴均呈黑白相间的规则条带\", \"integrity\": \"distinct\"}}, \"checks\": [{\"key\": \"property\", \"state\": \"supported\", \"evidence\": \"狗的躯干、四肢、颈部和尾巴可见连续、规则重复的黑白相间条带，头部也有条纹，属于条纹图案\", \"basis\": [\"visible_property\"], \"anchors\": [\"subject\"]}]}}, {\"constraint_id\": \"c6\", \"observation\": {\"protocol\": \"grounded-v2\", \"decision_mode\": \"facts\", \"participants\": {\"subject\": {\"entity\": \"e1\", \"bbox\": [0.12, 0.27, 0.7, 0.82], \"visual_evidence\": \"一只带条纹的狗，头、躯干、四肢和尾巴可辨，位于画面左侧至中央\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"pose\": \"active\", \"relative_position\": \"behind\", \"evidence\": \"狗面部朝右，四肢伸展腾空、尾巴扬起并伴有扬尘，呈主动奔跑姿态；自身位于朝右行进的乌龟左侧，即运动方向后方\"}]}, \"object\": {\"entity\": \"e2\", \"bbox\": [0.63, 0.36, 0.92, 0.6], \"visual_evidence\": \"一只龟，背甲、头颈和四肢可辨，位于画面右侧\", \"integrity\": \"distinct\", \"members\": [{\"instance_id\": \"i1\", \"direction\": \"right\", \"evidence\": \"龟的头颈从头甲右侧伸出，头部轮廓和面部朝向画面右侧，四肢向外伸展\"}]}}}}]}"
+      },
+      "invalid": [],
+      "states": {
+        "c1": "satisfied",
+        "c2": "satisfied",
+        "c3": "satisfied",
+        "c4": "satisfied",
+        "c5": "satisfied",
+        "c6": "satisfied"
+      }
+    }
+  ]
+}

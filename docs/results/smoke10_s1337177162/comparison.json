@@ -1,0 +1,19 @@
+{
+  "baseline": "b1",
+  "comparisons": {
+    "b0": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 10
+    },
+    "rule": {
+      "comparable": false,
+      "status": "initial_protocol_mismatch"
+    },
+    "loop": {
+      "comparable": true,
+      "status": "matched_tasks",
+      "tasks": 10
+    }
+  }
+}

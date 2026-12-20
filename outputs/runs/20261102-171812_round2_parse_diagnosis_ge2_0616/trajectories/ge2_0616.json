@@ -1,0 +1,401 @@
+{
+  "prompt": "four pink flamingos chasing a horse to the left of four wooden chairs",
+  "constraints": [
+    {
+      "id": "c1",
+      "type": "count",
+      "text": "How many flamingos are in the image?",
+      "subject": "flamingo",
+      "params": {
+        "mode": "exact",
+        "n": 4
+      },
+      "subject_id": "e1",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c2",
+      "type": "count",
+      "text": "Are there any flamingos in the image?",
+      "subject": "flamingo",
+      "params": {
+        "mode": "exist",
+        "n": 1
+      },
+      "subject_id": "e1",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c3",
+      "type": "count",
+      "text": "How many horses are in the image?",
+      "subject": "horse",
+      "params": {
+        "mode": "exact",
+        "n": 1
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c4",
+      "type": "count",
+      "text": "Are there any horses in the image?",
+      "subject": "horse",
+      "params": {
+        "mode": "exist",
+        "n": 1
+      },
+      "subject_id": "e2",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c5",
+      "type": "count",
+      "text": "How many chairs are in the image?",
+      "subject": "chair",
+      "params": {
+        "mode": "exact",
+        "n": 4
+      },
+      "subject_id": "e3",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c6",
+      "type": "count",
+      "text": "Are there any chairs in the image?",
+      "subject": "chair",
+      "params": {
+        "mode": "exist",
+        "n": 1
+      },
+      "subject_id": "e3",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c7",
+      "type": "attribute",
+      "text": "Are the flamingos pink?",
+      "subject": "flamingo",
+      "params": {
+        "attr": "color",
+        "value": "pink"
+      },
+      "subject_id": "e1",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c8",
+      "type": "attribute",
+      "text": "Are the chairs made of wooden?",
+      "subject": "chair",
+      "params": {
+        "attr": "material",
+        "value": "wooden"
+      },
+      "subject_id": "e3",
+      "reference_id": "",
+      "object_id": ""
+    },
+    {
+      "id": "c9",
+      "type": "spatial",
+      "text": "Are the horses left of the chairs?",
+      "subject": "horse",
+      "params": {
+        "relation": "left_of",
+        "reference": "chair"
+      },
+      "subject_id": "e2",
+      "reference_id": "e3",
+      "object_id": ""
+    },
+    {
+      "id": "c10",
+      "type": "action",
+      "text": "Are the flamingos chasing the horse?",
+      "subject": "flamingo",
+      "params": {
+        "action": "chase",
+        "object": "horse"
+      },
+      "subject_id": "e1",
+      "reference_id": "",
+      "object_id": "e2"
+    }
+  ],
+  "rewrites": [],
+  "rounds": [],
+  "accepted": false,
+  "final_image": "",
+  "stop_reason": "parse_only_completed",
+  "errors": [],
+  "rewrite_stats": {},
+  "audits": [],
+  "tool_history": [],
+  "current_feedback": {},
+  "selected_round_id": null,
+  "final_verdicts": [],
+  "final_validation": {},
+  "selection_notes": {},
+  "transitions": [],
+  "final_quality": {
+    "status": "not_evaluated"
+  },
+  "provenance": {},
+  "entities": [
+    {
+      "label": "flamingo",
+      "count": 4,
+      "entity_id": "e1",
+      "description": "flamingo",
+      "kind": "group"
+    },
+    {
+      "label": "horse",
+      "count": 1,
+      "entity_id": "e2",
+      "description": "horse",
+      "kind": "group"
+    },
+    {
+      "label": "chair",
+      "count": 4,
+      "entity_id": "e3",
+      "description": "chair",
+      "kind": "group"
+    }
+  ],
+  "parse_trace": {
+    "status": "completed",
+    "stage": "validation",
+    "requests": [
+      {
+        "stage": "objects",
+        "status": "completed",
+        "response": {
+          "objects": [
+            {
+              "label": "flamingo",
+              "count": 4
+            },
+            {
+              "label": "horse",
+              "count": 1
+            },
+            {
+              "label": "chair",
+              "count": 4
+            }
+          ]
+        }
+      },
+      {
+        "stage": "attributes",
+        "status": "completed",
+        "response": {
+          "constraints": [
+            {
+              "type": "attribute",
+              "subject": "flamingo",
+              "params": {
+                "attr": "color",
+                "value": "pink"
+              },
+              "text": "Are the flamingos pink?"
+            },
+            {
+              "type": "attribute",
+              "subject": "chair",
+              "params": {
+                "attr": "material",
+                "value": "wooden"
+              },
+              "text": "Are the chairs wooden?"
+            }
+          ]
+        }
+      },
+      {
+        "stage": "spatial",
+        "status": "completed",
+        "response": {
+          "constraints": [
+            {
+              "type": "spatial",
+              "subject": "horse",
+              "params": {
+                "relation": "left_of",
+                "reference": "chair"
+              },
+              "text": "Is the horse to the left of the chairs?"
+            }
+          ]
+        }
+      },
+      {
+        "stage": "actions",
+        "status": "completed",
+        "response": {
+          "constraints": [
+            {
+              "type": "action",
+              "subject": "flamingo",
+              "subject_id": "e1",
+              "params": {
+                "action": "chase",
+                "object": "horse",
+                "object_id": "e2"
+              },
+              "text": "Are the flamingos chasing the horse?"
+            }
+          ]
+        }
+      }
+    ],
+    "entities": [
+      {
+        "label": "flamingo",
+        "count": 4,
+        "entity_id": "e1",
+        "description": "flamingo",
+        "kind": "group"
+      },
+      {
+        "label": "horse",
+        "count": 1,
+        "entity_id": "e2",
+        "description": "horse",
+        "kind": "group"
+      },
+      {
+        "label": "chair",
+        "count": 4,
+        "entity_id": "e3",
+        "description": "chair",
+        "kind": "group"
+      }
+    ],
+    "unbound_constraints": [
+      {
+        "type": "count",
+        "subject": "flamingo",
+        "subject_id": "e1",
+        "params": {
+          "mode": "exact",
+          "n": 4
+        },
+        "text": "How many flamingos are in the image?"
+      },
+      {
+        "type": "count",
+        "subject": "flamingo",
+        "subject_id": "e1",
+        "params": {
+          "mode": "exist",
+          "n": 1
+        },
+        "text": "Are there any flamingos in the image?"
+      },
+      {
+        "type": "count",
+        "subject": "horse",
+        "subject_id": "e2",
+        "params": {
+          "mode": "exact",
+          "n": 1
+        },
+        "text": "How many horses are in the image?"
+      },
+      {
+        "type": "count",
+        "subject": "horse",
+        "subject_id": "e2",
+        "params": {
+          "mode": "exist",
+          "n": 1
+        },
+        "text": "Are there any horses in the image?"
+      },
+      {
+        "type": "count",
+        "subject": "chair",
+        "subject_id": "e3",
+        "params": {
+          "mode": "exact",
+          "n": 4
+        },
+        "text": "How many chairs are in the image?"
+      },
+      {
+        "type": "count",
+        "subject": "chair",
+        "subject_id": "e3",
+        "params": {
+          "mode": "exist",
+          "n": 1
+        },
+        "text": "Are there any chairs in the image?"
+      },
+      {
+        "type": "attribute",
+        "subject": "flamingo",
+        "subject_id": "",
+        "params": {
+          "attr": "color",
+          "value": "pink"
+        }
+      },
+      {
+        "type": "attribute",
+        "subject": "chair",
+        "subject_id": "",
+        "params": {
+          "attr": "material",
+          "value": "wooden"
+        }
+      },
+      {
+        "type": "spatial",
+        "subject": "horse",
+        "subject_id": "",
+        "reference_id": "",
+        "params": {
+          "relation": "left_of",
+          "reference": "chair"
+        },
+        "text": "Are the horses left of the chairs?"
+      },
+      {
+        "type": "action",
+        "subject": "flamingo",
+        "subject_id": "e1",
+        "params": {
+          "action": "chase",
+          "object": "horse",
+          "object_id": "e2"
+        },
+        "text": "Are the flamingos chasing the horse?"
+      }
+    ]
+  },
+  "events": [],
+  "ledger": {
+    "exec": 0,
+    "calls": 4,
+    "in_tokens": 5483,
+    "out_tokens": 263,
+    "secs": 9.89,
+    "token_usage_complete": true
+  },
+  "prompt_id": "ge2_0616",
+  "parse_only": true
+}

@@ -10,7 +10,7 @@ def experiment_protocol(cfg, taskset_sha256, method):
     common = {"version": 1, "taskset_sha256": taskset_sha256,
               "generator": redact(dict(cfg.generator)), "judge": redact(dict(cfg.judge)),
               "quality": dict(cfg.agent.get("quality", {})),
-              "local_edit_execution_version": 1,
+              "local_edit_execution_version": 2,
               "image_budget_unit": "request_attempt_including_failed_retry",
               "observation_protocol": "grounded-v2",
               "skills_sha256": provenance["skills_sha256"],

@@ -101,7 +101,7 @@ class LocalEditor:
         self.directory = Path(directory)
         self.config = settings(config)
 
-    def edit(self, image, target, parent, observation, plan):
+    def edit(self, image, target, parent, observation, plan, requested_mode="auto"):
         cfg = self.config
         source = load_image(image)
         regions = resolve_regions(image, parent, target, observation, plan, source.size, cfg["padding"])
@@ -115,7 +115,7 @@ class LocalEditor:
         context_mask = ImageChops.invert(support.crop(regions.context))
         if ImageStat.Stat(context_mask).mean[0] / 255 < cfg["min_context_fraction"]:
             raise RegionUnavailable("insufficient_preserved_context")
-        receipt = {"mode": "crop_composite", "parent_image": image, "parent_pixel_sha256": pixel_digest(source),
+        receipt = {"mode": "crop_composite", "requested_mode": requested_mode, "executed_mode": "local", "parent_image": image, "parent_pixel_sha256": pixel_digest(source),
                    "source_size": list(source.size), **regions.to_dict(), "mask_fraction": fraction,
                    "status": "prepared", "settings": cfg, "effective_feather_pixels": feather}
         self.directory.mkdir(parents=True, exist_ok=True)

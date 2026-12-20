@@ -273,7 +273,7 @@ def edit_key(args):
             plan["scope"] = {**plan["scope"], "instance_ids": sorted(plan["scope"].get("instance_ids", []))}
         return "|".join(str(args.get(k, "pose" if k == "strategy" else ""))
                         for k in ("image", "constraint_id", "strategy")) + "|" + json.dumps(
-                            {"details": args.get("details", {}), "plan": plan}, sort_keys=True)
+                            {"details": args.get("details", {}), "plan": plan, "edit_mode": args.get("edit_mode", "auto")}, sort_keys=True)
     return normalize_instruction(str(args.get("instruction", "")))
 
 

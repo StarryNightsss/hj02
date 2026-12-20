@@ -33,3 +33,7 @@ rollback 恢复已验证历史图及其匹配反馈，不重新判图。give_up 
 模型也可以返回空 tool_calls 结束；最后交付哪张图及是否接受由系统决定。
 
 拒绝时读具体错误和 allowed_plan，修正真实参数，不只改 thinking 或措辞。
+
+## 显式编辑路线
+
+edit新增edit_mode，值为local、whole、auto；省略保持auto。local仅允许局部执行，调用前资格不足返回具体原因，不自动退回整图。whole显式整图；auto遵循现有回退。全局local_edit.mode为off时禁止local，required时禁止whole。路线提示中的needs_parent_geometry_check不是保证成功，所有框、实例ID都必须来自所选父图。返回local_edit.requested_mode与executed_mode，对照实际回执。

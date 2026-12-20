@@ -300,6 +300,8 @@ class AgentLoop:
         try:
             self.tools[name].validate(args)
             if name == "edit":
+                from ..editing.routing import requested_route
+                requested_route(getattr(self, "edit_config_mode", "off"), args.get("edit_mode", "auto"))
                 target = next((c for c in self.workspace.constraints
                                if c.id == args.get("constraint_id")), None)
                 if target is None:
@@ -320,10 +322,10 @@ class AgentLoop:
                         and args["constraint_id"] not in feedback["blocking"]):
                     return _reject_payload("invalid_constraint", "目标已满足，只能修复阻塞项")
                 if args.get("plan") is not None:
-                    from .plans import validate_edit_plan
+                    from .plans import validate_edit_plan, default_strategy
                     parent = next((r for r in reversed(self.workspace.rounds) if r.verified and r.image == args.get("image")), None)
                     observed = next((v for v in parent.verdicts if v["constraint_id"] == target.id), None) if parent else None
-                    validate_edit_plan(args["plan"], target, parent, observed, args.get("strategy", "pose"))
+                    validate_edit_plan(args["plan"], target, parent, observed, args.get("strategy") or default_strategy(target, args["plan"]))
             self.policy.check_tool(self.tools[name], args)
             self.policy.before_tool(name, args)
         except BudgetExceeded as e:
@@ -495,6 +497,7 @@ class AgentLoop:
 
     def _ask_model(self, messages, ws=None):
         from .plans import plan_contract
+        from ..editing.routing import route_hint
         payload = {
             "可用工具": tool_declarations(self.tools),
             "当前状态": _status_text(self.policy, ws),
@@ -505,6 +508,8 @@ class AgentLoop:
             "当前图片": ws.final_image if ws else "",
             "目标路线": self.policy.route_options(),
             "允许计划": [plan_contract(c) for c in ws.constraints] if ws else [],
+            "编辑路线": [route_hint(c, getattr(self, "edit_config_mode", "off"))
+                       for c in ws.constraints] if ws else [],
             "可用分支父图": ([{"round_no": r.round_no, "image": r.image,
                               "blocking": r.blocking} for r in ws.rounds if r.verified]
                             if ws else []),

@@ -28,11 +28,11 @@ def build_tools(ctx):
         url = gen.generate(actual)
         return {"image": url, "executed_prompt": actual}
 
-    def edit(image, constraint_id, strategy=None, instruction=None, details=None, plan=None):
+    def edit(image, constraint_id, strategy=None, instruction=None, details=None, plan=None, edit_mode="auto"):
         from ...editing.service import EditService
         editor = ctx.get("editor") or EditService(gen)
         return editor.execute(image, ctx["constraints"](), ctx.get("rounds", lambda: ())(),
-                              constraint_id, strategy, details, plan)
+                              constraint_id, strategy, details, plan, edit_mode=edit_mode)
 
     def inspect(image, constraint_ids):
         """只判指定约束——用于确认某个失败是否真的还在。"""
@@ -67,6 +67,7 @@ def build_tools(ctx):
                          image_executor=gen if isinstance(gen, ImageExecutor) else None),
         "edit": Tool("edit", "按冻结约束生成编辑指令；instruction 仅记录建议，不直接执行",
                      schema({"image": STR, "constraint_id": STR, "instruction": STR,
+                             "edit_mode": {"type": "string", "enum": ["auto", "local", "whole"]},
                              "strategy": {"type": "string", "enum": ["pose", "layout", "emphasize"]},
                              "details": schema({k: {"type": "string", "enum": list(v)} for k, v in DETAILS.items()}),
                              "plan": schema({"operation": {"type": "string", "enum": OPERATIONS},

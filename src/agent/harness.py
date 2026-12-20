@@ -84,6 +84,7 @@ class Harness:
         self.editor = EditService(self.gen, os.path.join(self.outdir, "local_edits"),
                                   self.acfg.get("local_edit", {}))
         self.ctx["editor"] = self.editor
+        self.ctx["route_mode"] = self.editor.config["mode"]
         qcfg = self.acfg.get("quality", {})
         self.quality = QualityReviewer(self.chat, ws.ledger, qcfg.get("enabled", False), qcfg.get("max_calls", 0))
         self.ctx["gen"] = self.gen
@@ -186,6 +187,7 @@ class Harness:
     def _run_agent_loop(self, ws, image):
         tools = build_tools(self.ctx)
         loop = AgentLoop(self.chat, tools, LoopPolicy())
+        loop.edit_config_mode = self.editor.config["mode"]
 
         vector = self._verify(ws, image)
         if not assess(ws.constraints, vector).complete:

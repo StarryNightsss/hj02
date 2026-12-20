@@ -88,3 +88,5 @@ python -m scripts.annotate --exp loop_dev
 
 `checkrun` 检查所有任务的最终引用、约束签名和预算账本。
 `annotate` 导出 `humancheck.csv`；自动判定仍需人工结合原图复核。
+
+显式选路接口与配置限制见[局部编辑说明](LOCAL_EDITING.md)。选路协议版本为2；需分别统计requested_mode和executed_mode，不将auto回退视为Agent主动选择。rule仍默认auto，loop可明确选路，因此对比为联合工作流干预，不能单独归因局部执行器。

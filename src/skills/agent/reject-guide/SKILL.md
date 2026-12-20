@@ -20,3 +20,5 @@ description: 根据具体拒绝原因修正计划或选择可靠路线，避免�
 
 同证据、同状态下重复无效请求可能以 repeated_rejection 结束。新证据或合法参数可重新检查。
 候选观察无效后若系统恢复了父图，使用恢复后的反馈决定下一步，不继承无效候选的评分。
+
+显式local因local_region_unavailable被拒且image_attempted=false，表示没有发送本次图像请求。根据allowed_edit_modes可选择whole、另一目标或停止，不猜坐标。edit_route_not_allowed表示与全局配置冲突，按allowed_edit_modes调整。后端请求后的local_context_changed、local_geometry_changed等错误已经消耗图像额度，不能当作免费拒绝或同次偷偷补做整图。切换edit_mode不清空策略失败和总预算。

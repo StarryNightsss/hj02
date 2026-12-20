@@ -77,6 +77,33 @@ def editor(tmp_path, behavior="paint", mode="required", budget=3):
     return service, backend, ledger, source, c, v, parent
 
 
+@pytest.mark.parametrize("config,requested", [("off", "local"), ("required", "whole")])
+def test_explicit_route_cannot_bypass_configuration(tmp_path, config, requested):
+    service, backend, ledger, source, c, _, parent = editor(tmp_path, mode=config)
+    with pytest.raises(Exception, match="conflicts with"):
+        service.execute(source, [c], [parent], c.id, edit_mode=requested)
+    assert not backend.calls and ledger.exec == 0
+
+
+@pytest.mark.parametrize("requested,expected", [("local", "crop_composite"), ("whole", "whole_image")])
+def test_explicit_route_executes_once_and_records_choice(tmp_path, requested, expected):
+    service, backend, ledger, source, c, _, parent = editor(tmp_path, mode="auto")
+    result = service.execute(source, [c], [parent], c.id, edit_mode=requested)
+    assert result["local_edit"]["mode"] == expected
+    assert result["local_edit"]["requested_mode"] == requested
+    assert ledger.exec == 1 and len(backend.calls) == 1
+
+
+def test_explicit_local_never_falls_back_for_unsupported_target(tmp_path):
+    service, backend, ledger, source, _, _, parent = editor(tmp_path, mode="auto")
+    c = Constraint("relation", Type.SPATIAL, "cow behind tree", "cow",
+                   {"relation": "behind", "reference": "tree"}, "e1")
+    with pytest.raises(HarnessError) as error:
+        service.execute(source, [c], [parent], c.id, edit_mode="local")
+    assert error.value.code == "local_region_unavailable"
+    assert not backend.calls and ledger.exec == 0
+
+
 def test_composite_changes_target_and_preserves_every_outside_pixel(tmp_path):
     service, backend, ledger, source, c, _, parent = editor(tmp_path)
     result = service.execute(source, [c], [parent], c.id)
@@ -163,11 +190,11 @@ def test_remove_route_resolves_exactly_excess_instances_and_protects_rest(tmp_pa
     parent = Round(0, source, [v])
     # Observe the resolved plan without requesting a synthetic removal from a color backend.
     captured = {}
-    def run(image, target, selected_parent, observation, plan):
+    def run(image, target, selected_parent, observation, plan, requested_mode="auto"):
         captured.update(plan)
         region = resolve_regions(image, selected_parent, target, observation, plan, (160, 120))
         assert len(region.editable) == 1 and len(region.protected) == 2
-        return {"image": source}
+        return {"image": source, "local_edit": {}}
     service.local.edit = run
     service.execute(source, [c], [parent], c.id)
     assert captured["scope"]["mode"] == "subset" and len(captured["scope"]["instance_ids"]) == 1
@@ -198,11 +225,17 @@ def test_both_policies_verify_full_composite_and_save_receipt(tmp_path, mode, se
             return [value]
     judge = Judge()
     chat = ScriptedChat([{"tool_calls": [{"name": "edit", "arguments": {
-        "image": source, "constraint_id": c.id}}]}]) if mode == "loop" else None
+        "image": source, "constraint_id": c.id, "edit_mode": "local"}}]}]) if mode == "loop" else None
     cfg = make_cfg(mode=mode, budget=2, local_edit={"mode": "required"})
     ws = Harness(gen, judge, FakeParser([c]), chat, cfg, str(tmp_path / mode)).run("blue cow", "local")
     assert ws.ledger.exec == 2 and len(gen.calls) == 2 and len(judge.images) == 2
     assert ws.accepted is semantic_success
+    if mode == "loop":
+        payload = json.loads(chat.seen[0])
+        hint = payload["编辑路线"][0]
+        assert hint["local_status"] == "needs_parent_geometry_check"
+        assert hint["allowed_edit_modes"] == ["local"]
+        assert ws.rounds[-1].action["local_edit"]["requested_mode"] == "local"
     assert ws.rounds[-1].action["local_edit"]["outside_changed_pixels"] == 0
     saved = json.loads((tmp_path / mode / "trajectories" / "local.json").read_text(encoding="utf-8"))
     assert saved["final_local"] and saved["rounds"][-1]["action"]["local_edit"]["receipt"]

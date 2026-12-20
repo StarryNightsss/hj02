@@ -1,0 +1,21 @@
+{
+  "seed": 2026,
+  "taskset": "data/prepared/dev_s2026_routes_v1",
+  "sample_count": 5,
+  "methods": [
+    "loop",
+    "rule",
+    "b1",
+    "b0"
+  ],
+  "experiments": [
+    "loop_s2026_routes",
+    "rule_s2026_routes",
+    "b1_s2026_routes",
+    "b0_s2026_routes"
+  ],
+  "audit_aligned": true,
+  "generator_seed": "not_set",
+  "editing_version": 2,
+  "reruns": false
+}

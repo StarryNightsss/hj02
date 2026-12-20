@@ -125,18 +125,32 @@ class Chat:
 
 
 VOLC_BASE = "https://ark.cn-beijing.volces.com/api/v3"
+ZHIPU_BASE = "https://open.bigmodel.cn/api/paas/v4"
+
+
+def build_chat_from_spec(spec):
+    """Build a Chat from a {provider, model, endpoint?, temperature?} mapping."""
+    provider = spec.get("provider", "dashscope")
+    temperature = spec.get("temperature", 0)
+    model = spec.get("model")
+    if not model:
+        raise ValueError("judge model is required")
+    if provider == "dashscope":
+        base = spec.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1"
+        key = _require_key("DASHSCOPE_API_KEY", provider)
+    elif provider == "volcengine":
+        base = spec.get("endpoint") or VOLC_BASE
+        key = _require_key("VOLC_ARK_API_KEY", provider)
+    elif provider == "zhipu":
+        base = spec.get("endpoint") or ZHIPU_BASE
+        key = _require_key("ZHIPU_API_KEY", provider)
+    else:
+        raise ValueError(f"未知 judge provider: {provider}")
+    return Chat(base, key, model, temperature)
 
 
 def build_chat(cfg):
-    provider = cfg.judge.provider
-    if provider == "dashscope":
-        base = cfg.judge.get("endpoint") or "https://dashscope.aliyuncs.com/compatible-mode/v1"
-        return Chat(base, _require_key("DASHSCOPE_API_KEY", provider),
-                    cfg.judge.model, cfg.judge.temperature)
-    if provider == "volcengine":
-        return Chat(VOLC_BASE, _require_key("VOLC_ARK_API_KEY", provider),
-                    cfg.judge.model, cfg.judge.temperature)
-    raise ValueError(f"未知 judge provider: {provider}")
+    return build_chat_from_spec(dict(cfg.judge))
 
 
 def _require_key(name, provider):

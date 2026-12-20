@@ -16,7 +16,7 @@ from .eval.comparison import experiment_protocol
 from .gen.factory import build_generator
 from .runstate import Round, Workspace
 from .verifier.acceptance import final_selection
-from .verifier.judge import VLMJudge
+from .verifier.ensemble import build_judge
 from .verifier.quality import QualityReviewer
 from .verifier.service import VerificationService
 
@@ -25,6 +25,9 @@ def run_task(item, method, cfg, gen, judge, chat, outdir, protocol, *, initial_i
     ledger = Ledger()
     if chat is not None and hasattr(chat, "ledger"):
         chat.ledger = ledger
+    bind = getattr(judge, "bind_ledger", None)
+    if bind is not None:
+        bind(ledger)
     constraints = constraints_from_record(item) if item["status"] == "completed" else ()
     metadata = {"taskset_sha256": protocol["common"]["taskset_sha256"],
                 "experiment_protocol": protocol, "constraints_sha256": item["constraints_sha256"]}
@@ -110,7 +113,7 @@ def run_experiment(cfg, taskset, method, experiment, *, limit=0, task_id=None, g
     protocol = experiment_protocol(cfg, manifest["taskset_sha256"], method)
     if backends is None:
         chat = build_chat(cfg)
-        gen, judge = build_generator(cfg, cfg.generator.provider), VLMJudge(chat, format_repair_retries=cfg.judge.get("format_repair_retries", 0))
+        gen, judge = build_generator(cfg, cfg.generator.provider), build_judge(cfg, chat)
     else:
         gen, judge, chat = backends
     outdir = make_run_dir(root(cfg.runs.dir), experiment)

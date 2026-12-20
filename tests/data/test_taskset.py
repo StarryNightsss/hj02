@@ -33,6 +33,16 @@ def test_taskset_tampering_is_rejected(tmp_path, filename):
         load_taskset(directory)
 
 
+def test_taskset_accepts_git_autocrlf_checkout(tmp_path):
+    directory = tmp_path / "set"
+    prepare_taskset([{"id": "a", "prompt": "p"}], FakeParser(one_count_constraint_list()), directory)
+    for name in ("tasks.jsonl", "parse_traces.jsonl"):
+        path = directory / name
+        path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+    rows, _ = load_taskset(directory)
+    assert rows[0]["id"] == "a"
+
+
 def test_parse_failures_remain_in_taskset_denominator(tmp_path):
     class Parser:
         def parse(self, prompt):

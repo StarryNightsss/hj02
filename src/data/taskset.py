@@ -1,6 +1,7 @@
 """Parse once, persist failures too, and verify immutable taskset contents."""
 
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -106,7 +107,9 @@ def load_taskset(path):
     if manifest.get("taskset_sha256") != digest_json(signed):
         raise ValueError("Taskset manifest signature mismatch")
     for filename, key in (("tasks.jsonl", "tasks_sha256"), ("parse_traces.jsonl", "parse_traces_sha256")):
-        if digest_file(path / filename) != manifest.get(key):
+        # Manifests are computed over LF text; git autocrlf may check out CRLF.
+        content = (path / filename).read_bytes().replace(b"\r\n", b"\n")
+        if hashlib.sha256(content).hexdigest() != manifest.get(key):
             raise ValueError(f"Taskset file signature mismatch: {filename}")
     tasks = [json.loads(line) for line in (path / "tasks.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     ids = [safe_id(row["id"]) for row in tasks]

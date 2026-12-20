@@ -17,8 +17,8 @@ judge:
   endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
   temperature: 0
   format_repair_retries: 1
-  max_vote_rounds: 3     # 平票/失败时全判官重投的轮数上限；超限按累计票取非 uncertain 多数，平票取 violated
-  revote_temperature: 0.7  # 重投轮次用的温度（首轮仍用各自的 temperature）；结束后恢复原值
+  max_vote_rounds: 1     # 1 = 不重投；平票/未决时按本轮累计票取非 uncertain 多数，平票取 violated（提速）
+  revote_temperature: 0.7  # 重投轮次用的温度（首轮仍用各自的 temperature）；max_vote_rounds=1 时不用
   extra_judges:          # 追加判官；逐约束多数投票（留空 = 单判官）
     - provider: deepseek
       model: "deepseek-v4-flash-vision-exp"

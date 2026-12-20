@@ -83,3 +83,33 @@ def test_llm_failed_request_marks_usage_unknown(monkeypatch):
     with pytest.raises(requests.Timeout):
         Chat("https://example.com", "unused", "model", ledger=ledger).complete([])
     assert ledger.calls == 1 and not ledger.summary()["token_usage_complete"]
+
+
+def test_chat_sends_thinking_and_can_disable_json_mode(monkeypatch):
+    from src.core.llm import Chat
+    import requests
+    seen = {}
+
+    class Resp:
+        ok = True
+        status_code = 200
+        url = "http://x"
+
+        def json(self):
+            return {"choices": [{"message": {"content": "hi"}}], "usage": {}}
+
+    def fake_post(url, headers=None, json=None, timeout=None):
+        seen["body"] = json
+        return Resp()
+
+    monkeypatch.setattr(requests, "post", fake_post)
+    chat = Chat("https://open.bigmodel.cn/api/paas/v4", "k", "glm-4.6v-flash",
+                thinking="disabled", supports_json_mode=False)
+    chat.complete([{"role": "user", "content": "x"}], json_mode=True)
+    assert seen["body"]["thinking"] == {"type": "disabled"}
+    assert "response_format" not in seen["body"]
+
+    default = Chat("https://example.com", "k", "model")
+    default.complete([{"role": "user", "content": "x"}], json_mode=True)
+    assert seen["body"]["response_format"] == {"type": "json_object"}
+

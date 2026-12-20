@@ -12,18 +12,23 @@ generator:
   watermark: false
 
 judge:
-  provider: dashscope    # dashscope | volcengine | zhipu
+  provider: dashscope    # dashscope | volcengine | zhipu | deepseek
   model: "qwen3-vl-plus"
   endpoint: "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1"
   temperature: 0
   format_repair_retries: 1
+  max_vote_rounds: 3     # 平票/失败时全判官重投的轮数上限；超限按累计票取非 uncertain 多数，平票取 violated
+  revote_temperature: 0.7  # 重投轮次用的温度（首轮仍用各自的 temperature）；结束后恢复原值
   extra_judges:          # 追加判官；逐约束多数投票（留空 = 单判官）
-    - provider: volcengine
-      model: "doubao-seed-1-6-vision-250815"   # 豆包视觉模型：按火山账号实际开通的模型改
-    # 智谱：填好 config/.env 的 ZHIPU_API_KEY 后取消注释
-    # - provider: zhipu
-    #   model: "glm-4.6v"
-    #   endpoint: "https://open.bigmodel.cn/api/paas/v4"
+    - provider: deepseek
+      model: "deepseek-v4-flash-vision-exp"
+      endpoint: "https://api.deepseek.com"
+      temperature: 0
+    # 智谱 GLM-5.3-Flash（实名认证 5M tokens 资源包适用；强制思考不能关，所以不传 thinking 参数）
+    - provider: zhipu
+      model: "glm-5.3-flash"
+      endpoint: "https://open.bigmodel.cn/api/paas/v4"
+      temperature: 0
 
 agent:
   local_edit:

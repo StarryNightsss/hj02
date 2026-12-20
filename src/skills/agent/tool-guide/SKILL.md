@@ -15,6 +15,15 @@ scope=all 不填实例 ID；subset 必须使用当前父图有效完整清单中
 结构歧义不支持猜测局部成员；有可靠数量清单时可执行有界增减，不因数量过多一律重采样。
 details 只使用 schema 里的枚举。自由 instruction 仅留痕；实际执行查看 executed_instruction、validated_plan、plan_source。
 
+调用层级示例（operation/target_role/scope 必须在 plan 内，details 与 plan 并列）：
+
+```json
+{"name": "edit", "arguments": {
+  "image": "<当前图>", "constraint_id": "c1", "edit_mode": "whole", "strategy": "layout",
+  "plan": {"operation": "adjust_count", "target_role": "subject", "scope": {"mode": "all"}},
+  "details": {}}}
+```
+
 执行回执中的 local_edit 说明实际使用 crop_composite 还是 whole_image。局部执行由程序按当前父图构建区域，不允许模型提供 mask 路径或猜测跨图实例 ID。当前局部能力限于属性及可靠多余实例删除；复杂位置/动作或不安全区域可能在 auto 模式使用有记录的整图路径，required 模式则拒绝。局部合成成功不表示任务通过；新完整图片仍需全任务验证。local_geometry_changed、local_context_changed 和 local_no_change 表示该候选已拒绝，已发送的图像请求仍计入预算。
 
 ## generate

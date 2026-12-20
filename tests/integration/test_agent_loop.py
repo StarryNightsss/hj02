@@ -553,3 +553,55 @@ def test_stuck_recovery_skipped_without_blocking_constraints():
     policy.blocking_count = 0
     assert not loop._try_recover(st, ws)
     assert gen.n == 1
+
+
+def test_edit_arguments_flat_plan_fields_are_normalized():
+    from src.agent.loop import _normalize_edit_args
+    args, moved = _normalize_edit_args("edit", {
+        "image": "fake://img_1", "constraint_id": "c1", "edit_mode": "local",
+        "strategy": "layout", "operation": "adjust_count", "target_role": "subject",
+        "scope": {"mode": "all"}})
+    assert args["plan"] == {"operation": "adjust_count", "target_role": "subject",
+                            "scope": {"mode": "all"}}
+    assert sorted(moved) == ["operation", "scope", "target_role"]
+    assert "operation" not in args and args["edit_mode"] == "local"
+
+
+def test_edit_arguments_details_inside_plan_are_normalized():
+    from src.agent.loop import _normalize_edit_args
+    args, moved = _normalize_edit_args("edit", {
+        "image": "fake://img_1", "constraint_id": "c1",
+        "plan": {"operation": "adjust_count", "target_role": "subject",
+                 "scope": {"mode": "all"}, "details": {"pose": "clear"}}})
+    assert args["details"] == {"pose": "clear"}
+    assert "details" not in args["plan"]
+    assert moved == ["details"]
+
+
+def test_rejected_turns_do_not_consume_decision_turns():
+    chat = ScriptedChat([
+        {"tool_calls": [{"name": "edit", "arguments": {"image": "fake://img_1"}}]},
+        {"tool_calls": [{"name": "edit", "arguments": {
+            "image": "fake://img_1", "constraint_id": "c1", "strategy": "bogus"}}]},
+        {"tool_calls": []},
+    ])
+    out = AgentLoop(chat, _tools(), _policy(max_model_turns=2)).run(_ws(), "s")
+    assert out["stop_reason"] == "model_finished"
+
+
+def test_flat_plan_edit_executes_through_loop(tmp_path):
+    from tests.support import make_cfg
+    chat = ScriptedChat([
+        {"tool_calls": [{"name": "edit", "arguments": {
+            "image": "fake://img_1", "constraint_id": "c1", "strategy": "layout",
+            "edit_mode": "whole", "operation": "adjust_count", "target_role": "subject",
+            "scope": {"mode": "all"}}}]},
+        {"tool_calls": []},
+    ])
+    gen = FakeGenerator()
+    h = Harness(gen, FakeJudge(ok_every=999), FakeParser(), chat,
+                make_cfg(mode="loop", budget=4), str(tmp_path))
+    ws = h.run("p", "p")
+    assert gen.n == 2
+    assert not any(e.get("reason") == "invalid_arguments" for e in ws.ledger.events)
+    assert any(e.get("event") == "tool_args_normalized" for e in ws.ledger.events)

@@ -62,29 +62,34 @@ def run_bestofn(gen, judge, prompt, constraints, n, ledger, quality_reviewer=Non
             if cands:
                 break
             raise HarnessError(str(err), err.code)
+        verdicts, verified = [], False
         try:
             verdicts = VerificationService(judge, ledger).verify(img, constraints)
         except Exception as exc:
             ledger.record("candidate_unverified", image=img,
                           error=classify(exc, "judge").to_dict())
-            continue
-        validation = assess(constraints, verdicts)
-        if not validation.complete or protocol_blocked(verdicts):
-            ledger.record("candidate_unverified", image=img, reason=validation.reason)
-            continue
+        else:
+            validation = assess(constraints, verdicts)
+            if validation.complete and not protocol_blocked(verdicts):
+                verified = True
+            else:
+                ledger.record("candidate_unverified", image=img, reason=validation.reason)
         sat = sum(1 for v in verdicts if v.state is State.SAT)
-        quality = quality_reviewer.review(img) if quality_reviewer else {"status": "not_evaluated"}
+        quality = {"status": "not_evaluated"}
+        if quality_reviewer and verified:
+            quality = quality_reviewer.review(img)
         cands.append({"index": len(cands) + 1, "image": img, "verdicts": verdicts, "satisfied": sat,
-                      "quality": quality})
+                      "quality": quality, "verified": verified})
 
     if not cands:
-        raise HarnessError("没有完整判定的可用候选", "verify_failed")
+        raise HarnessError("没有生成的可用候选", "verify_failed")
     if quality_reviewer and quality_reviewer.enabled:
         from ..runstate import Round
         from ..verifier.ranking import choose_candidate
-        rows = [Round(c["index"], c["image"], [v.to_dict() for v in c["verdicts"]], quality=c["quality"])
-                for c in cands]
+        rows = [Round(c["index"], c["image"], [v.to_dict() for v in c["verdicts"]],
+                      quality=c["quality"], verified=c["verified"]) for c in cands]
         best, _ = choose_candidate(rows, constraints)
-        return best.image, cands
-    best = max(cands, key=lambda c: (c["satisfied"], -c["index"]))
+        if best is not None:
+            return best.image, cands
+    best = max(cands, key=lambda c: (c["verified"], c["satisfied"], -c["index"]))
     return best["image"], cands

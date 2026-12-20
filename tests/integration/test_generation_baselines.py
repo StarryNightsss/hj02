@@ -98,13 +98,18 @@ def test_direct_retry_is_charged():
     assert led.exec == 1
 
 
-def test_baseline_does_not_select_incomplete_candidate():
+def test_baseline_keeps_incomplete_candidate_as_unverified():
     class EmptyJudge:
         def verify(self, image, constraints):
             return []
-    with pytest.raises(HarnessError) as err:
-        run_bestofn(FakeGenerator(), EmptyJudge(), "p", one_count_constraint_list(), 2, Ledger())
-    assert err.value.code == "verify_failed"
+    image, cands = run_bestofn(FakeGenerator(), EmptyJudge(), "p", one_count_constraint_list(), 2, Ledger())
+    assert image == cands[0]["image"] and len(cands) == 2
+    assert all(c["verified"] is False for c in cands)
+    from src.verifier.acceptance import final_selection
+    rows = [{"image": c["image"], "verdicts": [v.to_dict() for v in c["verdicts"]],
+             "verified": c["verified"]} for c in cands]
+    result = final_selection(one_count_constraint_list(), rows, image)
+    assert not result["accepted"] and result["final_validation"]["reason"] == "candidate_unverified"
 
 
 def test_b0_cannot_borrow_extra_allowance_from_existing_executor():
@@ -129,7 +134,8 @@ def test_bestofn_keeps_verified_candidate_when_later_judge_fails():
                 return [Verdict("c1", State.SAT)]
             raise ValueError("later judge returned malformed JSON")
     image, candidates = run_bestofn(FakeGenerator(), Judge(), "one cat", [c], 2, Ledger())
-    assert image == "fake://img_1" and len(candidates) == 1
+    assert image == "fake://img_1" and len(candidates) == 2
+    assert candidates[0]["verified"] and not candidates[1]["verified"]
 
 def test_baseline_judge_retries_are_not_multiplied(monkeypatch):
     monkeypatch.setattr("time.sleep", lambda _: None)
@@ -140,6 +146,6 @@ def test_baseline_judge_retries_are_not_multiplied(monkeypatch):
             raise TimeoutError("temporary judge outage")
     vision = Vision()
     c = Constraint("c1", Type.COUNT, "one cat", "cat", {"mode": "exact", "n": 1})
-    with pytest.raises(HarnessError):
-        run_bestofn(FakeGenerator(), VLMJudge(vision), "one cat", [c], 1, Ledger())
+    image, candidates = run_bestofn(FakeGenerator(), VLMJudge(vision), "one cat", [c], 1, Ledger())
+    assert image and len(candidates) == 1 and candidates[0]["verified"] is False
     assert vision.calls == 3, f"Expected one retry policy (3 attempts); observed {vision.calls}"

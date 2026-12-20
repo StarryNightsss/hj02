@@ -59,7 +59,8 @@ def run_task(item, method, cfg, gen, judge, chat, outdir, protocol, *, initial_i
                 image, candidates = run_bestofn(gen, judge, ws.prompt, constraints, ws.budget, ledger, quality)
                 ws.final_image = image
                 ws.rounds = [Round(index, c["image"], [v.to_dict() for v in c["verdicts"]],
-                                   {"kind": "candidate"}, quality=c["quality"])
+                                   {"kind": "candidate"}, quality=c["quality"],
+                                   verified=c.get("verified", True))
                              for index, c in enumerate(candidates)]
             ws.stop_reason = method + "_done"
         except Exception as exc:

@@ -1,7 +1,7 @@
 data:
   dev_size: 100
   test_size: 200
-  seed: 132
+  seed: 2026
 
 generator:
   provider: seedream     # seedream（火山，已验证 doubao-seedream-5-0-flash-260915）| qwenimage（阿里，已验证可用）
@@ -20,7 +20,7 @@ judge:
 
 agent:
   local_edit:
-    mode: auto              # off: original whole-image edits; required: reject nonlocal routes
+    mode: "off"             # off: original whole-image edits; required: reject nonlocal routes
     padding: 0.25           # context outside reported target boxes
     max_mask_fraction: 0.45 # larger edits use the explicitly recorded whole-image fallback
     max_context_error: 0.04 # normalized RGB difference in protected crop context

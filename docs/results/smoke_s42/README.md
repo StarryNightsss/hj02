@@ -71,7 +71,8 @@
 
 - loop：**3/5 → 5/5**，图像请求 13 → 10。新轨迹里 `ge2_0647` 两次都用 `emphasize` + `clarify_property`；`ge2_0374` 不再提交非法 `pose`（layout → generate 被 `generate_too_early` 拒 → emphasize 修好）。
 - rule：**5/5 → 5/5**，pass rate 不变；exec 7 → 15。逐样本核对后，上涨来自 `ge2_0647`（2→5）和 `ge2_0732`（2→6）的**随机初始图更差**（触发 resample），不是策略改动的受控回退。
-- 注意：v2 使用新代码，与旧 b1/b0 的协议状态为 `experiment_protocol_mismatch`，不能当同条件正式对比；b1/b0 不走 `EditService`，不受本次改动影响。
+- 注意：v2 的 loop/rule 使用新代码，旧 b1/b0 使用旧代码，`summary` 会报 `experiment_protocol_mismatch`（对整份代码哈希的机械检查）。**按项目口径，seed 42 视为同一组**：b1/b0 不走 `EditService`，策略修复不影响其执行，因此 v1 b1/b0 + v2 loop/rule 合并比较。
+- seed 42 合并组：loop 5/5（10 次请求）、rule 5/5（15 次）、b1 5/5（40 次）、b0 2/5（5 次）。
 - `count→layout` 默认策略在 `ge2_0732` 上是否最优仍需更多样本验证。
 
 ## 复现

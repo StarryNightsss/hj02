@@ -85,10 +85,40 @@ class LoopState:
     current_image: str = ""
     rejects: int = 0
     rejected_requests: set = field(default_factory=set)
+    turn_valid: bool = False
 
     def accept_image(self, image):
         self.current_image = image
         self.known_images.add(image)
+
+
+_EDIT_PLAN_KEYS = ("operation", "target_role", "reference_role", "scope")
+
+
+def _normalize_edit_args(name, args):
+    """Tolerate the two observed layer confusions without relaxing plan validation.
+
+    Models sometimes put plan fields at the top level, or put details inside plan.
+    Only these documented/observed shape errors are moved; every value is still
+    validated by the tool schema and validate_edit_plan afterwards.
+    """
+    if name != "edit" or not isinstance(args, dict):
+        return args, []
+    args = dict(args)
+    moved = []
+    if args.get("plan") in (None, {}, ""):
+        nested = {key: args.pop(key) for key in _EDIT_PLAN_KEYS if key in args}
+        if nested:
+            args["plan"] = nested
+            moved.extend(nested)
+    if isinstance(args.get("plan"), dict) and "details" in args["plan"]:
+        plan = dict(args["plan"])
+        details = plan.pop("details")
+        args["plan"] = plan
+        if isinstance(details, dict) and details and "details" not in args:
+            args["details"] = details
+        moved.append("details")
+    return args, moved
 
 
 class AgentLoop:
@@ -155,6 +185,9 @@ class AgentLoop:
                     if verdict:
                         stop = verdict
                         break
+            if not st.turn_valid:
+                self.policy.turns = max(0, self.policy.turns - 1)
+            st.turn_valid = False
             if stop is None:
                 continue
             if stop in RECOVERABLE_STOPS and self._try_recover(st, ws):
@@ -175,6 +208,9 @@ class AgentLoop:
             ws.ledger.record("tool_rejected", reason="unknown_tool", **item)
             return self._count_reject(st)
 
+        args, normalized = _normalize_edit_args(name, args)
+        if normalized:
+            ws.ledger.record("tool_args_normalized", tool=name, normalized=normalized)
         reject = self._precheck(st, name, args)
         if reject:
             stop = self._remember_rejection(st, ws, name, args, reject)
@@ -185,6 +221,7 @@ class AgentLoop:
             counted = self._count_reject(st)
             return stop or counted
 
+        st.turn_valid = True
         source_image = args.get("image", st.current_image)
         result, err = self._execute(tool, args, ws)
         st.history.append({"tool": name, "arguments": args, "result": result,
@@ -320,10 +357,11 @@ class AgentLoop:
                         and args["constraint_id"] not in feedback["blocking"]):
                     return _reject_payload("invalid_constraint", "目标已满足，只能修复阻塞项")
                 if args.get("plan") is not None:
-                    from .plans import validate_edit_plan
+                    from .plans import validate_edit_plan, default_strategy
                     parent = next((r for r in reversed(self.workspace.rounds) if r.verified and r.image == args.get("image")), None)
                     observed = next((v for v in parent.verdicts if v["constraint_id"] == target.id), None) if parent else None
-                    validate_edit_plan(args["plan"], target, parent, observed, args.get("strategy", "pose"))
+                    validate_edit_plan(args["plan"], target, parent, observed,
+                                       args.get("strategy") or default_strategy(target, args["plan"]))
             self.policy.check_tool(self.tools[name], args)
             self.policy.before_tool(name, args)
         except BudgetExceeded as e:

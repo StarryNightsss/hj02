@@ -89,7 +89,7 @@ ge2_0739,H2_action,four checkered giraffes playing with three black koalas in fr
 ge2_0739,H2_action,four checkered giraffes playing with three black koalas in front of four horses,b0,False,1,115.0,b0_done,c1:violated;c7:violated;c8:violated;c10:violated
 ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",loop,True,4,609.9,accepted,
 ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",rule,False,8,967.7,budget_exhausted,c9:violated
-ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",b1,False,8,845.5,b1_done,c1:violated;c3:violated;c9:violated
+ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",b1,False,8,1142.1,b1_done,c3:violated;c9:violated
 ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",b0,False,1,140.7,b0_done,c3:violated;c5:violated;c9:violated
 ge2_0431,H2_action,"seven candles, and a wooden cow jumping over a metal kangaroo",loop,True,2,184.7,accepted,
 ge2_0431,H2_action,"seven candles, and a wooden cow jumping over a metal kangaroo",rule,True,1,74.8,accepted,

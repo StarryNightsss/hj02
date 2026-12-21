@@ -32,12 +32,13 @@ All tasksets have parse audit `aligned=True`.
 |---|---|---|---|---|
 | dev 1–15 | 15/15 (28 img, 2698 s) | 15/15 (27 img, 2014 s) | 14/15 (29 img, 2558 s) | 9/15 (15 img, 1077 s) |
 | H1 hard | 4/5 (17 img, 2273 s) | 5/5 (7 img, 764 s) | 3/5 (27 img, 2810 s) | 2/5 (5 img, 492 s) |
-| H2 action | 3/5 (21 img, 3125 s) | 2/5 (27 img, 3120 s) | 2/5 (28 img, 3256 s) | 0/5 (5 img, 553 s) |
-| **ALL 25** | **22/25 (66 img, 8096 s)** | **22/25 (61 img, 5897 s)** | **19/25 (84 img, 8624 s)** | **11/25 (25 img, 2122 s)** |
+| H2 action | 3/5 (21 img, 3125 s) | 2/5 (27 img, 3120 s) | 2/5 (28 img, 3553 s) | 0/5 (5 img, 553 s) |
+| **ALL 25** | **22/25 (66 img, 8096 s)** | **22/25 (61 img, 5897 s)** | **19/25 (84 img, 8921 s)** | **11/25 (25 img, 2122 s)** |
 
 Excluded from these totals: network/SSL-failed attempts (they were re-run and merged
-back into the same source run folders). H2 `ge2_0694` for `b1` is being re-run because
-one generated image file was corrupted; this file will be updated after that rerun.
+back into the same source run folders). H2 `ge2_0694` for `b1` was re-run after a
+corrupted generated image file and merged back; its result (not accepted, 8 images,
+1142 s, c3/c9 violated) is included above.
 
 ## Files
 

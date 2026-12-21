@@ -24,11 +24,22 @@ judge:
       model: "deepseek-v4-flash-vision-exp"
       endpoint: "https://api.deepseek.com"
       temperature: 0
-    # 智谱 GLM-5.3-Flash（实名认证 5M tokens 资源包适用；强制思考不能关，所以不传 thinking 参数）
-    - provider: zhipu
-      model: "glm-5.3-flash"
-      endpoint: "https://open.bigmodel.cn/api/paas/v4"
+    # 豆包视觉模型（智谱 glm-5.3-flash 判官调用 ReadTimeout 超时，已移除；豆包走同一火山 Ark key）
+    - provider: volcengine
+      model: "doubao-seed-2-1-pro-260915"
       temperature: 0
+      thinking: disabled
+      # 豆包输出容易违反观察协议：bbox 用 0-1000、decision_mode 用错、shared 引用不合法；
+      # 这里追加一段协议提醒（只对豆包生效，不改公共 judge prompt）
+      prompt_note: >-
+        输出必须严格符合 grounded-v2 观察协议，常见错误请避免：每个输入 id 都必须返回一条
+        verdict，不能遗漏；bbox 必须写成归一化的 [x1,y1,x2,y2]（0 到 1，如
+        [0.1,0.2,0.4,0.8]），不要用像素或 0-1000 坐标；只有 count 约束用
+        decision_mode="observe"（chase/follow 类动作才用 "facts"），属性、空间、其他动作
+        不要写 decision_mode，改用 participants + checks；scope="shared" 只能用于存在性
+        约束且 source_constraint_id 必须指向同实体的完整 count 清单；必需检查：属性
+        property、空间 relation、无对象动作 pose、有对象动作 pose+relation；不要输出
+        issues 或 corrections 字段。
 
 agent:
   local_edit:

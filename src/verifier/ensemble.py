@@ -198,17 +198,19 @@ class EnsembleJudge:
 def build_judge(cfg, primary_chat):
     """Single judge unless judge.extra_judges is configured; then majority vote."""
     retries = cfg.judge.get("format_repair_retries", 0)
+    note = cfg.judge.get("prompt_note", "")
     extras = cfg.judge.get("extra_judges") or []
     if not extras:
-        return VLMJudge(primary_chat, format_repair_retries=retries)
+        return VLMJudge(primary_chat, format_repair_retries=retries, prompt_note=note)
     if not isinstance(extras, list):
         raise ValueError("judge.extra_judges must be a list")
-    members = [VLMJudge(primary_chat, format_repair_retries=retries)]
+    members = [VLMJudge(primary_chat, format_repair_retries=retries, prompt_note=note)]
     labels = [f"{cfg.judge.get('provider')}:{cfg.judge.get('model')}"]
     for spec in extras:
         if not isinstance(spec, dict) or not spec.get("model"):
             raise ValueError("each judge.extra_judges entry requires provider and model")
-        members.append(VLMJudge(build_chat_from_spec(dict(spec)), format_repair_retries=retries))
+        members.append(VLMJudge(build_chat_from_spec(dict(spec)), format_repair_retries=retries,
+                                prompt_note=spec.get("prompt_note", "")))
         labels.append(f"{spec.get('provider', 'dashscope')}:{spec.get('model')}")
     return EnsembleJudge(members, labels, max_vote_rounds=int(cfg.judge.get("max_vote_rounds", 3)),
                          revote_temperature=cfg.judge.get("revote_temperature", 0.7))

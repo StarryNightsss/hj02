@@ -16,3 +16,7 @@ data/prepared/
 _m*.txt
 _*.py
 !__init__.py
+
+# Local run outputs and paper/figure scratch (not committed)
+/outputs/
+/Final_report_*.pdf

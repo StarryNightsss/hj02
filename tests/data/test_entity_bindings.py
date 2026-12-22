@@ -11,7 +11,7 @@ from tests.support import FakeChat, entity_table
 @pytest.mark.parametrize("canonical,variant", [("elephant", "elephants"), ("elephants", "elephant"),
     ("red cat", "red cats"), ("mouse", "mice"), ("mice", "mouse"), ("person", "people"),
     ("blue butterfly", "blue butterflies"), ("box", "boxes"), ("glass", "glasses"), ("toy", "toys"),
-    ("sheep", "sheep")])
+    ("sheep", "sheep"), ("sheep", "sheeps"), ("sheeps", "sheep")])
 def test_unique_number_variants_resolve_to_table_canonical_name(canonical, variant):
     table = EntityTable([{"label": canonical, "count": 3}])
     assert table.resolve(variant, "e1")["description"] == canonical
@@ -24,7 +24,7 @@ def test_unique_number_variants_resolve_to_table_canonical_name(canonical, varia
         assert table.normalizations[0]["after"] == canonical
 
 
-@pytest.mark.parametrize("canonical,wrong", [("glass", "glas"), ("news", "new"), ("sheep", "sheeps"),
+@pytest.mark.parametrize("canonical,wrong", [("glass", "glas"), ("news", "new"), ("sheep", "sheepses"),
     ("mouse", "mouses"), ("red cat", "blue cats"), ("red cat", "red robotic cats"), ("elephant", "monkeys")])
 def test_number_normalization_never_guesses_unknown_or_conflicting_names(canonical, wrong):
     table = EntityTable([{"label": canonical}])

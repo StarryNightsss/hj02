@@ -37,6 +37,17 @@ B0 每个任务最多请求 1 张图；B1、rule、loop 各自使用相同的 N 
 
 运行轨迹与图片保存在 `outputs/runs/`，汇总表和可比性检查保存在 `outputs/tables/`。
 
+### 当前结果（seed 2026，25 条：dev 1–15 + H1 + H2）
+
+| 方法 | accepted | 图像请求 | 总耗时 |
+|---|---|---|---|
+| loop | 22/25 (88%) | 66 | 8096 s |
+| rule | 22/25 (88%) | 61 | 5897 s |
+| b1（等预算 best-of-N，满足后提前停止） | 19/25 (76%) | 84 | 8921 s |
+| b0（direct，1 张） | 11/25 (44%) | 25 | 2122 s |
+
+逐任务表、分组汇总与轨迹/图片压缩包见 [docs/results/seed2026/README.md](docs/results/seed2026/README.md)。
+
 ## 当前目录与数据
 
 ```text
@@ -59,30 +70,32 @@ hj02/
 `prepared/` 增加了解析后的约束和记录，供四种方法共用。
 `src/data/` 存放解析、加载和约束代码，`tests/data/` 存放对应测试，不是数据副本。
 
-当前实验输入已纳入版本控制（seed 132）：
+当前实验输入（seed 2026，dev 100 / test 200）纳入版本控制：
 
 - `data/processed/dev.jsonl`（100 条）、`data/processed/test.jsonl`（200 条）
-- `data/prepared/dev_s132_v1/`（dev 100 前 5 条，含 `tasks.jsonl`、`manifest.json`、`parse_traces.jsonl`）
-- 约束审计：`python -m tools.audit_extraction --taskset data/prepared/dev_s132_v1 --processed data/processed/dev.jsonl` → `aligned=True`
-- 上一版 seed 7 的完整 dev-100 任务集 `data/prepared/dev_s7_100_v4/` 也保留在仓库
+- `data/prepared/dev_s2026_10_v1/`（dev 前 10 条），以及 25 条实验用到的
+  `dev_s2026_5b_v1/`、`dev_s2026_11_15_v1/`、`dev_s2026_H1_v1/`、`dev_s2026_H2_v1/`
+- 约束审计：`python -m tools.audit_extraction --taskset data/prepared/dev_s2026_H2_v1 --processed data/processed/dev.jsonl` → `aligned=True`
+- 旧 seed 任务集（`dev_s132_v1/`、`dev_s7_100_v4/`、`dev_s2026_whole_v1/`）仍保留在仓库
 
 `data/processed/`、`data/prepared/` 和 `tmp/` 中的其余内容仍由 Git 忽略。
-`outputs/`（全部运行结果：图片、轨迹、汇总）已纳入版本控制，约 140 MB。
+25 条 seed 2026 实验的汇总表、轨迹和图片压缩包在 `docs/results/seed2026/`；
+`outputs/runs/` 是本地运行目录，不纳入版本控制。
 
-### 克隆时排除 outputs
+### 克隆时排除结果压缩包
 
-如果不想下载运行产物，可以用稀疏检出：
+如果不想下载结果压缩包，可以用稀疏检出：
 
 ```powershell
 git clone --filter=blob:none --no-checkout https://github.com/StarryNightsss/hj02.git
 cd hj02
 git sparse-checkout init --no-cone
-git sparse-checkout set "/*" "!/outputs/"
-git checkout codex/local-editing
+git sparse-checkout set "/*" "!/docs/results/seed2026/outputs_s2026_*.zip"
+git checkout codex/whole-edit-s2026
 ```
 
-`--filter=blob:none` 让 git 按需下载文件内容；排除 `outputs/` 后这些图片和轨迹不会被拉取。
-之后需要时再运行 `git sparse-checkout add outputs/` 即可补回。
+`--filter=blob:none` 让 git 按需下载文件内容；排除压缩包后这些图片和轨迹不会被拉取。
+之后需要时再运行 `git sparse-checkout add docs/results/seed2026/` 即可补回。
 
 旧代码、旧数据划分、过时说明和历史实验资料保存在本地 `tmp/retired/`，不随仓库提交，运行也不依赖它们。
 

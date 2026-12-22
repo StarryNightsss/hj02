@@ -36,6 +36,8 @@ def number_equivalent(left, right):
     if x == y:
         return True
     invariant = {"sheep", "deer", "fish", "species", "series", "news"}
+    if {x, y} == {"sheep", "sheeps"}:
+        return True  # dev 数据集用非标准复数 sheeps
     if x in invariant or y in invariant:
         return False
     irregular = {"person": "people", "man": "men", "woman": "women", "child": "children",

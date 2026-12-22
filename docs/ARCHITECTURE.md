@@ -27,8 +27,9 @@ flowchart LR
 `tools/audit_extraction.py` 对照数据集自带的 `vqa_list` 审计任务集，按类型报告多生成/漏生成、
 数量偏差、属性值缺失和解析失败；只有 `aligned=True` 的任务集才作为比较基准。
 
-当前实验输入（seed 132 的 dev 100 / test 200 切分与审计通过的 `dev_s132_v1` 任务集）
-已纳入版本控制；上一版 seed 7 的 `dev_s7_100_v4` 也保留在仓库。其余历史/中间任务集只保留在本地。
+当前实验输入（seed 2026 的 dev 100 / test 200 切分，以及 25 条实验任务集
+`dev_s2026_10_v1`、`dev_s2026_5b_v1`、`dev_s2026_11_15_v1`、`dev_s2026_H1_v1`、`dev_s2026_H2_v1`）
+已纳入版本控制；旧 seed 的 `dev_s132_v1`、`dev_s7_100_v4` 也保留在仓库。其余历史/中间任务集只保留在本地。
 
 ## 文件职责
 
@@ -44,6 +45,7 @@ flowchart LR
 | `src/core/retry.py` | 请求级重试；嵌套调用不放大尝试次数 |
 | `src/verifier/service.py` | 保持完整任务上下文，局部请求只筛选返回结果；统一处理验证调用记账 |
 | `src/verifier/judge.py` | 请求、原始响应、解析和观察诊断记录 |
+| `src/verifier/ensemble.py` | 多判官并行、逐约束多数投票（不重投，平票保守兜底） |
 | `src/verifier/acceptance.py`、`ranking.py` | 共同验收和候选选择，不增加模型调用 |
 | `src/agent/diagnosis.py` | 对有修复依据的失败项做诊断，并应用历史反馈 |
 | `src/agent/strategy/rule.py` | 规则策略；实际执行由 Harness 和共享执行器负责 |
@@ -51,7 +53,7 @@ flowchart LR
 | `src/agent/plans.py` | 合法操作、策略和角色组合的唯一来源 |
 | `src/agent/instructions.py` | 从冻结目标、模板及可靠观察构建实际编辑指令 |
 | `src/editing/service.py` | 共享编辑入口；完成检查后选择局部裁剪合成或整图编辑 |
-| `src/baselines/baselines.py` | 直接生成和独立候选采样；后续失败保留已有可靠候选 |
+| `src/baselines/baselines.py` | 直接生成和等预算独立采样；首个完整且全部满足的候选提前停止；后续失败保留已有可靠候选 |
 | `src/eval/loader.py`、`comparison.py`、`report.py` | 历史结果读取、可比性核对和统计 |
 
 原三模块的职责仍然存在：冻结位于 `data/constraints.py`，校验与诊断分别由

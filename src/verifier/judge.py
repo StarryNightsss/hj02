@@ -306,11 +306,12 @@ def build_format_repair_prompt(constraints, targets):
 class VLMJudge:
     manages_retries = True
 
-    def __init__(self, chat, format_repair_retries=0):
+    def __init__(self, chat, format_repair_retries=0, prompt_note=""):
         if type(format_repair_retries) is not int or not 0 <= format_repair_retries <= 1:
             raise ValueError("format_repair_retries must be 0 or 1")
         self.chat = chat
         self.format_repair_retries = format_repair_retries
+        self.prompt_note = prompt_note or ""
         self.traces = []
 
     def verify(self, image_ref, constraints):
@@ -333,15 +334,17 @@ class VLMJudge:
                 return out
             return _retry(request)
 
+        note = ("\n\n" + self.prompt_note) if self.prompt_note else ""
         try:
-            verdicts = parse_output(call_vision(build_prompt(constraints), "initial"),
+            verdicts = parse_output(call_vision(build_prompt(constraints) + note, "initial"),
                                     constraints, require_grounding=True)
             targets = _format_repair_targets(verdicts)
             if targets and self.format_repair_retries > 0:
                 trace["format_repair_attempted"] = True
                 trace["format_repair_targets"] = deepcopy(targets)
                 repaired = parse_output(
-                    call_vision(build_format_repair_prompt(constraints, targets), "format_repair", targets),
+                    call_vision(build_format_repair_prompt(constraints, targets) + note,
+                                "format_repair", targets),
                     constraints, require_grounding=True,
                 )
                 prior_ids = [t["constraint_id"] for t in targets]

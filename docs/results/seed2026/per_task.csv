@@ -1,0 +1,101 @@
+task_id,group,prompt,method,accepted,images,secs,stop_reason,blocked
+ge2_0743,dev_1-5,two croissants on top of seven plastic giraffes in front of five checkered rabbits,loop,True,6,816.7,accepted,
+ge2_0743,dev_1-5,two croissants on top of seven plastic giraffes in front of five checkered rabbits,rule,True,2,193.5,accepted,
+ge2_0743,dev_1-5,two croissants on top of seven plastic giraffes in front of five checkered rabbits,b1,False,8,935.3,b1_done,c8:violated
+ge2_0743,dev_1-5,two croissants on top of seven plastic giraffes in front of five checkered rabbits,b0,False,1,123.0,b0_done,c9:violated
+ge2_0340,dev_1-5,three sparkling cows in front of three zebras,loop,True,1,73.8,accepted,
+ge2_0340,dev_1-5,three sparkling cows in front of three zebras,rule,True,1,75.9,accepted,
+ge2_0340,dev_1-5,three sparkling cows in front of three zebras,b1,True,1,73.7,accepted,
+ge2_0340,dev_1-5,three sparkling cows in front of three zebras,b0,True,1,62.6,accepted,
+ge2_0423,dev_1-5,"a blue donut, and a bicycle to the left of six glass chairs",loop,True,4,528.7,accepted,
+ge2_0423,dev_1-5,"a blue donut, and a bicycle to the left of six glass chairs",rule,True,1,47.1,accepted,
+ge2_0423,dev_1-5,"a blue donut, and a bicycle to the left of six glass chairs",b1,True,7,738.7,accepted,
+ge2_0423,dev_1-5,"a blue donut, and a bicycle to the left of six glass chairs",b0,False,1,91.2,b0_done,c5:violated
+ge2_0782,dev_1-5,"two plastic kangaroos in front of five sparkling monkeys, and two white candles",loop,True,1,106.3,accepted,
+ge2_0782,dev_1-5,"two plastic kangaroos in front of five sparkling monkeys, and two white candles",rule,True,3,298.4,accepted,
+ge2_0782,dev_1-5,"two plastic kangaroos in front of five sparkling monkeys, and two white candles",b1,True,1,92.2,accepted,
+ge2_0782,dev_1-5,"two plastic kangaroos in front of five sparkling monkeys, and two white candles",b0,True,1,96.2,accepted,
+ge2_0150,dev_1-5,a sparkling truck and four dogs,loop,True,1,60.0,accepted,
+ge2_0150,dev_1-5,a sparkling truck and four dogs,rule,True,1,58.5,accepted,
+ge2_0150,dev_1-5,a sparkling truck and four dogs,b1,True,1,63.0,accepted,
+ge2_0150,dev_1-5,a sparkling truck and four dogs,b0,True,1,56.7,accepted,
+ge2_0307,dev_6-10,three koalas to the right of two white candles,loop,True,1,61.8,accepted,
+ge2_0307,dev_6-10,three koalas to the right of two white candles,rule,True,1,57.4,accepted,
+ge2_0307,dev_6-10,three koalas to the right of two white candles,b1,True,1,56.4,accepted,
+ge2_0307,dev_6-10,three koalas to the right of two white candles,b0,True,1,64.8,accepted,
+ge2_0055,dev_6-10,a stone mushroom and a giraffe,loop,True,1,41.4,accepted,
+ge2_0055,dev_6-10,a stone mushroom and a giraffe,rule,True,1,41.1,accepted,
+ge2_0055,dev_6-10,a stone mushroom and a giraffe,b1,True,1,43.4,accepted,
+ge2_0055,dev_6-10,a stone mushroom and a giraffe,b0,True,1,34.6,accepted,
+ge2_0552,dev_6-10,four white horses and four penguins and four striped cookies,loop,True,1,61.7,accepted,
+ge2_0552,dev_6-10,four white horses and four penguins and four striped cookies,rule,True,2,157.5,accepted,
+ge2_0552,dev_6-10,four white horses and four penguins and four striped cookies,b1,True,1,91.5,accepted,
+ge2_0552,dev_6-10,four white horses and four penguins and four striped cookies,b0,True,1,91.5,accepted,
+ge2_0449,dev_6-10,"six kangaroos on top of six yellow mushrooms, and a chair",loop,True,4,417.0,accepted,
+ge2_0449,dev_6-10,"six kangaroos on top of six yellow mushrooms, and a chair",rule,True,6,510.4,accepted,
+ge2_0449,dev_6-10,"six kangaroos on top of six yellow mushrooms, and a chair",b1,True,1,79.8,accepted,
+ge2_0449,dev_6-10,"six kangaroos on top of six yellow mushrooms, and a chair",b0,False,1,92.9,b0_done,c1:violated;c3:violated
+ge2_0136,dev_6-10,a bagel behind three pigs,loop,True,1,52.7,accepted,
+ge2_0136,dev_6-10,a bagel behind three pigs,rule,True,1,52.6,accepted,
+ge2_0136,dev_6-10,a bagel behind three pigs,b1,True,1,51.0,accepted,
+ge2_0136,dev_6-10,a bagel behind three pigs,b0,True,1,58.9,accepted,
+ge2_0195,dev_11-15,a chair to the left of a white car,loop,True,1,37.8,accepted,
+ge2_0195,dev_11-15,a chair to the left of a white car,rule,True,1,91.8,accepted,
+ge2_0195,dev_11-15,a chair to the left of a white car,b1,True,1,47.5,accepted,
+ge2_0195,dev_11-15,a chair to the left of a white car,b0,True,1,34.6,accepted,
+ge2_0661,dev_11-15,"a red guitar, and two blue trumpets to the right of five checkered flamingos",loop,True,2,190.6,accepted,
+ge2_0661,dev_11-15,"a red guitar, and two blue trumpets to the right of five checkered flamingos",rule,True,2,142.4,accepted,
+ge2_0661,dev_11-15,"a red guitar, and two blue trumpets to the right of five checkered flamingos",b1,True,1,57.7,accepted,
+ge2_0661,dev_11-15,"a red guitar, and two blue trumpets to the right of five checkered flamingos",b0,False,1,79.9,b0_done,c5:violated
+ge2_0107,dev_11-15,a umbrella in front of a pink elephant,loop,True,1,48.7,accepted,
+ge2_0107,dev_11-15,a umbrella in front of a pink elephant,rule,True,2,92.6,accepted,
+ge2_0107,dev_11-15,a umbrella in front of a pink elephant,b1,True,1,49.1,accepted,
+ge2_0107,dev_11-15,a umbrella in front of a pink elephant,b0,False,1,47.5,b0_done,c5:violated
+ge2_0243,dev_11-15,a checkered raccoon on top of a red bagel,loop,True,1,39.6,accepted,
+ge2_0243,dev_11-15,a checkered raccoon on top of a red bagel,rule,True,1,39.0,accepted,
+ge2_0243,dev_11-15,a checkered raccoon on top of a red bagel,b1,True,2,106.0,accepted,
+ge2_0243,dev_11-15,a checkered raccoon on top of a red bagel,b0,True,1,63.3,accepted,
+ge2_0470,dev_11-15,"four checkered bicycles, and a violin under three rabbits",loop,True,2,161.0,accepted,
+ge2_0470,dev_11-15,"four checkered bicycles, and a violin under three rabbits",rule,True,2,155.5,accepted,
+ge2_0470,dev_11-15,"four checkered bicycles, and a violin under three rabbits",b1,True,1,72.7,accepted,
+ge2_0470,dev_11-15,"four checkered bicycles, and a violin under three rabbits",b0,False,1,79.2,b0_done,c8:violated
+ge2_0721,H1_hard,seven red motorcycles under four spotted pigs under a striped lion,loop,True,1,244.9,accepted,
+ge2_0721,H1_hard,seven red motorcycles under four spotted pigs under a striped lion,rule,True,1,150.8,accepted,
+ge2_0721,H1_hard,seven red motorcycles under four spotted pigs under a striped lion,b1,True,1,100.1,accepted,
+ge2_0721,H1_hard,seven red motorcycles under four spotted pigs under a striped lion,b0,False,1,82.0,b0_done,c1:violated
+ge2_0729,H1_hard,three brown cookies on top of a sparkling horse on top of seven plastic monkeys,loop,True,5,607.5,accepted,
+ge2_0729,H1_hard,three brown cookies on top of a sparkling horse on top of seven plastic monkeys,rule,True,1,87.7,accepted,
+ge2_0729,H1_hard,three brown cookies on top of a sparkling horse on top of seven plastic monkeys,b1,False,8,739.7,b1_done,c5:violated
+ge2_0729,H1_hard,three brown cookies on top of a sparkling horse on top of seven plastic monkeys,b0,False,1,99.9,b0_done,c1:violated;c5:violated
+ge2_0719,H1_hard,"three metal suitcases, and seven black koalas under three pink motorcycles",loop,False,7,987.8,repeated_rejection,c8:violated
+ge2_0719,H1_hard,"three metal suitcases, and seven black koalas under three pink motorcycles",rule,True,3,345.2,accepted,
+ge2_0719,H1_hard,"three metal suitcases, and seven black koalas under three pink motorcycles",b1,False,8,951.3,b1_done,c3:violated
+ge2_0719,H1_hard,"three metal suitcases, and seven black koalas under three pink motorcycles",b0,False,1,76.7,b0_done,c1:violated;c7:violated;c8:violated
+ge2_0606,H1_hard,"a checkered bird, and seven striped trucks under five striped monkeys",loop,True,1,112.3,accepted,
+ge2_0606,H1_hard,"a checkered bird, and seven striped trucks under five striped monkeys",rule,True,1,86.0,accepted,
+ge2_0606,H1_hard,"a checkered bird, and seven striped trucks under five striped monkeys",b1,True,4,416.2,accepted,
+ge2_0606,H1_hard,"a checkered bird, and seven striped trucks under five striped monkeys",b0,True,1,126.5,accepted,
+ge2_0722,H1_hard,"two sparkling sheeps behind six striped birds, and four red mushrooms",loop,True,3,320.4,accepted,
+ge2_0722,H1_hard,"two sparkling sheeps behind six striped birds, and four red mushrooms",rule,True,1,94.0,accepted,
+ge2_0722,H1_hard,"two sparkling sheeps behind six striped birds, and four red mushrooms",b1,True,6,603.0,accepted,
+ge2_0722,H1_hard,"two sparkling sheeps behind six striped birds, and four red mushrooms",b0,True,1,106.6,accepted,
+ge2_0798,H2_action,four yellow lions chasing three turtles playing with two wooden sheeps,loop,False,8,1071.6,budget_exhausted,c9:violated;c10:violated
+ge2_0798,H2_action,four yellow lions chasing three turtles playing with two wooden sheeps,rule,False,8,962.7,budget_exhausted,c10:violated
+ge2_0798,H2_action,four yellow lions chasing three turtles playing with two wooden sheeps,b1,False,8,955.7,b1_done,c10:violated
+ge2_0798,H2_action,four yellow lions chasing three turtles playing with two wooden sheeps,b0,False,1,135.1,b0_done,c5:violated;c9:violated;c10:violated
+ge2_0739,H2_action,four checkered giraffes playing with three black koalas in front of four horses,loop,False,6,1032.6,repeated_rejection,c3:violated;c7:violated;c10:violated
+ge2_0739,H2_action,four checkered giraffes playing with three black koalas in front of four horses,rule,False,8,997.6,budget_exhausted,c7:violated
+ge2_0739,H2_action,four checkered giraffes playing with three black koalas in front of four horses,b1,False,8,1221.3,b1_done,c7:violated;c10:violated
+ge2_0739,H2_action,four checkered giraffes playing with three black koalas in front of four horses,b0,False,1,115.0,b0_done,c1:violated;c7:violated;c8:violated;c10:violated
+ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",loop,True,4,609.9,accepted,
+ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",rule,False,8,967.7,budget_exhausted,c9:violated
+ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",b1,False,8,1142.1,b1_done,c3:violated;c9:violated
+ge2_0694,H2_action,"six plastic lions playing with seven glass rabbits, and five mushrooms",b0,False,1,140.7,b0_done,c3:violated;c5:violated;c9:violated
+ge2_0431,H2_action,"seven candles, and a wooden cow jumping over a metal kangaroo",loop,True,2,184.7,accepted,
+ge2_0431,H2_action,"seven candles, and a wooden cow jumping over a metal kangaroo",rule,True,1,74.8,accepted,
+ge2_0431,H2_action,"seven candles, and a wooden cow jumping over a metal kangaroo",b1,True,3,181.3,accepted,
+ge2_0431,H2_action,"seven candles, and a wooden cow jumping over a metal kangaroo",b0,False,1,60.3,b0_done,c1:violated
+ge2_0357,H2_action,a pink sheep chasing a penguin on top of a umbrella,loop,True,1,226.5,accepted,
+ge2_0357,H2_action,a pink sheep chasing a penguin on top of a umbrella,rule,True,2,116.8,accepted,
+ge2_0357,H2_action,a pink sheep chasing a penguin on top of a umbrella,b1,True,1,52.2,accepted,
+ge2_0357,H2_action,a pink sheep chasing a penguin on top of a umbrella,b0,False,1,101.8,b0_done,c5:violated;c9:violated

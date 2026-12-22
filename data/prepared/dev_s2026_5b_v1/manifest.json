@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "task_count": 5,
+  "completed": 5,
+  "tasks_sha256": "5107a17e43df496304356ea240fb7eab54dca56789f13a70861615c5e01ab55f",
+  "parse_traces_sha256": "cbbaad35f008a9a48d6527f5d713228a2f46f5e620ae02a2675517e2d9ec27e7",
+  "parser_config": {
+    "provider": "dashscope",
+    "model": "qwen3-vl-plus",
+    "endpoint": "https://ws-dv4r7wm66mzir8xc.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "temperature": 0,
+    "format_repair_retries": 1,
+    "max_vote_rounds": 3,
+    "revote_temperature": 0.7,
+    "extra_judges": [
+      {
+        "provider": "deepseek",
+        "model": "deepseek-v4-flash-vision-exp",
+        "endpoint": "https://api.deepseek.com",
+        "temperature": 0
+      },
+      {
+        "provider": "zhipu",
+        "model": "glm-5.3-flash",
+        "endpoint": "https://open.bigmodel.cn/api/paas/v4",
+        "temperature": 0
+      }
+    ]
+  },
+  "provenance": {
+    "python": "3.12.10",
+    "dependencies": {
+      "requests": "2.34.2",
+      "PyYAML": "6.0.3",
+      "pytest": "9.2.0",
+      "Pillow": "13.0.0"
+    },
+    "requirements_sha256": "352c06159e3045a402ba56b99b2b1ac08cd03f4dcf4ec99d4129bebe780b117a",
+    "data_sha256": "44f340e5126ecd783050e12af7cf87ebd502f869a42f76b27e76a53eaddd3746",
+    "data_path": "C:\\cuhk\\aims5701\\project\\hj02\\data/processed/dev.jsonl",
+    "prompt_ids": [
+      "ge2_0307",
+      "ge2_0055",
+      "ge2_0552",
+      "ge2_0449",
+      "ge2_0136"
+    ],
+    "skill_files": {
+      "src/skills/agent/director/SKILL.md": "710f02cb46cde3a7be1f926ef9042913c5f93ec861c2e54d5e57b75fbda2753a",
+      "src/skills/agent/reject-guide/SKILL.md": "5fcc8f08ae511943352370a91e4f66a03a81e99524c495380bf6416a6c25942e",
+      "src/skills/agent/tool-guide/SKILL.md": "d88a666b571ca7157226b24df14426a30614928c111b04a93a310a7afb8a6c3d",
+      "src/skills/diagnose/rootcause/references/localizability.md": "e8bbe27d85bcc1d6f781f39cffbfeda340ca58cf7cec52ec64ea63e78ed38295",
+      "src/skills/diagnose/rootcause/references/taxonomy.md": "2a71b2dfc3d4d9115d1d7e953926f54d5342925afda7411d32bbc497f2a4247d",
+      "src/skills/diagnose/rootcause/SKILL.md": "279a2192ca1021ab17c91a441eec0675626bbe1efc116116aa3c5cdc06b4e785",
+      "src/skills/extract/action/references/extraction-rules.md": "5d9609281ee12863418bd2fdd69df2aa28b54ffa9178242df3b03ebe71495c7b",
+      "src/skills/extract/action/SKILL.md": "a2be3c869cb19796e453e3fa4186113ee66193bccadc212146f536a51ff94d7e",
+      "src/skills/extract/attribute/references/attribute-lexicon.md": "1bbc5a03c1096a8d0f907d5dbb2c0786de6f01e08bcf3b121734ad6b95795e99",
+      "src/skills/extract/attribute/references/extraction-rules.md": "6184728243b9a45fda00ebbc38eda3d356e5c51007231ea22163775b0ac15b91",
+      "src/skills/extract/attribute/SKILL.md": "ae986f55a409e75df7d043fee24ca4a5ee04f8bd03cebea604ba849b55546d50",
+      "src/skills/extract/objects/references/numeral-table.md": "849f4e0488cc56e0a2f030c46b9b4c28b37af97a2073660a1fa9aca1f19afb45",
+      "src/skills/extract/objects/SKILL.md": "dbf9a61798f0a3c19f9b797d7c100ac2cbef4fea325fb65d19742eebe847ce80",
+      "src/skills/extract/spatial/references/extraction-rules.md": "a7905e1504d4c64d1bae3ff1467e6ff18d6db36f3b3a5e76a892bec09333bfb6",
+      "src/skills/extract/spatial/references/relation-table.md": "060ad1e0aae6b1b7d04647b811d621fd27b73c38075a0bdc45744d2ae2418da7",
+      "src/skills/extract/spatial/SKILL.md": "b00022595be07951686b71451fde2031d223ef2809b99bd00cabd33155e8a93c",
+      "src/skills/repair/action-hints/references/action-map.md": "4b3526952064f1879e6c55fca2942e14b40a937ce15775ba21f01de58130ec8b",
+      "src/skills/repair/action-hints/SKILL.md": "e160f83c07041104c414694ac9513e99491b87cf9559a22ac6fe200df4063ed1",
+      "src/skills/repair/material-hints/SKILL.md": "0d8092a8f0f83098767d8536cf2378827ed29e288f90548be88c98a92b3f155f",
+      "src/skills/repair/policy/references/chase-edit.md": "511ff9e10a62d99a56f9bef35b50144f0f9b944119a6337635d1bc6b9620d980",
+      "src/skills/repair/policy/references/grounded-edit.md": "018679bf5de228031280f7a908591eb54175719a67b9604a627a76bfcc226fcf",
+      "src/skills/repair/policy/references/strategy-emphasize.md": "fe8a267c27c21c7b259661789d010cee3633a15a88c44a14be6cb8b6ee78639c",
+      "src/skills/repair/policy/references/strategy-layout-action.md": "470bd4b55bca2a12f9cdd9cb037f73439a62a16b7c6be9fbafc9eabdbd8101a2",
+      "src/skills/repair/policy/references/strategy-layout.md": "361baf0e10b9448cc1c2ceb7cf04d722bf051deaf12d2f43ace55138f8c46c82",
+      "src/skills/repair/policy/references/strategy-pose-action.md": "eb8cedc42e264c7d10291cf30da66503171a94416341cdf8950fa7905f1f2390",
+      "src/skills/repair/policy/references/strategy-pose.md": "c0cb6c99a00aadae56e92682fe1db0f3419365d0197215c01ac2270298d672c8",
+      "src/skills/repair/policy/references/structure-edit.md": "c1a3678edac71cb6e962020f7847c84771565c9d2714444b5a66d1916d5f0388",
+      "src/skills/repair/policy/SKILL.md": "0046004f924ab740e634b20e26e8099c68c1c7bb590aa4b6416a199ce645de13",
+      "src/skills/repair/templates/add-object.md": "b4277d479f3e92c4843071af5d41a3f15088d164067d53e464e3e60301f773aa",
+      "src/skills/repair/templates/change-action.md": "8867ca073ee24b5e0fe832192519f15c0c21d920a28e39bc9588ca36af0e7d38",
+      "src/skills/repair/templates/change-attribute.md": "a299e1a5e0bca492eb97bd6c05cf257a523b0d43703c58a2187d7983a724175c",
+      "src/skills/repair/templates/change-relation.md": "086e28a0fc4f2a16cf2c7b57970424d86e99cb388c857b17e4713854dd7c6d08",
+      "src/skills/repair/templates/remove-object.md": "745b5c87ed5012838ecc0f9c967300d826367b2e32c702b0eeb2cf37c4965d96",
+      "src/skills/verify/judge/references/action.md": "a94626e519794bb301db2fb26eeea606138ddb516cf2a5b4581d6e101d1ab731",
+      "src/skills/verify/judge/references/attribute.md": "d4c2eef3cc5c56ee8256cdbf2d487194f90a08316f7f252b2b1cfb4cdc2c9568",
+      "src/skills/verify/judge/references/count.md": "a9094de2fc620014f6098be0143a36d99794f9bc364f8d78c75321fefce7557b",
+      "src/skills/verify/judge/references/observation-protocol.md": "a6d7e7ea42b33fb8c5ddd7dfddc6fba8a502992e69eb5477a1f17e54b08a5a16",
+      "src/skills/verify/judge/references/spatial.md": "c8c8d4673cc3c817779fc57e515ef78ef4cacf5e8d7c291c0cabb07293aaa359",
+      "src/skills/verify/judge/SKILL.md": "821883fdf33484debd766eaeb7a3c46fd7bc2f51137f6e50dae304c49c9fd346",
+      "src/skills/verify/quality/SKILL.md": "64c563e1384fbc879b7566e94b58493548fa2a76947a920c61b7a6d636167dca"
+    },
+    "skills_sha256": "74ec818fbd650a4d96eec91d2fb7b851d128df2ba9c3578c7b778acfe0c89401",
+    "source_sha256": "615e9a3073b88afe9145ef2a411a56230ffa75cf79b63a8866f34e20dc487a26"
+  },
+  "taskset_sha256": "066ca56dd808d6840744e537b7e19d8539641065e32d58b0f57370e007e08ebc"
+}
